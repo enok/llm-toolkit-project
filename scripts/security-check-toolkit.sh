@@ -123,10 +123,6 @@ have_psscriptanalyzer() {
     pwsh -NoLogo -NoProfile -Command "if (Get-Command Invoke-ScriptAnalyzer -ErrorAction SilentlyContinue) { exit 0 } exit 1" >/dev/null 2>&1
 }
 
-docker_usable() {
-  docker ps >/dev/null 2>&1
-}
-
 has_files() {
   local pattern="$1"
   local -a matches=()
@@ -291,6 +287,32 @@ run_trufflehog() {
   done < <(scoped_existing_paths)
 
   trufflehog filesystem "${targets[@]}" --no-update --fail
+}
+
+# A leaked key stays reachable in git history after the file is fixed.
+run_trufflehog_git_history() {
+  trufflehog git "file://${REPO_ROOT}" --no-update --fail
+}
+
+# clamscan --version works without a signature database, so probe with a real scan.
+clamav_usable() {
+  local probe status=0
+  probe="$(mktemp "${TMPDIR:-/tmp}/clamav-probe.XXXXXX")" || return 1
+  printf 'clamav probe\n' > "${probe}"
+  clamscan --no-summary "${probe}" >/dev/null 2>&1 || status=1
+  rm -f -- "${probe}"
+  return "${status}"
+}
+
+run_clamav() {
+  local targets=()
+  local path
+
+  while IFS= read -r -d '' path; do
+    targets+=("${path}")
+  done < <(scoped_existing_paths)
+
+  clamscan --recursive --infected --no-summary "${targets[@]}"
 }
 
 run_semgrep() {
@@ -499,14 +521,19 @@ else
   skip_check "Secrets scan with gitleaks" "gitleaks is not installed or is not executable from this shell"
 fi
 
-if have_executable_command trufflehog && have_executable_command docker && docker_usable; then
+if have_executable_command trufflehog; then
   run_security_check "Secrets scan with trufflehog" run_trufflehog
-elif have_executable_command trufflehog; then
-  skip_check "Secrets scan with trufflehog" "docker is not usable in the current environment"
+  run_security_check "Git history secrets scan with trufflehog" run_trufflehog_git_history
 else
   skip_check "Secrets scan with trufflehog" "trufflehog is not installed"
+  skip_check "Git history secrets scan with trufflehog" "trufflehog is not installed"
 fi
 
+if have_executable_command clamscan && clamav_usable; then
+  run_security_check "Malware scan with ClamAV" run_clamav
+else
+  skip_check "Malware scan with ClamAV" "optional: clamscan is not installed or has no signature database (run freshclam)"
+fi
 
 if have_executable_command pip-audit && has_python_manifest; then
   run_security_check "Python dependency audit with pip-audit" pip-audit

@@ -28,10 +28,14 @@ class SecurityGateAuditTests(unittest.TestCase):
         tmp = Path(cls.tmp.name)
         bin_dir = tmp / "bin"
         bin_dir.mkdir()
-        for tool in ("pip-audit", "gitleaks", "trufflehog"):
+        for tool in ("pip-audit", "gitleaks", "trufflehog", "clamscan"):
             fake = bin_dir / tool
             fake.write_text(FAKE_TOOL, encoding="utf-8")
             fake.chmod(0o755)
+        # A docker without a daemon: no secret scan may depend on it.
+        docker = bin_dir / "docker"
+        docker.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        docker.chmod(0o755)
         grype = bin_dir / "grype"
         grype.write_text(FAKE_GRYPE, encoding="utf-8")
         grype.chmod(0o755)
@@ -45,7 +49,8 @@ class SecurityGateAuditTests(unittest.TestCase):
         env["SECURITY_REQUIRED_CHECKS"] = (
             "KB image dependency audit with pip-audit, Python requirements audit with pip-audit, "
             "Commit secrets scan with gitleaks, Commit secrets scan with trufflehog, "
-            "Vulnerability match with grype"
+            "Vulnerability match with grype, Secrets scan with trufflehog, "
+            "Git history secrets scan with trufflehog, Malware scan with ClamAV"
         )
         cls.result = subprocess.run(
             ["bash", str(SCRIPT)], cwd=REPO_ROOT, env=env,
@@ -65,6 +70,15 @@ class SecurityGateAuditTests(unittest.TestCase):
 
     def test_required_audits_and_commit_scans_pass(self):
         self.assertIn("All required checks passed (SECURITY_REQUIRED_CHECKS).", self.out, self.out[-3000:])
+
+    def test_trufflehog_needs_no_docker_and_fails_on_findings(self):
+        self.assertIn("--fail", self.call_for("trufflehog filesystem", "scripts"))
+        history = [c for c in self.calls if c.startswith("trufflehog git ") and "--since-commit" not in c]
+        self.assertEqual(1, len(history), self.calls)
+        self.assertIn("--fail", history[0])
+
+    def test_clamav_scans_the_scoped_paths(self):
+        self.assertIn("scripts", self.call_for("clamscan", "--recursive --infected"))
 
     def test_hash_lock_is_audited_as_locked_with_its_ignore_list(self):
         call = self.call_for("pip-audit", "kb/service/requirements.lock")

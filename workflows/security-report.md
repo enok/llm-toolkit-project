@@ -20,6 +20,7 @@ Use when the user asks for a security report, OWASP-style audit, AppSec review, 
    - secrets, dependencies, config exposure, and operational hardening
    - frontend risks such as XSS, token handling, and client trust
    - shared libraries and type-safety or boundary gaps
+   - tool-backed lanes from `docs/security-tooling-catalog.md`: the gate output (`scripts/security-check-toolkit.sh`) always; Nuclei or Strix when a running service is in scope, PyRIT when an LLM feature is in scope, only against authorized local or staging targets
 5. Do not pause before internal fanout unless there is a user-visible tradeoff or risky external side effect.
 
 ## Phase 3 — Synthesize
