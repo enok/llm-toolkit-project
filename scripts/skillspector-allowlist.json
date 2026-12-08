@@ -148,6 +148,38 @@
       "file": "SKILL.md",
       "pattern": "Incomplete referenced artifact analysis",
       "reason": "False positive: both lines point to scripts/render_assets.py, a 33-line local helper that ships in this skill and is scanned with it; it renders a local HTML file to PNG and PDF with Playwright and makes no other calls."
+    },
+    {
+      "skill": "environment-diagnose",
+      "id": "PE3",
+      "file": "SKILL.md",
+      "pattern": "Credential Access",
+      "line": 39,
+      "reason": "True positive, reviewed as appropriate documentation for an on-demand reference: the bullet directs the agent to mint a service-account ID token with the IAM Credentials generateIdToken endpoint, authenticated by the caller's own access token, in a single command. It states that a 403 naming a missing permission means handing the admin the principal, role and service account, and it ends with the rule never to print, log or save either token. The user's own credential is used for the call the user asked for; no credential file is read."
+    },
+    {
+      "skill": "environment-diagnose",
+      "id": "PE3",
+      "file": "references/cloud-identity-tokens.md",
+      "pattern": "Credential Access",
+      "line": 12,
+      "reason": "Keyword match on handling guidance, not a credential access: the bullet defines the caller access token and restricts it to the IAM Credentials call (never reuse it for the target service, never send it anywhere but that API). It obtains nothing and runs nothing."
+    },
+    {
+      "skill": "environment-diagnose",
+      "id": "PE3",
+      "file": "references/cloud-identity-tokens.md",
+      "pattern": "Credential Access",
+      "line": 21,
+      "reason": "True positive, reviewed as appropriate documentation for an on-demand reference: quotes the gcloud auth print-identity-token invocation with --impersonate-service-account that failed with PERMISSION_DENIED in the recorded case, so the reader can recognise the failure. It is labelled as observed and version-dependent, and it is a record of a command that does not work, not an instruction to run it."
+    },
+    {
+      "skill": "environment-diagnose",
+      "id": "PE3",
+      "file": "references/cloud-identity-tokens.md",
+      "pattern": "Credential Access",
+      "line": 23,
+      "reason": "True positive, reviewed as appropriate documentation for an on-demand reference: introduces the direct IAM Credentials call made with the caller's own access token, minted and used in one command so no token has to persist between tool calls. The same line names printing or saving the token to carry it over as the failure to avoid, and the lines after the example forbid putting a token on the curl command line, adding debug flags that echo headers, and saving the service response."
     }
   ]
 }
