@@ -10,7 +10,9 @@ Fast-scan index of **pending learning intake items**: lessons captured before th
 
 ## Pending intake
 
-_None._
+- [`follow-provided-verification-steps-verbatim.md`](./follow-provided-verification-steps-verbatim.md) — run a teammate's verification steps word for word and tick each before reporting (`verification`, `instructions`, `evidence`).
+- [`gcp-id-token-as-service-account-without-token-creator.md`](./gcp-id-token-as-service-account-without-token-creator.md) — mint an ID token as a service account with only the ID-token permission via generateIdToken (`gcloud`, `id-token`, `impersonation`).
+- [`browser-chat-posting-and-dom-reading.md`](./browser-chat-posting-and-dom-reading.md) — post approved text with line breaks and a real mention, read chat messages from the DOM (`browser`, `chat`, `mention`).
 
 ---
 
