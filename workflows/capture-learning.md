@@ -45,7 +45,7 @@ Create `learnings/<kebab-topic>.md` (lowercase kebab-case summarizing the topic)
 ```markdown
 ---
 title: Short descriptive title
-category: environment | build | api | architecture | testing | toolchain | deployment | security | data-pipeline
+category: environment | build | api | architecture | testing | toolchain | deployment | security | data-pipeline | monitoring
 created: YYYY-MM-DD
 tags: [relevant, searchable, terms]
 ---

@@ -111,3 +111,44 @@ app failed with a zero-width error.
   owner.
 - Prefer the real signed-in browser over the built-in app browser, which is
   often signed out of the services the task needs.
+
+## Chat panes: reading messages and posting approved text
+
+The details below were observed in one chat application. Another one may
+differ, so confirm the behaviour in the application in front of you before
+relying on it (with the owner's approval, a harmless test is the way to
+check a reply control, a mention picker or a newline key).
+
+- Where the page is structured like that application, read messages from
+  the DOM rather than from a screenshot: each message is a list item with
+  its own id, and time, author and text are child elements of it. Read a
+  long message in slices so no part of it goes unseen. Stripping URLs and
+  the characters `? & =` from text is a workaround for an output filter
+  that blocks returned text containing what looks like a query string. It
+  applies only to chat message text being returned through a tool, not to
+  page content in general. Mark each removal (for example `[url removed]`)
+  so a stripped message is not taken for the whole message, and never return
+  cookie, token or session values this way.
+- Post only text the owner approved, to the target the owner approved, and
+  post it through the target message's own reply control (context menu,
+  Reply). Where Enter sends, as it did there, type the message line by line
+  with Shift+Enter between the lines.
+- For a mention, type the prefix and pick the person from the suggestion
+  list (Tab, only while the list is open: with no list Tab moves focus out
+  of the composer). A typed `@name` is ordinary text, not a mention, until it
+  is picked.
+- Before pressing Enter, check four things besides the wording, reading the
+  composer's text from the DOM where possible and by zoom otherwise: the
+  composer was empty before you typed, with no text left from an earlier
+  attempt; the reply label or channel name shows the approved target; each
+  mention resolved to the named person, not a similarly named one; and the
+  editor has not reformatted what was typed (`*`, `_` or backticks turned
+  into formatting, a link expanded). Any mismatch means clear the composer
+  and retype; never send what is close enough
+  (`rules/human-comment-reply-gate.md`).
+- After sending, re-read the posted message and compare it with the
+  approved text, because the composer and the posted result are not always
+  the same. Record the id of the new message as the evidence of what was
+  posted, and report any deviation instead of leaving it.
+- Close every tab the lane opened as soon as the browser work is done, so its
+  tab group disappears instead of staying in the owner's window.

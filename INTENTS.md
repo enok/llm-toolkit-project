@@ -45,6 +45,7 @@ Plain-English prompts map to the shared rules, workflows, skills, and subagents 
 | Airflow on AWS with Terraform | `aws-airflow-terraform-change` | workflow | `terraform-change-safety`, `aws-airflow-terraform-project` (toolkit-local) |
 | bootstrap or repair local setup / set up my machine | `local-env-bootstrap` | skill | `INFRA.sh` / `INFRA.ps1`, `environment-diagnose` |
 | diagnose my environment / cannot build locally | `environment-diagnose` | workflow + skill | `local-env-bootstrap`, `onboarding` |
+| cannot get an ID token for a service account / PERMISSION_DENIED on getAccessToken | `environment-diagnose` | skill | `skills/environment-diagnose/references/cloud-identity-tokens.md` |
 | which plugins or extensions are installed / reproduce my assistant setup | `llm-toolchain-provisioning` | skill | `local-env-bootstrap` |
 | reorganize / restructure / clean up a folder tree | `folder-reorganization` | workflow + skill | `agent-orchestrator`, `automation-maintenance` |
 | cut or verify a release / rollout / rollback | `maven-release` | skill | `release-coordinator`, `rules/release-safety.md` |
@@ -124,6 +125,7 @@ Plain-English prompts map to the shared rules, workflows, skills, and subagents 
 | SOLID / clean code / architecture patterns | `best-practices` | skill | `system-architecture-specialist` |
 | testing patterns / coverage / AC traceability | `testing` | skill | `run-tests` |
 | git conventions / branch naming / semantic commits | `git-conventions` | skill + rule | `commit-and-push` |
+| two git accounts on one machine / commits show the wrong email | `git-conventions` | skill + rule | `skills/git-conventions/references/multi-account-identity.md` |
 | should I use the CLI or the MCP server | `rules/cli-over-mcp.md` | rule | `rules/command-safety.md` |
 | can you post this comment / update the ticket | `rules/human-comment-reply-gate.md` | rule | `rules/external-write-authorization.md` |
 | the Next / Submit button does nothing on this web form | `web-form-submit-debugging` | skill | `skills/web-form-submit-debugging/references/instrumentation-snippets.md`, `skills/assistant-workspace-cleanup/references/ui-automation-lane-safety.md` |
