@@ -110,6 +110,7 @@ npm test -- --coverage                       # Node
 ## Known pitfalls
 
 - Run the tests of a script that guards against hostile input (deeply nested JSON) on the newest interpreter as well as the oldest supported one, and do not trust a green run on one version: the run-retrospective nesting guard waits for `RecursionError` and three of its tests failed on a newer Python while passing on an older one; the cause is not yet known and the explicit-depth fix is untested.
+- Take validation evidence from one clean run: a transcript that two runs wrote into at the same time is void even when every line says PASS (one echo printing two results on one line is the sign). In one case, stopping a harness by killing its wrapper left the child script running as an orphan: look for the child by its own name before re-running (a `pkill` pattern with a folder prefix does not match a script started as `./name.sh`), then start exactly one run and write start and end lines with times into the capture.
 
 ---
 
