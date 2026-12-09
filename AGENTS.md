@@ -39,6 +39,7 @@ Apply these to every task.
 ### 6. Multi-Agent Execution
 
 - At the start of every non-trivial request apply `rules/request-orchestration.md`; the user does not need to ask for agents.
+- End every reply to the user, trivial ones included, with `Used:` and `Flow:` (the Trace section of `rules/request-orchestration.md`).
 - Fan out independent lanes (review vs tests vs docs, separate subsystems) in parallel by default; never split overlapping writes.
 - Every delegated task runs as a bounded produce-validate-refine loop with a read-only validator matched to its evidence type, max 5 iterations (`workflows/task-quality-loop.md`).
 - Keep skills, rules, workflows, and agents single-purpose and compose them; load only the context a task needs. Follow `rules/multi-agent-orchestration.md` and merge toolkit, repo-local, and provider context per `rules/repository-context-layers.md`.

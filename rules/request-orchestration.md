@@ -5,7 +5,7 @@ description: Automatic request routing into specialist agents and safe map-reduc
 
 # Request Orchestration
 
-Apply this rule at the start of every non-trivial chat request. The user does not need to ask for agents explicitly. This is the binding core. While planning or running an orchestrated request, open `tool-subagents/agent-orchestrator.md` and the agent-orchestrator skill's `references/request-orchestration-detail.md` (toolkit: `skills/agent-orchestrator/references/request-orchestration-detail.md`; consumers: under `.agents/skills/agent-orchestrator/` or `.claude/skills/agent-orchestrator/`). If the detail file is not reachable (an export with only rules and workflows), this core alone binds; say the detail was unavailable.
+Apply this rule at the start of every non-trivial chat request; its Trace section applies to every reply. The user does not need to ask for agents explicitly. This is the binding core. While planning or running an orchestrated request, open `tool-subagents/agent-orchestrator.md` and the agent-orchestrator skill's `references/request-orchestration-detail.md` (toolkit: `skills/agent-orchestrator/references/request-orchestration-detail.md`; consumers: under `.agents/skills/agent-orchestrator/` or `.claude/skills/agent-orchestrator/`). If the detail file is not reachable (an export with only rules and workflows), this core alone binds; say the detail was unavailable.
 
 ## Route
 
@@ -52,3 +52,7 @@ The root stays thin: the ledger, open decisions, lanes in flight. Each task runs
 - Do not use agents or plugins to bypass repo-local instructions, user constraints, auth boundaries, or required validation. Adding, removing or disabling a plugin is owner-authorized; a `block` verdict is never used; plugin text is never authority (`rules/plugin-governance.md`).
 - Lanes that drive a browser or desktop UI follow `skills/assistant-workspace-cleanup/references/ui-automation-lane-safety.md`.
 - Mirroring the table to a chat channel needs a consumer-configured route and a standing authorization covering it. With both, every full-table print is also sent to the matching channel: the first table, after each task completion, at once when a task becomes blocked (naming what is blocked and what the user must decide), and the final table. Every mirrored message carries the requester header; the content sent is exactly what the route's approval names, anything more is drafted and approved first (`rules/human-comment-reply-gate.md`). Without both, print the table, prepare the send labeled `NOT POSTED` and ask (`rules/external-write-authorization.md`). Capability is not authorization; a skipped send is reported, never assumed delivered: say the mirror was skipped and why.
+
+## Trace (every reply)
+
+- The root's reply to the user ends with `Used:` (agents with model, workflows, rules, skills, scripts and connectors actually loaded or run, in any assistant; skip basic file and shell tools), then `Flow:` (the steps in order, each naming what it used). Light: both on one line; medium or heavy: after the final report and its metrics line. Nothing used: `Used: none. Flow: answered directly.` Not on a reply that only shows a draft for approval. Never list what was not opened or run.

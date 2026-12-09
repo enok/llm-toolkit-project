@@ -23,7 +23,7 @@ Use workflows for step-by-step processes and skills for specialized on-demand ca
 | `operational-doc-required.md` | Recurring operational work becomes a runbook; metric catalogs and wiki backup gates required |
 | `publication-positioning.md` | Read the consumer's publication profile before drafting an article or post; AIDA order, budgets, sourced claims, `NOT POSTED` drafts, a profile check before any draft is shown as ready, and owner approval before posting |
 | `release-safety.md` | Deploy order, verification, rollback planning, completion evidence, and rollback execution |
-| `request-orchestration.md` | Automatic request routing into specialists, model tiers, quality loops, and safe map-reduce execution |
+| `request-orchestration.md` | Automatic request routing into specialists, model tiers, quality loops, safe map-reduce execution, and the per-reply `Used:`/`Flow:` trace |
 | `security-check-required.md` | Minimum security gate (toolkit scan, LLM-surface injection scan, skill scanners) before PR or merge |
 
 ### Loaded on demand
