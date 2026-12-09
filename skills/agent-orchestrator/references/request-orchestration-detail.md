@@ -272,6 +272,7 @@ Applies when a cloud session reaches the user's computer only through linked fol
 
 - Ask each agent for concise, structured output that another agent can act on quickly, under the capped four-block return contract (outcome / evidence / blockers / decisions) in `tool-subagents/agent-orchestrator.md` "Thin orchestrator and the durable state ledger".
 - Merge duplicate findings, resolve conflicts, and present only the useful result to the user.
+- The root's reply to the user ends with the Trace (`Used:` / `Flow:`) from `rules/request-orchestration.md`; subagent returns keep the four-block contract.
 - Prefer map-reduce summaries over dumping raw subagent transcripts.
 - Every orchestrated prompt prints the assets manifest and the full tasks table
   after planning and after every task completion, per the print cadence in
