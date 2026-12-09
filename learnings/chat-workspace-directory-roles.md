@@ -6,13 +6,25 @@ tags: [chat-workspace, member-directory, job-title, external-collaborators, who-
 ---
 
 # Problem
-Asked who a person is or what they do, a session looked in a team chat workspace member directory. The Title field is often empty for every member, leaving only name, email domain and timezone.
+Asked who the people in a video call were and what each one does, a session looked up roles in a team chat
+workspace member directory. Every profile returned (4 of 4) had an empty Title field; the directory gave
+name, email domain and timezone only.
 
 # Failed Approaches
-Reading roles from the directory. None recorded beyond that first attempt.
+- Reading roles from the directory: no titles at all (4 of 4 empty).
+- Reading "not found in the directory" as "external": 9 attendees were not found, and 2 of them belonged to
+  the same organisation but used a different chat tool day to day. Of the rest, 5 were external guests and
+  2 were never identified.
 
 # Solution
-Check the directory first because it is cheap, but plan on a document search for the actual roles. Use the email domain to tell which organisation someone belongs to, and get job titles and responsibilities from the team's written documents (onboarding guides, chat digests, status reports). Read absence from the directory correctly: external collaborators are typically not members of the workspace at all.
+Check the directory first because it is cheap, but use it for identity only: a hit gives the organisation
+through the email domain, and a miss proves nothing, because the person may be external or may simply work
+in another chat tool. Get job titles and responsibilities from the team's written documents (onboarding
+guides, people tables in chat digests, status reports, org-change announcements) with a full-text search,
+and report anyone found nowhere as unknown instead of guessing (observed: 12 of 14 people placed, 2 reported
+unknown).
 
 # Why
-The directory holds identity fields, not roles. Not finding someone there indicates they are external rather than that the name is wrong.
+The directory holds identity fields that are filled in automatically; a job title is an optional profile
+field that people rarely complete, so roles live only in prose the team wrote. Membership of one chat
+workspace says nothing about employer when an organisation uses more than one chat tool.
