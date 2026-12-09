@@ -78,6 +78,12 @@ test evidence behind every Tested row; this pass is not optional. Numbers
 quoted in public text come from the documents that carry their caveat, never
 from a summary that dropped it.
 
+## Known pitfalls
+
+- Keep a document's validation verdicts in a delivery note or ledger next to the file and have the document only point to that note: a validation-status row written into the document goes stale as soon as the next review round runs, and correcting it changes the file that was validated.
+- Run a reviewer that reads the text as its consumer, asking only whether following it literally produces the intended result, in addition to the structural checks (index, byte-exactness, links, passing tests), and let its verdict decide whether the change ships: structural gates confirm a document is well formed and registered, not that its instructions work or are safe. In one case every gate passed on guidance whose configuration example could not work as written, whose advice assumed state that does not survive between tool calls, and which told an agent to run a command block from a third party without screening; documentation that claims a guarantee the implementation does not provide is worse than a known gap, because the reader stops looking.
+- State whether a limit such as "at most N hours per request" is per request or a total: when requests can be chained, write that it is per request, what bounds the total (the always-on cost, an announcement per request) and who sees each request. A validator flagged the unstated difference as a defect.
+
 ## Related Specialists
 
 - Use the `confluence-documentation` skill when wiki hierarchy, page state,

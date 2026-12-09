@@ -26,3 +26,7 @@ values, notebook outputs showing credentials, unvalidated input in shell scripts
 or unsafe deserialization.
 
 On Windows, run the bash gate through Git Bash and confirm each scanner resolves in that shell. Command and failure mode: `skills/environment-diagnose/references/device-bridge.md` › "Windows security gate".
+
+## Known pitfalls
+
+- Fail the CI step when a required scanner is absent: prove the tool is present as its own step instead of installing it best-effort, and never write the invocation so that the not-installed exit code (127) counts as a pass, because the step then goes green while the check never ran and the log only says the tool was skipped. In one case a required skill scan was run that way and a genuine high-severity finding surfaced only after the push; the same hole exists in a local suite that skips a check when its tool is missing and fails only when every check skipped, so one missing scanner changes nothing visible.

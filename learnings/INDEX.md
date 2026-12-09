@@ -10,7 +10,14 @@ Fast-scan index of **pending learning intake items**: lessons captured before th
 
 ## Pending intake
 
-_None._
+- [`absence-alert-heartbeat.md`](./absence-alert-heartbeat.md) — an absence watchdog must count a per-run heartbeat line, not event or fault lines, or it fires on every quiet period (`watchdog`, `heartbeat`, `absence-alert`, `monitoring`).
+- [`chat-workspace-directory-roles.md`](./chat-workspace-directory-roles.md) — a chat workspace member directory gives identity (name, email domain, timezone), not job titles; take roles from written documents (`chat-workspace`, `member-directory`, `roles`).
+- [`ci-build-output-reuse-restore-rules.md`](./ci-build-output-reuse-restore-rules.md) — before sharing build outputs across CI pipelines, list who can ship the artifact, set consumer-side restore rules from the platform's publisher record, and re-measure the hit rate (`ci`, `cache`, `build-artifacts`, `restore-rules`).
+- [`gitlab-ci-needs-either-of-two-manual-jobs.md`](./gitlab-ci-needs-either-of-two-manual-jobs.md) — a GitLab CI job cannot wait for either of two manual jobs: `needs` is an AND list and `optional: true` only covers an absent job (`gitlab-ci`, `needs`, `manual-job`).
+- [`measure-repeated-ci-work-with-git-content-addresses.md`](./measure-repeated-ci-work-with-git-content-addresses.md) — measure how much CI work repeats with git tree/blob ids before designing a cache (`ci`, `cache`, `git`, `pipeline-analysis`).
+- [`meeting-roster-from-screenshot-headcount.md`](./meeting-roster-from-screenshot-headcount.md) — reconcile a participant panel against its headcount (screen sharers count twice, grouped tiles hide people) and timestamp the roster (`screenshot`, `video-call`, `attendance`).
+- [`monday-com-item-description-replace-whole.md`](./monday-com-item-description-replace-whole.md) — through the API an item's description can only be replaced whole with `set_item_description_content`; back up, rebuild, write, compare (`monday-com`, `mcp`, `graphql`).
+- [`spec-document-fenced-payload-extraction.md`](./spec-document-fenced-payload-extraction.md) — extract each fenced payload by its own section heading and assert fence boundaries and payload size or first line before writing (`extraction`, `fenced-code`, `assertions`).
 
 ---
 

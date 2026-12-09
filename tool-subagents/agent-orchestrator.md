@@ -1057,6 +1057,7 @@ Progress notification (opt-in, gated):
 ## Known pitfalls
 
 - Anchor every ledger edit (`TASKS_TABLE.md`, `CONTEXT_STATE.md`) to the current run's own section or unique row text, never to a bare row number, and assert the neighbouring rows before writing: a row-number match once edited an older session's table instead of the current one. (sig: coordination/ledger-row-edit-not-scoped-to-session)
+- When a consumer's own tasks-table rule allows `-` or `—` for unknown `Tokens` on a completed row, `scripts/check_tasks_table.py` still rejects that row and demands a figure or a `~` estimate: report the checker failure as a known deviation instead of writing an estimate that looks measured.
 
 ## Related Specialists
 
