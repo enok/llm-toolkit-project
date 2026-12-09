@@ -39,3 +39,6 @@ Checksums used as contract pins (SHA256 of a shipped file, fixture, or template)
 - Keep scripts executable when committed from POSIX environments.
 - Quote paths and variables because workspace paths may contain spaces.
 - Under zsh (the macOS default shell) quote glob patterns and do not rely on unquoted command variables splitting into words; put multi-step logic in a bash or python script.
+- After `cmd | tee file`, `$?` is tee's status, so a failed `cmd` looks successful: record the command's own status inside the pipe (`{ cmd; echo $? > rcfile; } | tee file`).
+- Anchor `sed` capture patterns at the start of the line: a greedy `s/.*sec = \([0-9]*\).*/` captured the `usec` field of the boot-time output instead of `sec`.
+- A variable assignment placed before a command (`VAR=x cmd`) can persist in the current shell when `cmd` is a POSIX special builtin (such as `:` or `export`), and some shells also persist it for functions. Do not rely on it being temporary: use `env VAR=x cmd` or a subshell.
