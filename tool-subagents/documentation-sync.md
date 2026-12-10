@@ -1,7 +1,8 @@
 ---
 name: documentation-sync
 description: Documentation and changelog alignment. Use proactively when behavior, APIs, or config change; pair with parallel code review. Read-only unless asked to edit docs.
-model: inherit
+model: haiku
+effort: low
 tier: light
 readonly: true
 ---

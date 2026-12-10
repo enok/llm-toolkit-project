@@ -1,7 +1,9 @@
 ---
 name: release-coordinator
 description: Release order, verification gates, and rollback planning. Use when cutting releases, deploying, or assessing migration risk across services.
-model: inherit
+model: opus
+effort: high
+tier: deep
 readonly: true
 ---
 

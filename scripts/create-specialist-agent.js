@@ -24,9 +24,9 @@ Renders produce only the files each provider actually reads: codex gets
 generated *.toml, cursor and claude get *.md ('all' applies each provider's
 own rule to its own project-relative directory). For claude and
 cursor, the rendered *.md frontmatter drops the toolkit-only 'readonly' and
-'tier' keys and, when 'tier: light' was set, writes the provider's cheap-model
-value ('model: haiku' for claude, 'model: fast' for cursor) so the cost intent
-survives the render; the canonical tool-subagents/*.md source is untouched.
+'tier' keys and writes the provider's model for the tier ('haiku', 'sonnet' or
+'opus' for claude; 'fast' for a light cursor agent, 'inherit' otherwise) so the
+cost intent survives the render; the canonical tool-subagents/*.md source is untouched.
 --target <dir> renders a single provider (not 'all') into an explicit
 directory (e.g. ~/.claude/agents) instead of "<project>/.codex|.cursor|.claude/agents";
 see docs/global-install.md for the optional provider-rendered agent copies.
@@ -198,10 +198,17 @@ function providerRenderExtension(provider) {
   return null;
 }
 
-// claude/cursor renders keep frontmatter as-is except: drop the 'readonly'
-// and 'tier' keys (unknown to those tools), and when 'tier: light' was set,
-// write the provider's cheap-model value so the cost intent survives the
-// render (model: haiku for claude, model: fast for cursor).
+// claude/cursor renders keep frontmatter as-is except: drop the toolkit-only
+// 'readonly' and 'tier' keys, and write the provider's model for the tier so
+// the cost intent survives the render. Claude: light=haiku, standard=sonnet,
+// deep=opus. Cursor resolves no Claude aliases (an unknown value silently runs
+// the session model), so light=fast and the rest inherit; Cursor also has no
+// 'effort' key, so it is dropped there.
+const PROVIDER_TIER_MODEL = {
+  claude: { light: "haiku", standard: "sonnet", deep: "opus" },
+  cursor: { light: "fast", standard: "inherit", deep: "inherit" },
+};
+
 function rewriteFrontmatterForProvider(provider, content) {
   const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
   if (!match) {
@@ -219,14 +226,17 @@ function rewriteFrontmatterForProvider(provider, content) {
     if (key === "readonly" || key === "codex_readonly" || key === "external_side_effects") {
       continue;
     }
+    if (key === "effort" && provider === "cursor") {
+      continue;
+    }
     kept.push(line);
   }
-  if (tierValue === "light") {
-    const cheapModel = provider === "claude" ? "haiku" : "fast";
+  const tierModel = (PROVIDER_TIER_MODEL[provider] || {})[tierValue];
+  if (tierModel) {
     for (let i = 0; i < kept.length; i += 1) {
       const colon = kept[i].indexOf(":");
       if (colon !== -1 && kept[i].slice(0, colon).trim() === "model") {
-        kept[i] = `model: ${cheapModel}`;
+        kept[i] = `model: ${tierModel}`;
       }
     }
   }
@@ -353,7 +363,9 @@ function scaffold(name, flags) {
       `---
 name: ${name}
 description: ${description}
-model: inherit
+model: sonnet
+effort: medium
+tier: standard
 readonly: ${readOnly ? "true" : "false"}
 ---
 

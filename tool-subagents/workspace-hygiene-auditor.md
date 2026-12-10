@@ -1,7 +1,8 @@
 ---
 name: workspace-hygiene-auditor
 description: Read-only auditor that classifies every item of an AI-assistant workspace inventory (chats, agent sessions, projects, scheduled tasks, artifacts) into a cleanup plan and flags stale-state and run-duration risks. Use before any workspace cleanup.
-model: inherit
+model: sonnet
+effort: medium
 tier: standard
 readonly: true
 codex_readonly: true
