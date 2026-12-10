@@ -123,6 +123,9 @@ comments. Process environment overrides file values.
 | `LLM_KB_SYNC_SAFE_INDEX` | `1` | Keep the HNSW index off disk (cloud-sync safe). |
 | `LLM_KB_HARVEST_SESSIONS` | `0` | Opt-in local session digest. |
 | `LLM_KB_REFRESH_SURFACES` | `0` | `1`: `scheduled-run` re-runs the global installer when the corpus HEAD changed, so every installed tool gets new knowledge. |
+| `LLM_KB_BACKUP_DIR` | (unset) | Folder that `backup` publishes verified snapshots to, for example a Google Drive folder. Unset: `backup` refuses. |
+| `LLM_KB_BACKUP_NAME` | `LLM_KB_COLLECTION` | File name prefix of each snapshot. |
+| `LLM_KB_BACKUP_STAGING` | `~/.llm-toolkit/kb-backup-staging` | Work folder for the snapshot before it is checked; must be outside `LLM_KB_BACKUP_DIR` and any synced folder. |
 
 `kb.py` renders `<data-folder>/state/compose.env` and runs
 `docker compose -p llm-toolkit-kb -f <toolkit>/kb/docker-compose.yml --env-file <data-folder>/state/compose.env ...`.
@@ -173,7 +176,7 @@ Each command is `./scripts/kb.sh <command>` or `.\scripts\kb.ps1 <command>`.
 | Command | Purpose |
 | --- | --- |
 | `init [--data-dir P] [--toolkit-dir P] [--corpus P]... [--port N]` | Create the data folder, write `kb.env`. Repeat `--corpus` for several folders (see Several corpus folders). |
-| `up [--build]`, `down`, `status [--json]` | Start, stop, inspect the stack. |
+| `up [--build]`, `down`, `status [--json]` | Start, stop, inspect the stack. `up` and `down` refuse (exit 75) while a backup holds the lock; `status` also shows the lock. |
 | `index [--allow-mass-delete]` | Full re-index (`docker compose --profile tools run --rm -T ingest`). The flag lifts the 50% removal guard for that one run. |
 | `search "<q>" [-k N] [--kind K] [--source S] [--max-distance D] [--json]` | Print `distance  kind  <source>:<path> › heading` (with `[pending]` on inbox hits) and a 300-character excerpt per hit. Without `--source` it searches the knowledge sources (`repo` and `inbox`); `--source` is `repo`, `inbox`, `plugins` (capability cards) or `all`. The plain-text fallback with `--source plugins` reads the card folder. |
 | `check <file\|-> [--source S] [--json]` | Intake gate: secret scan, `scripts/scan-llm-surface-security.py` when present, duplicate check, suggested destination. `--source S` (`repo` or `inbox`) compares only against that source; without it the comparison covers both, and plugin cards never count. Re-check an inbox item with `--source repo`; without it the item matches itself as a duplicate. |
@@ -181,11 +184,13 @@ Each command is `./scripts/kb.sh <command>` or `.\scripts\kb.ps1 <command>`.
 | `inbox [--json]`, `inbox archive <name>...` | List pending items; move items to `archive/` (never deletes). |
 | `sync-status [--json] [--mark [ISO]] [--no-fetch]` | One-call summary for the scheduled sync; prints `now`. `--mark [ISO]` stores the given time as the watermark (default: the time this command started; pass the `now` printed at the start of the sync). `--no-fetch` skips `git fetch`. |
 | `sessions --since ISO [--root P] [--json] [--force]` | Opt-in session digest (see Security). |
-| `schedule install\|remove\|status [--hours 8-20/2] [--days 1-5]` | Manage the OS scheduler entry. |
+| `schedule install\|remove\|status [--hours 8-20/2] [--days 1-5]` | Manage the OS scheduler entry for the index refresh. |
+| `schedule install\|remove\|status --job backup [--at 02:30]` | Manage the separate daily backup entry (see Backups). |
+| `backup [--dest P] [--wait-minutes 60]` | Take, check and publish one snapshot (see Backups) to `--dest` or `LLM_KB_BACKUP_DIR`. Exit 0 published, 75 skipped (busy), 1 failed. |
+| `lock status`, `lock clear` | Show the one-job lock; `clear` removes it only when it is stale (exit 75 otherwise). |
 | `surfaces refresh [--dry-run]`, `surfaces status` | Run the corpus checkout's `install-global-surfaces` in apply mode (never forced) and record the HEAD it ran for; `status` says whether a refresh is due. |
 | `scheduled-run` | What the scheduler runs (see Scheduler). |
 | `hook install\|remove\|status [--settings P]` | Manage the prompt hook. Default settings path `~/.claude/settings.json`. |
-| `backup [--dest P]` | Back up the Chroma data (see Per-project databases). `--dest` defaults to `LLM_KB_BACKUP_DIR`. |
 | `doctor [--deep]` | Check docker, compose, data folder, compose file, service health. `--deep` also restarts `chroma` and `service`, waits up to 120 s for health, calls `POST /verify`, runs one search, and exits 1 when a step fails. |
 
 Exit codes for `search`: `3` when the service is unreachable. It then
@@ -204,7 +209,7 @@ Exit codes for `check` and `add`:
 
 `add` refuses on `3`, `4` and `6`, and on `5` unless `--allow-near` is given.
 Setup errors (see `init`) exit 2. A command that finds the database busy
-(see Job gate) exits 7.
+(see One-job lock) exits 75.
 
 ## Per-project databases
 
@@ -257,61 +262,41 @@ deletion guard (`--allow-mass-delete` when more than half disappear).
 - Never open the volume's files from the host. On Docker Desktop file locks
   do not cross the VM, so a host read can corrupt the database. `backup` reads
   it from inside a container.
-- `schedule`, `hook` and `surfaces` belong to the toolkit KB and are refused
-  with `--project`. Schedule a project's index and backup with the OS
-  scheduler (below).
+- `hook`, `surfaces` and the index `schedule` belong to the toolkit KB and
+  are refused with `--project`. `schedule ... --job backup` works per
+  project: its entry names carry the project
+  (`dev.llm-toolkit.kb-backup.NAME`, `# llm-toolkit-kb-backup:NAME`,
+  `llm-toolkit-kb-backup.NAME`), so entries never touch each other.
 - Moving an existing bind-mounted database into a volume: stop every
   writer, copy from a read-only mount into the new volume, compare row counts,
   integrity and file checksums on both sides before anything points at the
   volume, and keep the old folder until the volume has a verified backup.
 
-### Job gate
+### Lock and backup for a project
 
-`up`, `down`, `index`, `backup`, `scheduled-run` and `doctor --deep` take the
-database's lock file `<data>/state/job.lock` (job, pid, host, start time)
-and release it when they finish, also on failure. A second job finds the
-lock, prints who holds it and exits 7 without touching the database: wait
-and retry. The gate never removes a lock it does not own. If the holder's
-process is gone (a crash), the message says so; confirm no job is running,
-then delete the lock file by hand. The service's own background scan of
-`inbox/` runs inside the stack; `backup` stops the stack, so it never
-overlaps a write.
+A project database uses the same one-job lock and `backup` as the toolkit
+KB (see One-job lock and Backups below), with its own data folder, so its
+lock never blocks another database. `backup` mounts the project's data
+folder and its Chroma volume read-only in separate container paths and
+archives them under the same names (`chroma/`, `inbox/`, `archive/`), and
+stops and inspects the project's own containers (`llm-kb-NAME-chroma`).
 
-### Backup
+Daily backup for a project, after setting `LLM_KB_BACKUP_DIR` in its env
+file (for example `<Google Drive>/llm-memory/kb-backups/NAME`):
 
-`backup` takes the gate, stops `service` and `chroma` if they run, and then:
-
-1. Reads integrity (`PRAGMA integrity_check`) and the collection and
-   embedding counts of the stopped database from a read-only mount.
-2. Archives the data with `tar` in a container with no network, mounting
-   the data read-only and writing `<stack>-<UTC time>.tar.gz.partial` to the
-   destination.
-3. Restarts the services it stopped.
-4. Extracts the archive inside a container and repeats the checks on the
-   copy. Only when both pass and the counts match does it rename the archive
-   to `.tar.gz` and write `<archive>.sha256`. On a failed check the
-   `.partial` file stays for inspection and the command exits 2.
-
-It needs the `llm-toolkit-kb:local` image (built by `up --build`). The
-destination may be a synced folder, such as
-`<Google Drive>/llm-memory/kb-backups`: only finished archives go there,
-never live data. Set it once in the project's env file:
-`LLM_KB_BACKUP_DIR=<path>`.
-
-Daily backup, macOS or Linux (`crontab -e`, 03:15 every day):
-
-```text
-15 3 * * * /usr/bin/python3 <toolkit>/scripts/kb.py --project acme backup >> ~/.llm-toolkit/projects/acme/data/state/backup.log 2>&1
+```bash
+./scripts/kb.sh --project acme schedule install --job backup --at 02:30
 ```
 
-A busy database makes that night's run exit 7; it does not retry. Windows:
-a Task Scheduler task running
-`py <toolkit>\scripts\kb.py --project acme backup`.
+Restore a project: `down`, check the archive against its `.sha256`, then
+extract the archive's `chroma/` into the volume from a container (the
+volume must be empty; keep a copy of what it held):
 
-Restore: `down`, then in a container extract the archive into the empty
-volume (`docker run --rm -v llm-kb-NAME-chroma:/data -v <dest>:/b:ro
-llm-toolkit-kb:local -c "import tarfile; tarfile.open('/b/<archive>').extractall('/data', filter='data')"`),
-then `up` and `doctor --deep`.
+```bash
+docker run --rm -v llm-kb-NAME-chroma:/data -v <dest>:/b:ro llm-toolkit-kb:local -c "import tarfile; t = tarfile.open('/b/<archive>'); t.extractall('/tmp/x', filter='data'); import shutil; shutil.copytree('/tmp/x/chroma', '/data', dirs_exist_ok=True)"
+```
+
+then `up` and compare `status` with the manifest's `chunks`.
 
 ## HTTP API
 
@@ -327,7 +312,7 @@ are not logged.
 | `POST /search` | `{q, k=5, max_distance?, kind?, source?}` (`kind` is a string or a list; `source` is `repo`, `inbox`, `plugins` or `all`, default `repo` and `inbox`) | `{hits:[{source, path, kind, title, heading, chunk, chunks, distance, text}]}` |
 | `POST /dedupe` | `{text, k=3, source?}` (same `source` values and default as `/search`) | `{verdict: "duplicate"\|"near"\|"novel", nearest:[{source, path, heading, distance}]}` |
 | `POST /hook` | agent-CLI `UserPromptSubmit` payload `{prompt, ...}` | `{}` or `{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"..."}}` |
-| `POST /reindex` | `{}` | Runs one incremental scan; `{indexed:[paths]}` |
+| `POST /reindex` | `{}` | Runs one incremental scan; `{indexed:[paths]}`, or `{indexed:[], busy:<job>}` while another job holds the one-job lock |
 | `POST /verify` | `{}` | `{ok, chunks, checked, detail}`: reads back up to 3 stored embeddings, checks they are non-zero, and queries each with itself (distance below 0.001, same id). |
 
 Long text sent to `/dedupe` is compared per chunk; the verdict comes from
@@ -393,7 +378,81 @@ and appends one status line to `<data-folder>/state/schedule.log`.
 Each run is a full index, so a missed run (machine off or asleep, Docker
 not running) leaves nothing lost: inbox items stay pending and the next
 run indexes everything. Use `schedule status` and `schedule.log` to see
-when it last ran.
+when it last ran. A run that finds the one-job lock busy for 10 minutes
+logs `skipped` and exits 0.
+
+## One-job lock
+
+Every job that writes the collection or stops the stack takes one lock
+per data folder, `<data-folder>/state/db-job.lock` (`kb/service/job_lock.py`,
+shared by the CLI and the service): `index`, `scheduled-run`, the inbox
+write of `add`, `inbox archive`, `doctor --deep`, `backup`, and inside the
+service every background scan and `POST /reindex`.
+
+- A busy lock is waited for (index and `doctor --deep` up to 30 min, `add`
+  and `inbox archive` 5 min, `scheduled-run` 10 min, `backup` 60 min), then
+  the command exits 75. It is never removed or overridden, and the holder
+  is never stopped. The service skips a scan cycle and `/reindex` answers
+  `busy`; `add` calls `/reindex` after it released the lock, so the next
+  scan picks the item up.
+- The holder refreshes a heartbeat every 30 s. A lock with no heartbeat
+  for 5 minutes is stale: its job died. `status`, `doctor` and the busy
+  message say so. After checking that nothing runs, a person clears it
+  with `kb.py lock clear`, which refuses a live lock. The one automatic
+  exception: on start the service takes back its own stale `scan` or
+  `reindex` lock (owner `service`).
+- `up` and `down` are not gated, so they can always repair a stopped
+  stack, but they refuse while a backup holds a live lock.
+- Raw `docker compose` or `docker restart` calls bypass the lock.
+
+## Backups
+
+`kb.py backup` writes one verified snapshot of `chroma/`, `inbox/`,
+`archive/` and `plugins/decisions.json` (whichever exist) to
+`LLM_KB_BACKUP_DIR`. The host never opens the live database files.
+
+1. Take the lock as `backup` (waits for a running scan, index or add).
+2. Check Docker, the `llm-toolkit-kb:local` image, that no `ingest`
+   container runs, that the destination is writable and that staging has
+   twice the data size free. Read the chunk count from `/health`; with
+   the lock held nothing can change it.
+3. Write `state/backup-in-progress.json`, stop `service` and `chroma`
+   with a 120 s grace. If chroma was killed (exit 137 or out of memory),
+   no copy is taken.
+4. Archive the data folder from a container of the KB image with the
+   folder mounted read-only and no network, into staging.
+5. Restart `chroma` and `service` in every case, then remove the marker.
+6. Check the copy in a throwaway container: extract it, run SQLite
+   `PRAGMA integrity_check` on `chroma.sqlite3`, open the extract with the
+   same chromadb version and compare the collection count with step 2. On
+   any mismatch nothing is published and the archive moves to
+   `<staging>/failed/` for a person to look at.
+7. Publish `<name>-<UTC stamp>.tar.gz`, then its `.sha256`, then
+   `<name>-<UTC stamp>.manifest.json` last. A tarball without its manifest
+   is incomplete (for example cut off while a sync client uploads it).
+   The staging copy is then removed.
+8. Append one line (`ok`, `skipped` or `error` and why) to
+   `state/backup.log`.
+
+The search is unavailable while the stack is stopped (seconds to a few
+minutes); `search` falls back to plain text. `backup` never deletes a
+published snapshot: there is no retention yet, so remove old ones by hand.
+
+Schedule it with `schedule install --job backup [--at 02:30]`: a daily
+entry with its own name (launchd `dev.llm-toolkit.kb-backup`, cron marker
+`# llm-toolkit-kb-backup`, Windows task `llm-toolkit-kb-backup`, output in
+`state/backup.out.log`), independent of the index entry. Cron does not
+run a job missed while the machine slept; `doctor` fails `recent verified
+backup` when the newest manifest is older than 36 hours.
+
+If a backup dies while the stack is stopped (killed, power loss), the
+marker stays: `status` and `doctor` say so, and `kb.py up` restarts the
+stack and removes the marker. Its lock turns stale and needs `lock clear`.
+
+Restore by hand: stop the stack (`kb.py down`), check the archive against
+its `.sha256`, move the current `chroma/` aside (keep it), extract the
+archive into the data folder, then `kb.py up` and compare `status` with
+the manifest's `chunks`. Use the `chromadb/chroma` version in the manifest.
 
 ## Security
 

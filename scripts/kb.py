@@ -6,13 +6,17 @@ compose stack. Shared pure helpers (secret detection, front matter, corpus
 walking) come from kb/service/kb_core.py, imported by path and never copied.
 
 Exit codes: search fallback 3; check 0 novel / 3 duplicate / 4 security /
-5 near / 6 service unreachable; setup errors 2; database busy (another job
-holds the gate) 7.
+5 near / 6 service unreachable; setup errors 2; data folder busy (one-job
+lock held, or stale) 75.
 
 `--project NAME` (or LLM_KB_PROJECT) selects a per-project database: its own
 env file, data folder, compose project, port and a Docker named volume for the
-Chroma data. Jobs that touch a database (up, down, index, backup, scheduled-run,
-doctor --deep) run one at a time per database through the job gate.
+Chroma data.
+
+Every job that writes the collection or stops the stack (index, scheduled-run,
+add, inbox archive, doctor --deep, backup) runs under the data folder's
+one-job lock (kb/service/job_lock.py, <data>/state/db-job.lock). A busy lock
+is waited for, never removed; a stale one needs a person (`lock clear`).
 """
 from __future__ import annotations
 
@@ -42,6 +46,21 @@ PROJECT = "llm-toolkit-kb"
 LAUNCHD_LABEL = "dev.llm-toolkit.kb-sync"
 WIN_TASK = "llm-toolkit-kb-sync"
 CRON_MARKER = "# llm-toolkit-kb-sync"
+BACKUP_LAUNCHD_LABEL = "dev.llm-toolkit.kb-backup"
+BACKUP_WIN_TASK = "llm-toolkit-kb-backup"
+BACKUP_CRON_MARKER = "# llm-toolkit-kb-backup"
+DEFAULT_BACKUP_AT = "02:30"
+KB_IMAGE = "llm-toolkit-kb:local"
+EXIT_BUSY = 75
+LOCK_OWNER = "host"
+WAIT_INTERACTIVE = 1800    # index, doctor --deep: wait up to 30 min for the running job
+WAIT_SHORT = 300           # add, inbox archive
+WAIT_SCHEDULED = 600       # scheduled-run: skip this slot after 10 min, the next one is 2 h away
+WAIT_BACKUP = 3600
+TIMEOUT_STOP = 120         # docker compose stop grace before SIGKILL
+TIMEOUT_BACKUP_STEP = 3600
+BACKUP_MARKER = "backup-in-progress.json"
+BACKUP_MEMBERS = ("chroma", "inbox", "archive", "plugins/decisions.json")
 HOOK_PREFIX = 'curl -sf --max-time 2 -H "Content-Type: application/json" http://localhost:'
 HOOK_PREFIX_OLD = "curl -s --max-time 2 http://localhost:"
 HOOK_SUFFIX = "/hook -d @-"
@@ -57,11 +76,8 @@ HEALTH_WAIT_SECONDS = 120
 WAIT_INTERVAL = 5
 DEFAULT_HOURS = "8-20/2"
 DEFAULT_DAYS = "1-5"
-TIMEOUT_BACKUP = 1800
-EXIT_BUSY = 7
 PROJECT_NAME_RX = re.compile(r"^[a-z0-9][a-z0-9-]{0,30}$")
 PROJECT_STACK_PREFIX = "llm-kb-"
-SERVICE_IMAGE = "llm-toolkit-kb:local"
 # toolkit-wide features that a per-project database does not use
 PROJECT_REFUSED = ("schedule", "hook", "surfaces")
 
@@ -80,6 +96,9 @@ DEFAULTS = {
     "LLM_KB_SYNC_SAFE_INDEX": "1",
     "LLM_KB_HARVEST_SESSIONS": "0",
     "LLM_KB_REFRESH_SURFACES": "0",
+    "LLM_KB_BACKUP_DIR": "",          # where verified backups are published (for example a Drive folder)
+    "LLM_KB_BACKUP_NAME": "",         # file name prefix; default: the collection name
+    "LLM_KB_BACKUP_STAGING": "~/.llm-toolkit/kb-backup-staging",  # never inside a synced folder
 }
 
 # compose variable -> config key (exact names from the design contract)
@@ -114,8 +133,8 @@ class ServiceUnavailable(Exception):
     """The KB service could not be reached."""
 
 
-class Busy(Exception):
-    """Another job holds the database's job gate (exit 7)."""
+class GateBusy(Exception):
+    """The data folder's one-job lock is held by another job (or stale). Exit 75."""
 
 
 # --------------------------------------------------------------------------- utils
@@ -454,54 +473,6 @@ def ensure_volume(cfg, create=True) -> None:
     out(f"created volume {volume}")
 
 
-# --------------------------------------------------------------------------- job gate
-
-def lock_path(cfg) -> Path:
-    return data_dir(cfg) / "state" / "job.lock"
-
-
-def pid_alive(pid) -> bool:
-    """Signal 0 probes a POSIX process; on Windows os.kill(pid, 0) would send CTRL_C, so assume alive."""
-    if os.name == "nt":
-        return True
-    try:
-        os.kill(int(pid), 0)
-    except (OSError, ValueError, TypeError):
-        return False
-    return True
-
-
-@contextlib.contextmanager
-def job_gate(cfg, job: str):
-    """One job at a time per database. A held lock is reported, never removed or waited out by force."""
-    path = lock_path(cfg)
-    if not path.parent.is_dir():
-        raise KBError("data folder missing, run init")
-    holder = {"job": job, "pid": os.getpid(), "host": platform.node(), "started": iso(utcnow())}
-    try:
-        fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
-    except FileExistsError:
-        try:
-            held = json.loads(path.read_text(encoding="utf-8") or "{}")
-        except (OSError, ValueError):
-            held = {}
-        detail = f"{held.get('job', '?')} since {held.get('started', '?')} (pid {held.get('pid', '?')} on {held.get('host', '?')})"
-        hint = "wait for it to finish and retry"
-        if held.get("host") == platform.node() and held.get("pid") and not pid_alive(held.get("pid")):
-            hint = (f"its process is not running; once you have confirmed no job is using this database, "
-                    f"remove {path.as_posix()} by hand")
-        raise Busy(f"database busy: {detail}; {hint}")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(json.dumps(holder) + "\n")
-        yield
-    finally:
-        try:
-            path.unlink()
-        except FileNotFoundError:
-            pass
-
-
 # --------------------------------------------------------------------------- core module
 
 _CORE = None
@@ -527,6 +498,87 @@ def get_core(cfg=None):
     spec.loader.exec_module(module)
     _CORE = module
     return module
+
+
+# --------------------------------------------------------------------------- one-job lock
+
+_JOB_LOCK = None
+
+
+def get_job_lock(cfg=None):
+    """kb/service/job_lock.py, imported by path like kb_core (one copy shared with the service)."""
+    global _JOB_LOCK
+    if _JOB_LOCK is not None:
+        return _JOB_LOCK
+    path = Path((cfg or load_config())["LLM_KB_TOOLKIT_DIR"]) / "kb" / "service" / "job_lock.py"
+    if not path.is_file():
+        path = toolkit_root() / "kb" / "service" / "job_lock.py"
+    spec = importlib.util.spec_from_file_location("llm_kb_job_lock", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("llm_kb_job_lock", module)
+    spec.loader.exec_module(module)
+    _JOB_LOCK = module
+    return module
+
+
+def lock_file(cfg) -> Path:
+    return data_dir(cfg) / "state" / "db-job.lock"
+
+
+@contextlib.contextmanager
+def gated(cfg, job: str, wait_seconds: float):
+    """Hold the data folder's one-job lock for the block; GateBusy when it stays busy or is stale."""
+    jl = get_job_lock(cfg)
+    if not (data_dir(cfg) / "state").is_dir():
+        raise KBError("data folder missing, run init")
+    told = []
+
+    def on_wait(exc):
+        if not told:
+            err(f"waiting: {exc} (up to {int(wait_seconds // 60)} min)")
+            told.append(1)
+
+    try:
+        ctx = jl.held(lock_file(cfg), job, LOCK_OWNER, wait_seconds, sleep=sleep, on_wait=on_wait)
+        lock = ctx.__enter__()
+    except jl.Busy as exc:
+        raise GateBusy(str(exc)) from None
+    try:
+        yield lock
+    except BaseException:
+        if not ctx.__exit__(*sys.exc_info()):
+            raise
+    else:
+        ctx.__exit__(None, None, None)
+
+
+def lock_holder(cfg):
+    """(holder dict or None, stale bool)."""
+    jl = get_job_lock(cfg)
+    holder = jl.read(lock_file(cfg))
+    return holder, jl.is_stale(holder)
+
+
+def refuse_during_backup(cfg) -> None:
+    """up/down stay ungated so they can always repair a stack, but never cut into a live backup."""
+    holder, stale = lock_holder(cfg)
+    if holder and not stale and holder.get("job") in ("backup", "restore"):
+        raise GateBusy(get_job_lock(cfg).describe(holder) + "; try again when it ends")
+
+
+def backup_marker(cfg) -> Path:
+    return data_dir(cfg) / "state" / BACKUP_MARKER
+
+
+def lock_report_lines(cfg) -> list:
+    lines = []
+    holder, stale = lock_holder(cfg)
+    if holder:
+        lines.append(get_job_lock(cfg).describe(holder, stale)
+                     + (" - check nothing runs, then: kb.py lock clear" if stale else ""))
+    if backup_marker(cfg).is_file():
+        lines.append("stack stopped by a backup that did not finish: run kb.py up")
+    return lines
 
 
 # --------------------------------------------------------------------------- http
@@ -616,17 +668,21 @@ def cmd_init(args) -> int:
 def cmd_up(args) -> int:
     cfg = load_config()
     ensure_ready(cfg)
+    refuse_during_backup(cfg)
     cmd = ["up", "-d"] + (["--build"] if args.build else [])
-    with job_gate(cfg, "up"):
-        ensure_volume(cfg)
-        return run_compose(cfg, *cmd, capture_output=False, timeout=TIMEOUT_COMPOSE_UP).returncode
+    ensure_volume(cfg)
+    rc = run_compose(cfg, *cmd, capture_output=False, timeout=TIMEOUT_COMPOSE_UP).returncode
+    if rc == 0 and backup_marker(cfg).is_file():
+        backup_marker(cfg).unlink()  # the stack an unfinished backup stopped is running again
+        out("restarted the stack an unfinished backup had stopped")
+    return rc
 
 
 def cmd_down(args) -> int:
     cfg = load_config()
-    with job_gate(cfg, "down"):
-        # never `down -v`: the volume holds the index
-        return run_compose(cfg, "down", capture_output=False).returncode
+    refuse_during_backup(cfg)
+    # never `down -v`: a project's volume holds the index
+    return run_compose(cfg, "down", capture_output=False).returncode
 
 
 def cmd_status(args) -> int:
@@ -635,18 +691,22 @@ def cmd_status(args) -> int:
         health = http_json(cfg, "GET", "/health", timeout=5)
     except ServiceUnavailable as exc:
         if args.json:
-            out(json.dumps({"service": "down", "error": str(exc)}))
+            out(json.dumps({"service": "down", "error": str(exc), "lock": lock_report_lines(cfg)}))
         else:
             out(f"service: down ({exc})")
+            for line in lock_report_lines(cfg):
+                out(f"lock: {line}")
         return 1
     if args.json:
-        out(json.dumps({"service": "up", "health": health}, indent=2))
+        out(json.dumps({"service": "up", "health": health, "lock": lock_report_lines(cfg)}, indent=2))
     else:
         out(f"service: up  collection={health.get('collection')} chunks={health.get('chunks')} "
             f"files={health.get('files')} last_scan={health.get('last_scan')}")
         quarantined = health.get("quarantined") or {}
         if quarantined:
             out(f"quarantined files: {len(quarantined)}")
+        for line in lock_report_lines(cfg):
+            out(f"lock: {line}")
     return 0
 
 
@@ -654,122 +714,10 @@ def cmd_index(args) -> int:
     cfg = load_config()
     ensure_ready(cfg)
     extra = ["-e", "KB_ALLOW_MASS_DELETE=1"] if args.allow_mass_delete else []
-    with job_gate(cfg, "index"):
+    with gated(cfg, "index", WAIT_INTERACTIVE):
         ensure_volume(cfg)
         return run_compose(cfg, "--profile", "tools", "run", "--rm", "-T", *extra, "ingest", capture_output=False,
                            timeout=TIMEOUT_INGEST).returncode
-
-
-# --------------------------------------------------------------------------- backup
-
-# Runs inside the service image (Python + sqlite3), never on the host: reads a Chroma data folder
-# (the stopped live one, opened immutable, or the extracted copy) and prints its integrity and counts.
-VERIFY_SCRIPT = r'''
-import json, sqlite3, sys, tarfile, tempfile, os
-def inspect(folder, immutable):
-    db = os.path.join(folder, "chroma.sqlite3")
-    if not os.path.isfile(db):
-        return {"ok": False, "detail": "chroma.sqlite3 missing"}
-    uri = "file:" + db + ("?mode=ro&immutable=1" if immutable else "?mode=ro")
-    con = sqlite3.connect(uri, uri=True)
-    try:
-        check = con.execute("PRAGMA integrity_check").fetchone()[0]
-        counts = {"collections": con.execute("SELECT count(*) FROM collections").fetchone()[0],
-                  "embeddings": con.execute("SELECT count(*) FROM embeddings").fetchone()[0]}
-    finally:
-        con.close()
-    return {"ok": check == "ok", "integrity": check, **counts}
-mode, target = sys.argv[1], sys.argv[2]
-if mode == "live":
-    print(json.dumps(inspect(target, True)))
-else:
-    with tempfile.TemporaryDirectory() as tmp:
-        with tarfile.open(target, "r:gz") as tar:
-            tar.extractall(tmp, filter="data")
-        print(json.dumps(inspect(tmp, False)))
-'''
-
-
-def backup_source(cfg) -> str:
-    """The -v source for the Chroma data: the project's named volume or the toolkit's bind folder."""
-    volume = chroma_volume(cfg)
-    if volume:
-        ensure_volume(cfg, create=False)
-        return volume
-    folder = data_dir(cfg) / "chroma"
-    if not folder.is_dir():
-        raise KBError("data folder missing, run init")
-    return folder.as_posix()
-
-
-def verify_in_container(mode: str, mount: str, target: str) -> dict:
-    proc = run_cmd(["docker", "run", "--rm", "--network", "none", "-v", f"{mount}:ro",
-                    "--entrypoint", "python", SERVICE_IMAGE, "-c", VERIFY_SCRIPT, mode, target],
-                   timeout=TIMEOUT_BACKUP)
-    if proc.returncode:
-        return {"ok": False, "detail": (proc.stderr or proc.stdout or "").strip()[-300:]}
-    try:
-        return json.loads((proc.stdout or "").strip().splitlines()[-1])
-    except (ValueError, IndexError):
-        return {"ok": False, "detail": "unreadable verify output"}
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as fh:
-        for block in iter(lambda: fh.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def running_services(cfg) -> list:
-    proc = run_compose(cfg, "ps", "--services", "--status", "running")
-    return [s for s in (proc.stdout or "").split() if s in ("chroma", "service")] if proc.returncode == 0 else []
-
-
-def cmd_backup(args) -> int:
-    """Stop the writers, archive the Chroma data from a read-only container mount, verify the copy, restart."""
-    cfg = load_config()
-    dest_value = args.dest or cfg.get("LLM_KB_BACKUP_DIR") or ""
-    if not dest_value:
-        raise KBError("no backup folder: pass --dest or set LLM_KB_BACKUP_DIR in the env file")
-    dest = Path(posix_abs(dest_value))
-    if run_cmd(["docker", "image", "inspect", SERVICE_IMAGE]).returncode:
-        raise KBError(f"image {SERVICE_IMAGE} not found; run up --build once first")
-    with job_gate(cfg, "backup"):
-        source = backup_source(cfg)
-        dest.mkdir(parents=True, exist_ok=True)
-        stamp = utcnow().strftime("%Y%m%dT%H%M%SZ")
-        final = dest / f"{stack_name(cfg)}-{stamp}.tar.gz"
-        partial = dest / (final.name + ".partial")
-        running = running_services(cfg)
-        if running:
-            stop = run_compose(cfg, "stop", "service", "chroma", timeout=TIMEOUT_COMPOSE_UP)
-            if stop.returncode:
-                raise KBError("could not stop the stack for a consistent backup")
-        try:
-            live = verify_in_container("live", f"{source}:/data", "/data")
-            tar = run_cmd(["docker", "run", "--rm", "--network", "none", "-v", f"{source}:/data:ro",
-                           "-v", f"{dest.as_posix()}:/backup", "--entrypoint", "tar", SERVICE_IMAGE,
-                           "-czf", f"/backup/{partial.name}", "-C", "/data", "."], timeout=TIMEOUT_BACKUP)
-        finally:
-            if running:
-                run_compose(cfg, "start", "chroma", "service", timeout=TIMEOUT_COMPOSE_UP)
-        if tar.returncode or not partial.is_file():
-            partial.unlink(missing_ok=True)
-            raise KBError(f"archive failed: {(tar.stderr or '').strip()[-200:]}")
-        copy = verify_in_container("archive", f"{dest.as_posix()}:/backup", f"/backup/{partial.name}")
-        same = all(live.get(k) == copy.get(k) for k in ("collections", "embeddings"))
-        if not (live.get("ok") and copy.get("ok") and same):
-            out(json.dumps({"live": live, "copy": copy}))
-            raise KBError(f"backup check failed; partial archive left for inspection: {partial.as_posix()}")
-        partial.replace(final)
-        checksum = sha256_file(final)
-        Path(final.as_posix() + ".sha256").write_text(f"{checksum}  {final.name}\n", encoding="utf-8")
-    out(f"backup: {final.as_posix()}")
-    out(f"verified: integrity ok, collections={copy.get('collections')} embeddings={copy.get('embeddings')} "
-        f"(matches live), sha256 {checksum[:12]}")
-    return 0
 
 
 # --------------------------------------------------------------------------- search
@@ -1029,14 +977,15 @@ def cmd_add(args) -> int:
         err("refused: security findings in the rendered inbox item")
         return 4
     stem = f"{now.strftime('%Y-%m-%d')}-{slugify(title)}"
-    target = inbox / f"{stem}.md"
-    n = 2
-    while target.exists():
-        target = inbox / f"{stem}-{n}.md"
-        n += 1
-    target.write_text(rendered, encoding="utf-8")
+    with gated(cfg, "add", WAIT_SHORT):  # a backup never archives a half-written item
+        target = inbox / f"{stem}.md"
+        n = 2
+        while target.exists():
+            target = inbox / f"{stem}-{n}.md"
+            n += 1
+        target.write_text(rendered, encoding="utf-8")
     out(f"added: {target.name} (kind={kind}, status=pending)")
-    try:
+    try:  # after the lock is released; a "busy" answer is fine, the next scan picks the item up
         http_json(cfg, "POST", "/reindex", {}, timeout=30)
     except ServiceUnavailable:
         pass
@@ -1092,7 +1041,9 @@ def cmd_inbox(args) -> int:
     if rest and rest[0] == "archive":
         if len(rest) < 2:
             raise KBError("inbox archive needs at least one item name")
-        for name in archive_items(cfg, rest[1:]):
+        with gated(cfg, "inbox-archive", WAIT_SHORT):
+            moved = archive_items(cfg, rest[1:])
+        for name in moved:
             out(f"archived: {name}")
         return 0
     if rest:
@@ -1336,10 +1287,36 @@ def parse_field(spec: str, lo: int, hi: int) -> list:
     return sorted(values)
 
 
-def scheduler_command(cfg=None) -> list:
+def scheduler_command(cfg=None, sub="scheduled-run") -> list:
     """Command the scheduler runs: this interpreter and the configured toolkit's kb.py."""
-    toolkit = Path((cfg or load_config())["LLM_KB_TOOLKIT_DIR"])
-    return [sys.executable, str(toolkit / "scripts" / "kb.py"), "scheduled-run"]
+    cfg = cfg or load_config()
+    toolkit = Path(cfg["LLM_KB_TOOLKIT_DIR"])
+    project = ["--project", project_of(cfg)] if project_of(cfg) else []
+    return [sys.executable, str(toolkit / "scripts" / "kb.py"), *project, sub]
+
+
+# Each scheduler entry has its own launchd label, task name and cron marker, so removing one never
+# touches the other. "sync" is the index refresh; "backup" is the daily backup.
+SCHEDULE_JOBS = {
+    "sync": {"label": LAUNCHD_LABEL, "task": WIN_TASK, "marker": CRON_MARKER, "sub": "scheduled-run",
+             "log": "schedule.out.log"},
+    "backup": {"label": BACKUP_LAUNCHD_LABEL, "task": BACKUP_WIN_TASK, "marker": BACKUP_CRON_MARKER,
+               "sub": "backup", "log": "backup.out.log"},
+}
+
+
+def schedule_spec(job: str) -> dict:
+    """A project's backup entry carries the project in every name, so entries never collide or remove each other.
+
+    The separators ('.' and ':') are chosen so the toolkit entry's prefix and end-of-line matches never catch
+    a project's entry.
+    """
+    spec = dict(SCHEDULE_JOBS[job])
+    project = validate_project(os.environ.get("LLM_KB_PROJECT", ""))
+    if project:
+        spec.update(label=f"{spec['label']}.{project}", task=f"{spec['task']}.{project}",
+                    marker=f"{spec['marker']}:{project}")
+    return spec
 
 
 EXTRA_PATH_DIRS = ("~/.docker/bin", "/usr/local/bin", "/opt/homebrew/bin")
@@ -1380,20 +1357,21 @@ def scheduler_env(path_value=None) -> dict:
     return env
 
 
-def make_cron_line(hours: str, days: str, command: list, env=None) -> str:
+def make_cron_line(hours: str, days: str, command: list, env=None, marker=CRON_MARKER, minute=0) -> str:
     parse_field(hours, 0, 23)
     parse_field(days, 0, 7)
     env = scheduler_env() if env is None else env
     assigns = " ".join(f"{k}={shlex.quote(v)}" for k, v in env.items())
     body = f"{assigns} {' '.join(shlex.quote(c) for c in command)}".strip().replace("%", "\\%")
-    return f"0 {hours} * * {days} {body} {CRON_MARKER}"
+    return f"{int(minute)} {hours} * * {days} {body} {marker}"
 
 
-def make_launchd_plist(hours: str, days: str, command: list, log_path: str, env=None) -> dict:
-    intervals = [{"Weekday": d % 7, "Hour": h, "Minute": 0}
+def make_launchd_plist(hours: str, days: str, command: list, log_path: str, env=None, label=LAUNCHD_LABEL,
+                       minute=0) -> dict:
+    intervals = [{"Weekday": d % 7, "Hour": h, "Minute": int(minute)}
                  for d in parse_field(days, 0, 7) for h in parse_field(hours, 0, 23)]
     return {
-        "Label": LAUNCHD_LABEL,
+        "Label": label,
         "ProgramArguments": list(command),
         "EnvironmentVariables": scheduler_env() if env is None else dict(env),
         "StartCalendarInterval": intervals,
@@ -1405,7 +1383,7 @@ def make_launchd_plist(hours: str, days: str, command: list, log_path: str, env=
 WIN_DAYS = {0: "SUN", 1: "MON", 2: "TUE", 3: "WED", 4: "THU", 5: "FRI", 6: "SAT", 7: "SUN"}
 
 
-def make_schtasks_args(hours: str, days: str, command: list) -> list:
+def make_schtasks_args(hours: str, days: str, command: list, task=WIN_TASK, minute=0) -> list:
     """Return a list of schtasks /Create argument lists (one task, or one per hour)."""
     hrs = parse_field(hours, 0, 23)
     day_names = []
@@ -1418,25 +1396,30 @@ def make_schtasks_args(hours: str, days: str, command: list) -> list:
     steps = {b - a for a, b in zip(hrs, hrs[1:])}
     if len(hrs) == 1 or len(steps) == 1:
         step = steps.pop() if steps else 1
-        args = base + ["/TN", WIN_TASK, "/TR", tr, "/ST", f"{hrs[0]:02d}:00"]
+        args = base + ["/TN", task, "/TR", tr, "/ST", f"{hrs[0]:02d}:{int(minute):02d}"]
         if len(hrs) > 1:
             span = (hrs[-1] - hrs[0]) * 60 + 1
             args += ["/RI", str(step * 60), "/DU", f"{span // 60:04d}:{span % 60:02d}"]
         return [args]
-    return [base + ["/TN", f"{WIN_TASK}-{h:02d}", "/TR", tr, "/ST", f"{h:02d}:00"] for h in hrs]
+    return [base + ["/TN", f"{task}-{h:02d}", "/TR", tr, "/ST", f"{h:02d}:{int(minute):02d}"] for h in hrs]
 
 
 def detect_os() -> str:
     return platform.system()
 
 
-def launchd_path() -> Path:
-    return Path.home() / "Library" / "LaunchAgents" / f"{LAUNCHD_LABEL}.plist"
+def launchd_path(label=LAUNCHD_LABEL) -> Path:
+    return Path.home() / "Library" / "LaunchAgents" / f"{label}.plist"
 
 
-def cron_edit(current: str, line=None) -> str:
+def marker_in(line: str, marker: str) -> bool:
+    """Exact marker at the end of the line (one marker is never a prefix match for another)."""
+    return line.rstrip().endswith(marker)
+
+
+def cron_edit(current: str, line=None, marker=CRON_MARKER) -> str:
     """Drop our marked line(s) from crontab text; append `line` when given."""
-    kept = [l for l in current.splitlines() if CRON_MARKER not in l]
+    kept = [l for l in current.splitlines() if not marker_in(l, marker)]
     if line:
         kept.append(line)
     return "\n".join(kept) + "\n" if kept else ""
@@ -1447,11 +1430,11 @@ def read_crontab() -> str:
     return proc.stdout if proc.returncode == 0 else ""
 
 
-def schedule_log_path(cfg) -> str:
-    return (data_dir(cfg) / "state" / "schedule.out.log").as_posix()
+def schedule_log_path(cfg, job="sync") -> str:
+    return (data_dir(cfg) / "state" / SCHEDULE_JOBS[job]["log"]).as_posix()  # data folder is per project
 
 
-def parse_win_tasks(csv_text: str) -> list:
+def parse_win_tasks(csv_text: str, task=WIN_TASK) -> list:
     """Task names of ours from `schtasks /Query /FO CSV /NH` output (any hours, exact prefix match)."""
     import csv
     names = []
@@ -1459,106 +1442,148 @@ def parse_win_tasks(csv_text: str) -> list:
         if not row:
             continue
         name = row[0].lstrip("\\")
-        if (name == WIN_TASK or name.startswith(WIN_TASK + "-")) and name not in names:
+        # exact name, or the name plus an hour suffix (-HH); a project's name may itself contain "-"
+        suffix = r"(-\d\d)?" if task == WIN_TASK else ""  # only the sync entry has per-hour tasks
+        if re.fullmatch(re.escape(task) + suffix, name) and name not in names:
             names.append(name)
     return names
 
 
-def win_existing_tasks() -> list:
+def win_existing_tasks(task=WIN_TASK) -> list:
     proc = run_cmd(["schtasks", "/Query", "/FO", "CSV", "/NH"])
-    return parse_win_tasks(proc.stdout) if proc.returncode == 0 else []
+    return parse_win_tasks(proc.stdout, task) if proc.returncode == 0 else []
 
 
-def schedule_install(cfg, hours, days) -> int:
+def schedule_install(cfg, hours, days, job="sync", minute=0) -> int:
+    spec = schedule_spec(job)
     system = detect_os()
-    command = scheduler_command(cfg)
+    command = scheduler_command(cfg, spec["sub"])
     parse_field(hours, 0, 23)
     parse_field(days, 0, 7)
     if system == "Darwin":
-        plist_path = launchd_path()
+        plist_path = launchd_path(spec["label"])
         domain = f"gui/{os.getuid()}"
         plist_path.parent.mkdir(parents=True, exist_ok=True)
         with plist_path.open("wb") as fh:
-            plistlib.dump(make_launchd_plist(hours, days, command, schedule_log_path(cfg)), fh)
-        run_cmd(["launchctl", "bootout", f"{domain}/{LAUNCHD_LABEL}"])
+            plistlib.dump(make_launchd_plist(hours, days, command, schedule_log_path(cfg, job),
+                                             label=spec["label"], minute=minute), fh)
+        run_cmd(["launchctl", "bootout", f"{domain}/{spec['label']}"])
         rc = run_cmd(["launchctl", "bootstrap", domain, str(plist_path)]).returncode
-        out(f"installed {LAUNCHD_LABEL} ({plist_path})")
+        out(f"installed {spec['label']} ({plist_path})")
         return rc
     if system == "Windows":
-        for name in win_existing_tasks():  # no stray tasks when the hours pattern changes
+        for name in win_existing_tasks(spec["task"]):  # no stray tasks when the hours pattern changes
             run_cmd(["schtasks", "/Delete", "/TN", name, "/F"])
-        for task in make_schtasks_args(hours, days, command):
+        for task in make_schtasks_args(hours, days, command, task=spec["task"], minute=minute):
             rc = run_cmd(["schtasks", *task]).returncode
             if rc:
                 return rc
-        out(f"installed {WIN_TASK}")
+        out(f"installed {spec['task']}")
         return 0
-    new = cron_edit(read_crontab(), make_cron_line(hours, days, command))
+    line = make_cron_line(hours, days, command, marker=spec["marker"], minute=minute)
+    new = cron_edit(read_crontab(), line, spec["marker"])
     proc = run_cmd(["crontab", "-"], input=new)
     out("installed crontab entry" if proc.returncode == 0 else f"crontab failed: {proc.stderr}")
     return proc.returncode
 
 
-def schedule_remove() -> int:
+def schedule_remove(job="sync") -> int:
+    spec = schedule_spec(job)
     system = detect_os()
     if system == "Darwin":
-        run_cmd(["launchctl", "bootout", f"gui/{os.getuid()}/{LAUNCHD_LABEL}"])
-        if launchd_path().is_file():
-            launchd_path().unlink()  # our own plist only
-        out(f"removed {LAUNCHD_LABEL}")
+        run_cmd(["launchctl", "bootout", f"gui/{os.getuid()}/{spec['label']}"])
+        if launchd_path(spec["label"]).is_file():
+            launchd_path(spec["label"]).unlink()  # our own plist only
+        out(f"removed {spec['label']}")
         return 0
     if system == "Windows":
-        for name in win_existing_tasks():
+        for name in win_existing_tasks(spec["task"]):
             run_cmd(["schtasks", "/Delete", "/TN", name, "/F"])
-        out(f"removed {WIN_TASK}")
+        out(f"removed {spec['task']}")
         return 0
     current = read_crontab()
-    new = cron_edit(current)
+    new = cron_edit(current, marker=spec["marker"])
     proc = run_cmd(["crontab", "-"], input=new) if new != current else None
     out("removed crontab entry")
     return proc.returncode if proc else 0
 
 
-def schedule_state():
-    """None when not installed, else {'hours': str|None, 'days': str|None} read back from the entry."""
+def schedule_state(job="sync"):
+    """None when not installed, else {'hours', 'days', 'minute'} (str or None) read back from the entry."""
+    spec = schedule_spec(job)
     system = detect_os()
     if system == "Darwin":
-        path = launchd_path()
+        path = launchd_path(spec["label"])
         if not path.is_file():
             return None
         try:
             ivs = plistlib.loads(path.read_bytes()).get("StartCalendarInterval", [])
             hours = ",".join(str(h) for h in sorted({i["Hour"] for i in ivs}))
             days = ",".join(str(d) for d in sorted({i["Weekday"] for i in ivs}))
-            return {"hours": hours or None, "days": days or None}
+            minute = ",".join(str(m) for m in sorted({i.get("Minute", 0) for i in ivs}))
+            return {"hours": hours or None, "days": days or None, "minute": minute or None}
         except (OSError, ValueError, KeyError, plistlib.InvalidFileException):
-            return {"hours": None, "days": None}
+            return {"hours": None, "days": None, "minute": None}
     if system == "Windows":
-        return {"hours": None, "days": None} if win_existing_tasks() else None
+        return {"hours": None, "days": None, "minute": None} if win_existing_tasks(spec["task"]) else None
     for line in read_crontab().splitlines():
-        if CRON_MARKER in line:
+        if marker_in(line, spec["marker"]):
             fields = line.split()
-            return {"hours": fields[1], "days": fields[4]} if len(fields) > 5 else {"hours": None, "days": None}
+            if len(fields) > 5:
+                return {"hours": fields[1], "days": fields[4], "minute": fields[0]}
+            return {"hours": None, "days": None, "minute": None}
     return None
 
 
+def parse_at(value: str):
+    """'HH:MM' -> (hour, minute)."""
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})", str(value).strip())
+    if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+        raise KBError(f"--at needs HH:MM (24 h), got {one_line(str(value))[:20]!r}")
+    return int(m.group(1)), int(m.group(2))
+
+
 def reinstall_schedule(cfg) -> None:
-    """After the toolkit dir moved: re-register an existing entry so it points at the new checkout."""
+    """After the toolkit dir moved: re-register existing entries so they point at the new checkout."""
     state = schedule_state()
-    if state is None:
-        return
-    schedule_install(cfg, state["hours"] or DEFAULT_HOURS, state["days"] or DEFAULT_DAYS)
-    out("scheduler entry re-installed for the new toolkit directory")
+    if state is not None:
+        schedule_install(cfg, state["hours"] or DEFAULT_HOURS, state["days"] or DEFAULT_DAYS)
+        out("scheduler entry re-installed for the new toolkit directory")
+    state = schedule_state("backup")
+    if state is not None:
+        hour, minute = parse_at(DEFAULT_BACKUP_AT)
+        try:
+            saved = json.loads((data_dir(cfg) / "state" / "backup-schedule.json").read_text(encoding="utf-8"))
+            hour, minute = parse_at(saved["at"])
+        except (OSError, ValueError, KeyError, TypeError, KBError):
+            pass
+        if state["hours"] and state["hours"].isdigit():
+            hour = int(state["hours"])
+        if state["minute"] and state["minute"].isdigit():
+            minute = int(state["minute"])
+        schedule_install(cfg, str(hour), "0-6", "backup", minute)
+        out("backup scheduler entry re-installed for the new toolkit directory")
 
 
 def cmd_schedule(args) -> int:
     cfg = load_config()
+    job = args.job
     if args.action == "install":
+        if job == "backup":
+            if not backup_configured(cfg):
+                raise KBError("set LLM_KB_BACKUP_DIR in kb.env before scheduling backups")
+            hour, minute = parse_at(args.at)
+            state = data_dir(cfg) / "state"
+            if state.is_dir():  # read back on reinstall (Windows tasks do not report their time)
+                (state / "backup-schedule.json").write_text(json.dumps({"at": f"{hour:02d}:{minute:02d}"}),
+                                                            encoding="utf-8")
+            return schedule_install(cfg, str(hour), "0-6", "backup", minute)  # daily
         return schedule_install(cfg, args.hours, args.days)
     if args.action == "remove":
-        return schedule_remove()
-    state = schedule_state()
-    out(f"scheduler entry: {'installed' if state is not None else 'not installed'}")
+        return schedule_remove(job)
+    state = schedule_state(job)
+    label = "backup scheduler entry" if job == "backup" else "scheduler entry"
+    out(f"{label}: {'installed' if state is not None else 'not installed'}")
     return 0 if state is not None else 1
 
 
@@ -1732,16 +1757,25 @@ def cmd_scheduled_run(args) -> int:
     except KBError as exc:
         append_schedule_log(cfg, f"{iso(utcnow())} refused {exc}")
         raise
-    try:
-        with job_gate(cfg, "scheduled-run"):
-            return scheduled_run_body(cfg)
-    except Busy as exc:
-        append_schedule_log(cfg, f"{iso(utcnow())} skipped {exc}")
-        raise
+    return scheduled_run_body(cfg)
 
 
 def scheduled_run_body(cfg) -> int:
     notes = []
+    status = "ok"
+    try:
+        with gated(cfg, "scheduled-run", WAIT_SCHEDULED):
+            status = scheduled_run_steps(cfg, notes)
+    except GateBusy as exc:
+        status = "skipped"
+        notes.append(str(exc))
+    line = f"{iso(utcnow())} {status} {'; '.join(notes)}"
+    append_schedule_log(cfg, line)
+    out(line)
+    return 0 if status in ("ok", "skipped") else 1
+
+
+def scheduled_run_steps(cfg, notes) -> str:
     status = "ok"
     try:
         ready, note = docker_ready()
@@ -1775,10 +1809,340 @@ def scheduled_run_body(cfg) -> int:
     except (RuntimeError, OSError) as exc:
         status = "error"
         notes.append(str(exc))
+    return status
+
+
+# --------------------------------------------------------------------------- backup
+#
+# One verified snapshot of the data folder (chroma, inbox, archive, plugin decisions) per run:
+# take the one-job lock (so no scan, index or add writes), read the chunk count, stop chroma and
+# the service, archive the folder from inside a container with it mounted read-only, restart,
+# check the copy (SQLite integrity and the collection count, on a throwaway extract), then publish
+# tarball, .sha256 and manifest (written last: a tarball without its manifest is incomplete).
+# The host never opens the live database files.
+
+# Script arguments are "arcname=/container/path" pairs: the toolkit KB mounts its data folder at /src
+# (chroma/ inside it); a project mounts its data folder at /src and its Chroma volume at /chroma.
+SIZE_SCRIPT = """
+import os, sys
+total = 0
+for pair in sys.argv[1:]:
+    path = pair.split('=', 1)[1]
+    if os.path.isfile(path):
+        total += os.path.getsize(path)
+    for root, _dirs, files in os.walk(path):
+        for name in files:
+            try:
+                total += os.path.getsize(os.path.join(root, name))
+            except OSError:
+                pass
+print(total)
+"""
+
+TAR_SCRIPT = """
+import json, os, sys, tarfile
+out = sys.argv[1]
+pairs = [p.split('=', 1) for p in sys.argv[2:]]
+pairs = [(name, path) for name, path in pairs if os.path.exists(path)]
+with tarfile.open(out + '.partial', 'w:gz') as tar:
+    for name, path in pairs:
+        tar.add(path, arcname=name)
+os.replace(out + '.partial', out)
+print(json.dumps([name for name, _ in pairs]))
+"""
+
+VERIFY_SCRIPT = """
+import json, os, sqlite3, sys, tarfile, tempfile
+archive, collection = sys.argv[1], sys.argv[2]
+work = tempfile.mkdtemp()
+with tarfile.open(archive, 'r:gz') as tar:
+    tar.extractall(work, filter='data')
+db = os.path.join(work, 'chroma', 'chroma.sqlite3')
+con = sqlite3.connect(db)
+integrity = con.execute('PRAGMA integrity_check').fetchone()[0]
+con.close()
+import chromadb
+from chromadb.config import Settings
+client = chromadb.PersistentClient(path=os.path.join(work, 'chroma'), settings=Settings(anonymized_telemetry=False))
+count = client.get_collection(collection).count()
+print(json.dumps({'integrity': integrity, 'count': count}))
+"""
+
+
+def backup_configured(cfg) -> bool:
+    return bool(str(cfg.get("LLM_KB_BACKUP_DIR", "")).strip())
+
+
+def backup_name(cfg) -> str:
+    name = cfg.get("LLM_KB_BACKUP_NAME") or cfg["LLM_KB_COLLECTION"]
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-.") or "kb"
+
+
+def backup_paths(cfg, dest_override=None):
+    """(destination, staging). Staging must not be inside the destination (a synced folder) or vice versa."""
+    if not dest_override and not backup_configured(cfg):
+        raise KBError("LLM_KB_BACKUP_DIR is not set in kb.env (the folder backups are published to); "
+                      "or pass --dest")
+    dest = Path(posix_abs(dest_override or cfg["LLM_KB_BACKUP_DIR"]))
+    staging = Path(posix_abs(cfg["LLM_KB_BACKUP_STAGING"]))
+    if dest == staging or dest in staging.parents or staging in dest.parents:
+        raise KBError("LLM_KB_BACKUP_STAGING must be outside LLM_KB_BACKUP_DIR (keep work files out of synced folders)")
+    return dest, staging
+
+
+def backup_log(cfg, line: str) -> None:
+    state = data_dir(cfg) / "state"
+    if state.is_dir():
+        with (state / "backup.log").open("a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+
+
+def manifests(dest: Path, name: str) -> list:
+    return sorted(dest.glob(f"{name}-*.manifest.json")) if dest.is_dir() else []
+
+
+def last_backup_age_hours(cfg):
+    """Hours since the newest published manifest, None when there is none."""
+    try:
+        dest, _ = backup_paths(cfg)
+    except KBError:
+        return None
+    newest = None
+    for path in manifests(dest, backup_name(cfg)):
+        try:
+            created = parse_iso(json.loads(path.read_text(encoding="utf-8"))["created"])
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        newest = created if newest is None or created > newest else newest
+    return None if newest is None else (utcnow() - newest).total_seconds() / 3600
+
+
+def docker_kb_python(mounts, script: str, *argv, timeout=TIMEOUT_BACKUP_STEP):
+    """Run a short Python script in the KB image, no network, with the given (source, target, mode) mounts."""
+    cmd = ["docker", "run", "--rm", "--network", "none"]
+    for source, target, mode in mounts:
+        cmd += ["-v", f"{source}:{target}:{mode}"]
+    return run_cmd(cmd + [KB_IMAGE, "-c", script, *argv], timeout=timeout)
+
+
+def backup_mounts(cfg):
+    """(mounts, members): read-only mounts of the live data and the "arcname=path" pairs to archive."""
+    mounts = [(data_dir(cfg).as_posix(), "/src", "ro")]
+    volume = chroma_volume(cfg)
+    if volume:  # a project's Chroma data is a named volume; the rest of its data folder is a bind folder
+        ensure_volume(cfg, create=False)
+        mounts.append((volume, "/chroma", "ro"))
+        chroma = "/chroma"
+    else:
+        chroma = "/src/chroma"
+    members = [f"chroma={chroma}"] + [f"{m}=/src/{m}" for m in BACKUP_MEMBERS if m != "chroma"]
+    return mounts, members
+
+
+def chroma_container(cfg) -> str:
+    return f"{stack_name(cfg)}-chroma"  # container_name in docker-compose.yml and the project overlay
+
+
+def ingest_running(cfg) -> bool:
+    proc = run_cmd(["docker", "ps", "-q", "--filter", f"label=com.docker.compose.project={stack_name(cfg)}",
+                    "--filter", "label=com.docker.compose.service=ingest"], timeout=30)
+    return proc.returncode != 0 or bool(proc.stdout.strip())  # unknown counts as running
+
+
+def chroma_stopped_cleanly(cfg):
+    """(ok, detail): chroma exited on its own (not SIGKILL, not OOM-killed)."""
+    proc = run_cmd(["docker", "inspect", "-f", "{{.State.Running}} {{.State.ExitCode}} {{.State.OOMKilled}}",
+                    chroma_container(cfg)], timeout=30)
+    parts = proc.stdout.split() if proc.returncode == 0 else []
+    if len(parts) != 3:
+        return False, "could not read chroma's exit state"
+    running, code, oom = parts
+    if running != "false":
+        return False, "chroma is still running"
+    if code == "137" or oom != "false":
+        return False, f"chroma was killed (exit {code}, oom {oom})"
+    return True, f"chroma exit {code}"
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def stack_restart(cfg, notes) -> bool:
+    up = run_compose(cfg, "up", "-d", "chroma", "service", timeout=TIMEOUT_COMPOSE_UP)
+    if up.returncode != 0:
+        notes.append("restart failed: stack left stopped, run kb.py up")
+        return False
+    if backup_marker(cfg).is_file():
+        backup_marker(cfg).unlink()
+    notes.append("stack restarted" if wait_for_health(cfg) else "stack restarted, service not healthy yet")
+    return True
+
+
+def restop(cfg, notes, status: str) -> str:
+    """Stop again a stack that the backup started only to read the count."""
+    run_compose(cfg, "stop", "-t", str(TIMEOUT_STOP), "service", "chroma", timeout=TIMEOUT_STOP * 2 + 60)
+    notes.append("stack left stopped, as it was before the backup")
+    return status
+
+
+def run_backup(cfg, dest: Path, staging: Path, notes: list) -> str:
+    """The backup steps, with the lock already held. Returns ok, skipped or error."""
+    ready, note = docker_ready()
+    if not ready:
+        notes.append(note)
+        return "skipped"
+    if run_cmd(["docker", "image", "inspect", KB_IMAGE], timeout=30).returncode != 0:
+        notes.append(f"image {KB_IMAGE} missing: run kb.py up --build")
+        return "error"
+    if ingest_running(cfg):
+        notes.append("an ingest container is running")
+        return "skipped"
+    if not dest.is_dir() or not os.access(dest, os.W_OK):
+        notes.append(f"backup folder missing or not writable: {dest.as_posix()}")
+        return "error"
+    staging.mkdir(parents=True, exist_ok=True)
+    src_mount, members_args = backup_mounts(cfg)
+    size = docker_kb_python(src_mount, SIZE_SCRIPT, *members_args)
+    try:
+        needed = 2 * int(size.stdout.strip())
+    except ValueError:
+        notes.append("could not measure the data folder")
+        return "error"
+    if shutil.disk_usage(staging).free < needed:
+        notes.append(f"not enough free disk in staging (needs {needed // (1 << 20)} MiB)")
+        return "error"
+
+    was_up = True
+    try:
+        health = http_json(cfg, "GET", "/health", timeout=10)
+    except ServiceUnavailable:
+        was_up = False  # started only to read the count; left stopped again afterwards
+        if run_compose(cfg, "up", "-d", "chroma", "service", timeout=TIMEOUT_COMPOSE_UP).returncode or \
+                not wait_for_health(cfg):
+            notes.append("service not reachable, cannot read the chunk count")
+            return restop(cfg, notes, "error")
+        health = http_json(cfg, "GET", "/health", timeout=10)
+    expected = health.get("chunks")
+    if not isinstance(expected, int):
+        notes.append("service did not report a chunk count")
+        return "error" if was_up else restop(cfg, notes, "error")
+
+    stamp = utcnow().strftime("%Y%m%dT%H%M%SZ")
+    name = f"{backup_name(cfg)}-{stamp}.tar.gz"
+    archive = staging / name
+    if ingest_running(cfg):  # re-check right before stopping
+        notes.append("an ingest container is running")
+        return "skipped" if was_up else restop(cfg, notes, "skipped")
+    backup_marker(cfg).write_text(json.dumps({"started": iso(utcnow()), "archive": name}), encoding="utf-8")
+    copied = False
+    restarted = False
+    try:
+        stop = run_compose(cfg, "stop", "-t", str(TIMEOUT_STOP), "service", "chroma",
+                           timeout=TIMEOUT_STOP * 2 + 60)
+        clean, detail = chroma_stopped_cleanly(cfg)
+        notes.append(detail)
+        if stop.returncode != 0 or not clean:
+            notes.append("stop was not clean: no copy taken")
+            return "error"
+        tar = docker_kb_python(src_mount + [(staging.as_posix(), "/out", "rw")], TAR_SCRIPT,
+                               f"/out/{name}", *members_args)
+        if tar.returncode != 0 or not archive.is_file():
+            notes.append("archive step failed")
+            return "error"
+        members = json.loads(tar.stdout.strip().splitlines()[-1])
+        copied = True
+    finally:
+        if was_up:
+            restarted = stack_restart(cfg, notes)  # always, even after a failed stop or copy; a failure leaves the marker
+        else:
+            restarted = True
+            if backup_marker(cfg).is_file():
+                backup_marker(cfg).unlink()
+            notes.append("stack left stopped, as it was before the backup")
+    if not copied or not restarted:
+        return "error"  # a stack left stopped is an error even when the copy is good
+
+    verify = docker_kb_python([(staging.as_posix(), "/backup", "ro")], VERIFY_SCRIPT,
+                              f"/backup/{name}", cfg["LLM_KB_COLLECTION"])
+    try:
+        result = json.loads(verify.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        result = {}
+    if verify.returncode != 0 or result.get("integrity") != "ok" or result.get("count") != expected:
+        failed = staging / "failed"
+        failed.mkdir(exist_ok=True)
+        os.replace(archive, failed / name)  # kept for a person to look at, never deleted here
+        notes.append(f"copy check failed (integrity {result.get('integrity')}, count {result.get('count')} "
+                     f"vs {expected}): kept in {failed.as_posix()}, nothing published")
+        return "error"
+
+    digest = sha256_file(archive)
+    size_bytes = archive.stat().st_size
+    shutil.copyfile(archive, dest / name)
+    if (dest / name).stat().st_size != size_bytes:
+        notes.append("published copy has the wrong size")
+        return "error"
+    (dest / f"{name}.sha256").write_text(f"{digest}  {name}\n", encoding="utf-8")
+    manifest = {"created": iso(utcnow()), "archive": name, "sha256": digest, "bytes": size_bytes,
+                "members": members, "collection": cfg["LLM_KB_COLLECTION"], "chunks": expected,
+                "chroma_image": "chromadb/chroma:1.0.15", "toolkit_commit": toolkit_commit(cfg)}
+    (dest / f"{backup_name(cfg)}-{stamp}.manifest.json").write_text(json.dumps(manifest, indent=2) + "\n",
+                                                                     encoding="utf-8")
+    archive.unlink()  # our own staging copy, now published and verified
+    notes.append(f"published {name} ({size_bytes // 1024} KiB, {expected} chunks)")
+    return "ok"
+
+
+def toolkit_commit(cfg) -> str:
+    proc = git_run(cfg["LLM_KB_TOOLKIT_DIR"], "rev-parse", "--short", "HEAD")
+    return proc.stdout.strip() if proc.returncode == 0 else "unknown"
+
+
+def cmd_backup(args) -> int:
+    cfg = load_config()
+    ensure_ready(cfg)
+    dest, staging = backup_paths(cfg, args.dest)
+    if args.dest:
+        dest.mkdir(parents=True, exist_ok=True)
+    notes = []
+    try:
+        with gated(cfg, "backup", max(0, args.wait_minutes) * 60):
+            status = run_backup(cfg, dest, staging, notes)
+    except GateBusy as exc:
+        status = "skipped"
+        notes.append(str(exc))
+    except (OSError, RuntimeError, ValueError) as exc:
+        status = "error"
+        notes.append(f"{type(exc).__name__}: {exc}")
     line = f"{iso(utcnow())} {status} {'; '.join(notes)}"
-    append_schedule_log(cfg, line)
+    backup_log(cfg, line)
     out(line)
-    return 0 if status == "ok" else 1
+    over = len(manifests(dest, backup_name(cfg)))
+    if status == "ok":
+        out(f"{over} backup(s) in {dest.as_posix()}; nothing is deleted until a retention policy is approved")
+    return {"ok": 0, "skipped": EXIT_BUSY}.get(status, 1)
+
+
+def cmd_lock(args) -> int:
+    cfg = load_config()
+    holder, stale = lock_holder(cfg)
+    if args.action == "status":
+        lines = lock_report_lines(cfg)
+        out("\n".join(lines) if lines else "free")
+        return 0
+    if not holder:
+        out("free")
+        return 0
+    if not stale:
+        raise GateBusy(get_job_lock(cfg).describe(holder) + "; only a stale lock can be cleared")
+    lock_file(cfg).unlink()
+    out(f"cleared stale lock: {holder.get('job')} since {holder.get('started_iso')}")
+    return 0
 
 
 # --------------------------------------------------------------------------- hook
@@ -1941,17 +2305,26 @@ def cmd_doctor(args) -> int:
     if chroma_volume(cfg) and shutil.which("docker"):
         report("chroma volume", run_cmd(["docker", "volume", "inspect", chroma_volume(cfg)]).returncode == 0,
                chroma_volume(cfg))
-    if lock_path(cfg).exists():
-        report("job gate", True, f"held: {lock_path(cfg).read_text(encoding='utf-8', errors='replace').strip()[:120]}")
     report("compose file", (Path(cfg["LLM_KB_TOOLKIT_DIR"]) / "kb" / "docker-compose.yml").is_file())
     try:
         health = http_json(cfg, "GET", "/health", timeout=3)
         report("service health", True, f"{health.get('chunks')} chunks")
     except ServiceUnavailable as exc:
         report("service health", False, str(exc))
+    holder, stale = lock_holder(cfg)
+    report("one-job lock", not stale, get_job_lock(cfg).describe(holder, stale) if holder else "free")
+    report("no unfinished backup", not backup_marker(cfg).is_file(),
+           "stack stopped by an unfinished backup: run kb.py up" if backup_marker(cfg).is_file() else "")
+    if backup_configured(cfg):
+        age = last_backup_age_hours(cfg)
+        report("recent verified backup", age is not None and age <= 36,
+               "none yet" if age is None else f"{age:.0f} h old")
     if args.deep:
-        with job_gate(cfg, "doctor --deep"):
-            doctor_deep(cfg, report)
+        try:
+            with gated(cfg, "doctor-deep", WAIT_INTERACTIVE):
+                doctor_deep(cfg, report)
+        except GateBusy as exc:
+            report("deep: one-job lock", False, str(exc))
     return 0 if problems == 0 else 1
 
 
@@ -1985,10 +2358,6 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--allow-mass-delete", action="store_true",
                    help="lift the 50%% deletion guard for this one run (never the zero-files rule)")
     s.set_defaults(func=cmd_index)
-
-    s = sub.add_parser("backup", help="stop writers, archive Chroma data read-only, verify the copy, restart")
-    s.add_argument("--dest", help="backup folder (default: LLM_KB_BACKUP_DIR)")
-    s.set_defaults(func=cmd_backup)
 
     s = sub.add_parser("search", help="semantic search (plain-text fallback exits 3)")
     s.add_argument("query")
@@ -2034,11 +2403,24 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--force", action="store_true")
     s.set_defaults(func=cmd_sessions)
 
-    s = sub.add_parser("schedule", help="install, remove or show the OS scheduler entry")
+    s = sub.add_parser("schedule", help="install, remove or show an OS scheduler entry (index sync or backup)")
     s.add_argument("action", choices=["install", "remove", "status"])
-    s.add_argument("--hours", default=DEFAULT_HOURS)
-    s.add_argument("--days", default=DEFAULT_DAYS)
+    s.add_argument("--job", choices=sorted(SCHEDULE_JOBS), default="sync",
+                   help="sync: the index refresh (default); backup: the daily backup")
+    s.add_argument("--hours", default=DEFAULT_HOURS, help="sync only")
+    s.add_argument("--days", default=DEFAULT_DAYS, help="sync only")
+    s.add_argument("--at", default=DEFAULT_BACKUP_AT, help="backup only: daily time, HH:MM local (default 02:30)")
     s.set_defaults(func=cmd_schedule)
+
+    s = sub.add_parser("backup", help="verified snapshot of the data folder, published to LLM_KB_BACKUP_DIR")
+    s.add_argument("--dest", help="publish to this folder for this run (default: LLM_KB_BACKUP_DIR)")
+    s.add_argument("--wait-minutes", type=int, default=WAIT_BACKUP // 60,
+                   help="how long to wait for a running job before skipping (default 60)")
+    s.set_defaults(func=cmd_backup)
+
+    s = sub.add_parser("lock", help="show the one-job lock; 'lock clear' removes a stale one")
+    s.add_argument("action", choices=["status", "clear"])
+    s.set_defaults(func=cmd_lock)
 
     s = sub.add_parser("scheduled-run", help="what the scheduler runs")
     s.set_defaults(func=cmd_scheduled_run)
@@ -2070,11 +2452,12 @@ def main(argv=None) -> int:
     try:
         if args.project is not None:
             os.environ["LLM_KB_PROJECT"] = validate_project(args.project)
-        if os.environ.get("LLM_KB_PROJECT") and args.command in PROJECT_REFUSED:
+        project_backup_schedule = args.command == "schedule" and getattr(args, "job", "") == "backup"
+        if os.environ.get("LLM_KB_PROJECT") and args.command in PROJECT_REFUSED and not project_backup_schedule:
             raise KBError(f"'{args.command}' belongs to the toolkit KB; run it without --project")
         return int(args.func(args) or 0)
-    except Busy as exc:
-        err(f"busy: {exc}")
+    except GateBusy as exc:
+        err(str(exc))
         return EXIT_BUSY
     except KBError as exc:
         err(f"error: {exc}")
