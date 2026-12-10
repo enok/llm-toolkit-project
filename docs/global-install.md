@@ -53,6 +53,7 @@ Both scripts print a summary table (`tool | surface | action`) where
 | `--force` | `-Force` | Replace a blocking non-link path (a real file or directory already at the link location) after backing it up to `<path>.bak-<yyyyMMddHHmmss>`. Without it, a blocking path is reported `blocked` and left untouched. |
 | `--toolkit-root <path>` | `-ToolkitRoot <path>` | Toolkit repository root. Default: the repo root containing the script. |
 | `--home <path>` | `-Home <path>` (alias for `-HomeDir`) | Home directory to install into. Default: the current user's home directory. Mainly for testing against a scratch directory. |
+| `--claude-skill-budget <chars>` | `-ClaudeSkillBudget <chars>` | Opt-in. Sets `env.SLASH_COMMAND_TOOL_CHAR_BUDGET` in `~/.claude/settings.json` (backed up first, other keys kept; the bash script needs `python3`). Without it the installer never touches `settings.json`. See "Skill descriptions in Claude Code" below. |
 
 `auto` detection checks: `~/.claude`, `~/.codex`, `~/.cursor`,
 `~/.codeium/windsurf`, `~/.gemini`, `~/.config/opencode`, and
@@ -111,6 +112,32 @@ markers. Its content is rendered from
 (`{{TOOLKIT_ROOT}}` substituted with this repo's absolute path). A
 re-run replaces only the text between the markers -- any of your own
 notes above or below the block are left exactly as they were.
+
+## Skill descriptions in Claude Code
+
+Claude Code fits every skill description (toolkit, plugins and your own)
+into one shared listing budget. Once there are more skills than fit, later
+skills are listed by name only, and Claude rarely picks those on its own.
+The toolkit's descriptions alone are about 27,000 characters
+(`python3 scripts/measure-always-on.py` prints the current figure), so a
+machine with many plugins loses descriptions for part of the toolkit.
+
+To check, start a session in any folder and ask it which skills it sees
+with no description. To fix it, raise the budget once per machine:
+
+```bash
+./scripts/install-global-surfaces.sh --tools claude --claude-skill-budget 60000 --apply
+```
+
+```powershell
+.\scripts\install-global-surfaces.ps1 -Tools claude -ClaudeSkillBudget 60000 -Apply
+```
+
+The value is in characters and applies from the next session. A higher
+budget loads more text into every session: 60,000 characters is roughly
+15,000 tokens of listing. Turning off plugins you don't use frees room too.
+To undo it, remove the `SLASH_COMMAND_TOOL_CHAR_BUDGET` line from the `env`
+section of `~/.claude/settings.json`.
 
 ## Knowledge base (recommended)
 

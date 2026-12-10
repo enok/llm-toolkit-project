@@ -30,6 +30,10 @@
 .PARAMETER HomeDir
   Home directory to install into (alias -Home). Default: the current
   user's home directory. Use this to test against a scratch directory.
+.PARAMETER ClaudeSkillBudget
+  Opt-in: set env.SLASH_COMMAND_TOOL_CHAR_BUDGET in ~/.claude/settings.json
+  (backed up first) so Claude Code lists every skill with its description.
+  Default 0: settings.json is never touched.
 .EXAMPLE
   .\scripts\install-global-surfaces.ps1
 .EXAMPLE
@@ -46,7 +50,9 @@ param(
     [switch]$Force,
     [string]$ToolkitRoot,
     [Alias('Home')]
-    [string]$HomeDir
+    [string]$HomeDir,
+    [ValidateRange(0, [int]::MaxValue)]
+    [int]$ClaudeSkillBudget = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -569,6 +575,44 @@ function Install-ClaudeSurface {
     Install-SkillDir -Tool 'claude' -Dir (Join-Path $base 'skills')
     Set-LinkSurface -Tool 'claude' -SurfaceLabel 'agents' -LinkPath (Join-Path $base 'agents') -TargetPath (Join-Path $ToolkitRoot 'tool-subagents')
     Set-ManagedBlock -Tool 'claude' -SurfaceLabel 'CLAUDE.md' -FilePath (Join-Path $base 'CLAUDE.md')
+    if ($ClaudeSkillBudget -gt 0) { Set-ClaudeSkillBudget -FilePath (Join-Path $base 'settings.json') }
+}
+
+# Claude Code trims skill descriptions to a shared listing budget; with many
+# skills the toolkit's lose their descriptions and stop auto-triggering.
+function Set-ClaudeSkillBudget {
+    param([Parameter(Mandatory)][string]$FilePath)
+    $key = 'SLASH_COMMAND_TOOL_CHAR_BUDGET'
+    $value = [string]$ClaudeSkillBudget
+    $detail = "env.$key=$value"
+    $exists = Test-Path -LiteralPath $FilePath -PathType Leaf
+    $data = [pscustomobject]@{}
+    if ($exists) {
+        try {
+            $text = [System.IO.File]::ReadAllText($FilePath)
+            # A top-level array is not settings: ConvertFrom-Json would unwrap a one-item array.
+            if ($text.Trim() -and -not $text.TrimStart().StartsWith('{')) { throw 'not a JSON object' }
+            if ($text.Trim()) { $data = $text | ConvertFrom-Json -ErrorAction Stop }
+            if ($data -isnot [pscustomobject]) { throw 'not a JSON object' }
+            if ($null -ne $data.env -and $data.env -isnot [pscustomobject]) { throw 'env is not a JSON object' }
+        } catch {
+            Add-ResultRow -Tool 'claude' -Surface 'settings.json' -Action 'blocked' -Detail "could not read $FilePath as JSON; left unchanged"
+            return
+        }
+    }
+    if ($null -ne $data.env -and $data.env.$key -is [string] -and $data.env.$key -eq $value) {
+        Add-ResultRow -Tool 'claude' -Surface 'settings.json' -Action 'unchanged' -Detail $detail
+        return
+    }
+    $action = if ($exists) { 'updated' } else { 'created' }
+    if ($Apply) {
+        if ($exists) { Copy-Item -LiteralPath $FilePath -Destination "$FilePath.bak-$BackupTimestamp" }
+        if ($null -eq $data.env) { $data | Add-Member -NotePropertyName env -NotePropertyValue ([pscustomobject]@{}) }
+        $data.env | Add-Member -NotePropertyName $key -NotePropertyValue $value -Force
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $FilePath) | Out-Null
+        Set-Utf8NoBom -Path $FilePath -Content (($data | ConvertTo-Json -Depth 100) + "`n")
+    }
+    Add-ResultRow -Tool 'claude' -Surface 'settings.json' -Action $action -Detail $detail
 }
 
 function Install-CodexSurface {
