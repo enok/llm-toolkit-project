@@ -42,7 +42,7 @@ Update:
 
 - `INTENTS.md`
 - `AGENTS.md` only when the agent adds a mandatory route or gate (it points to the catalogs)
-- `README.md`
+- `README.md` only when a count in its "What Is Included" table or "Catalogs" table changes (it points to the catalogs and does not list skills)
 - `skills/README.md`
 - `docs/catalog/workflows.md`
 - `docs/tool-compatibility-paths.md` (client overlay section) if client overlay behavior changes

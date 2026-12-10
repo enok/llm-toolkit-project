@@ -11,6 +11,17 @@ the ones exposed in Claude sessions; menu labels in the web app vary by
 version, so confirm a state change by re-reading the list, not by trusting a
 click.
 
+## Contents
+
+- [Summary](#summary)
+- [Regular chats](#regular-chats)
+- [Agent / Cowork tasks](#agent--cowork-tasks)
+- [Projects](#projects)
+- [Scheduled tasks](#scheduled-tasks)
+- [Artifacts](#artifacts)
+- [Browsers](#browsers)
+- [Shells and repositories](#shells-and-repositories)
+
 ## Summary
 
 | Item type | Inventory with | Archive | Delete | Pause |

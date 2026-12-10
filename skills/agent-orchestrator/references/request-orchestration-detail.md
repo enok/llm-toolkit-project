@@ -15,6 +15,22 @@ per task is specified in `tool-subagents/agent-orchestrator.md` "Context economy
 and parallel dispatch", item 5; the per-task quality loop in
 `workflows/task-quality-loop.md`.
 
+## Contents
+
+- [Default route](#default-route)
+- [Capability routing](#capability-routing)
+- [Context loading](#context-loading)
+- [Model selection contract (MANDATORY)](#model-selection-contract-mandatory)
+- [Complexity-tiered delegation](#complexity-tiered-delegation)
+- [Per-task quality loop](#per-task-quality-loop)
+- [Specialist selection](#specialist-selection)
+- [Tasks-table notification cadence (MANDATORY when configured)](#tasks-table-notification-cadence-mandatory-when-configured)
+- [Explicit LOA mode](#explicit-loa-mode)
+- [Result judgment and learning](#result-judgment-and-learning)
+- [Linked-folder sessions](#linked-folder-sessions)
+- [Delegation blocked by usage limits](#delegation-blocked-by-usage-limits)
+- [Output discipline](#output-discipline)
+
 ## Default route
 
 Scheduled and recurring automation runs (digests, scans, syncs) are requests too and run under the same contract: a tier and an exact model per row, the root owns writes, and the tasks table is kept. When a scheduled task is created or updated, its standalone prompt names `rules/request-orchestration.md` and `tool-subagents/agent-orchestrator.md`; this holds for every such task, not only a flagship one (`workflows/automation-maintenance.md`).

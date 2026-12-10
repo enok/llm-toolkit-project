@@ -16,6 +16,16 @@ Procedure that applies them: `skills/assistant-workspace-cleanup/SKILL.md`.
 Result-size, wait, screenshot and multi-browser limits of the browser tools:
 see "Browser tool limits" below.
 
+## Contents
+
+- [Scope of touch](#scope-of-touch)
+- [Destructive and configuration steps](#destructive-and-configuration-steps)
+- [Concurrent lanes](#concurrent-lanes)
+- [Sign-in](#sign-in)
+- [Return](#return)
+- [Browser tool limits](#browser-tool-limits)
+- [Chat panes: reading messages and posting approved text](#chat-panes-reading-messages-and-posting-approved-text)
+
 ## Scope of touch
 
 - Record the ID of every tab or window the lane creates, and navigate, reuse,

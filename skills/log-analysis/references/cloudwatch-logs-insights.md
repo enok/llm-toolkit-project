@@ -9,6 +9,13 @@ Use this reference for read-only AWS log investigations. It is written for
 CloudWatch Logs Insights because aggregation usually beats raw event scans for
 large production log groups.
 
+## Contents
+
+- [Read-only safety](#read-only-safety)
+- [AWS CLI shape](#aws-cli-shape)
+- [Query patterns](#query-patterns)
+- [Interpretation rules](#interpretation-rules)
+
 ## Read-only safety
 
 Allowed commands for investigation:

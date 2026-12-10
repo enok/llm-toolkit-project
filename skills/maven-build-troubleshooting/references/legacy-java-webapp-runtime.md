@@ -8,6 +8,25 @@ tags: [maven, jetty, tomcat, log4j, quartz, surefire, spring-boot, powermock, wi
 Use this reference when Maven builds, Jetty startup, legacy Log4j compatibility,
 or Java 8 dependency upgrades fail in ways compile-only checks do not expose.
 
+## Contents
+
+- [Maven Output Capture](#maven-output-capture)
+- [Windows and Cross-Repo Maven Validation](#windows-and-cross-repo-maven-validation)
+- [Jetty run Double Lifecycle](#jetty-run-double-lifecycle)
+- [CI Profiles Run Locally](#ci-profiles-run-locally)
+- [Spring Boot Maven Start and Dynamic CI Ports](#spring-boot-maven-start-and-dynamic-ci-ports)
+- [Local Jetty Startup Cascades](#local-jetty-startup-cascades)
+- [Stale Incremental Classes Mask Source Fixes](#stale-incremental-classes-mask-source-fixes)
+- [Lifecycle-Bound Spring Boot Start Looks Like an Install Hang](#lifecycle-bound-spring-boot-start-looks-like-an-install-hang)
+- [PowerMock + Log4j2 XML on JDK 17](#powermock--log4j2-xml-on-jdk-17)
+- [Surefire and Interrupted Tests](#surefire-and-interrupted-tests)
+- [Lightweight HTTP Client Tests](#lightweight-http-client-tests)
+- [Log4j 1.x Bridge Coverage](#log4j-1x-bridge-coverage)
+- [Packaged Local Properties Shadow Deployment Config](#packaged-local-properties-shadow-deployment-config)
+- [Quartz on Java 8](#quartz-on-java-8)
+- [Windows Shell and Security Upgrade Overlap](#windows-shell-and-security-upgrade-overlap)
+- [Practice Apps and Local Container Runtime](#practice-apps-and-local-container-runtime)
+
 ## Maven Output Capture
 
 - For long Maven runs, prefer Maven's own log file flag over shell pipes:

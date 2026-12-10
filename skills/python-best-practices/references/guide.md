@@ -2,6 +2,20 @@
 
 Language-specific best practices for Python projects. These apply to any Python codebase regardless of framework.
 
+## Contents
+
+- [Language Fundamentals](#language-fundamentals)
+- [Error Handling](#error-handling)
+- [Logging](#logging)
+- [Design Patterns](#design-patterns)
+- [Performance](#performance)
+- [Testing](#testing)
+- [External Resource Access](#external-resource-access)
+- [Concurrency](#concurrency)
+- [Operational Best Practices](#operational-best-practices)
+- [Security](#security)
+- [Related Skills](#related-skills)
+
 ## Language Fundamentals
 
 ### Code Style (PEP 8)

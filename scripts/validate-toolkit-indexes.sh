@@ -105,22 +105,14 @@ check_workflow_indexes() {
   local expected actual actual_readme index_file f
   expected="$(find workflows -maxdepth 1 -type f -name '*.md' ! -name 'README.md' -exec basename {} \; | LC_ALL=C sort)"
 
-  # README.md lists every workflow; AGENTS.md is an index that points to
-  # docs/catalog/workflows.md (checked in full below), so for AGENTS.md only the
-  # pointer and the existence of each workflow it names are enforced.
-  if ! grep -qF '`docs/catalog/workflows.md`' AGENTS.md; then
-    fail "AGENTS.md must point to the workflow catalog: \`docs/catalog/workflows.md\`"
-  fi
+  # docs/catalog/workflows.md is the one workflow catalog (checked in full
+  # below). AGENTS.md and README.md only point to it, so for them the pointer
+  # and the existence of each workflow they name are enforced.
   for index_file in AGENTS.md README.md; do
-    actual="$(grep -hEo '`workflows/[^`]+\.md`' "$index_file" 2>/dev/null | sed 's#`workflows/##; s#`##' | grep -v '^README\.md$' | LC_ALL=C sort -u || true)"
-    if [ "$index_file" != "AGENTS.md" ]; then
-      while IFS= read -r f; do
-        [ -n "$f" ] || continue
-        if ! list_contains "$f" "$actual"; then
-          fail "workflow missing from $index_file index: workflows/$f"
-        fi
-      done <<< "$expected"
+    if ! grep -qF 'docs/catalog/workflows.md' "$index_file"; then
+      fail "$index_file must point to the workflow catalog: \`docs/catalog/workflows.md\`"
     fi
+    actual="$(grep -hEo '`workflows/[^`]+\.md`' "$index_file" 2>/dev/null | sed 's#`workflows/##; s#`##' | grep -v '^README\.md$' | LC_ALL=C sort -u || true)"
 
     while IFS= read -r f; do
       [ -n "$f" ] || continue
@@ -240,10 +232,13 @@ check_skill_names() {
 
 check_skill_indexes() {
   local expected actual skill_file skill_dir
-  # The per-skill catalog lives in skills/README.md; AGENTS.md only points to it.
-  if ! grep -qF '`skills/README.md`' AGENTS.md; then
-    fail "AGENTS.md must point to the skill catalog: \`skills/README.md\`"
-  fi
+  # The per-skill catalog lives in skills/README.md; AGENTS.md and README.md only point to it.
+  local pointer_file
+  for pointer_file in AGENTS.md README.md; do
+    if ! grep -qF 'skills/README.md' "$pointer_file"; then
+      fail "$pointer_file must point to the skill catalog: \`skills/README.md\`"
+    fi
+  done
   expected="$(
     while IFS= read -r -d '' skill_file; do
       skill_dir="$(dirname "$skill_file")"
@@ -253,21 +248,20 @@ check_skill_indexes() {
   actual="$(
     {
       awk '/^## Catalog$/ { f = 1; next } /^## / { f = 0 } f' skills/README.md
-      awk '/^## Skills at a Glance$/,/^---$/' README.md
     } | grep -Eo '^\| \*\*[a-z0-9][a-z0-9-]+\*\* \|' | sed 's/^| \*\*//; s/\*\* |$//' | LC_ALL=C sort -u
   )"
 
   while IFS= read -r skill; do
     [ -n "$skill" ] || continue
     if ! list_contains "$skill" "$actual"; then
-      fail "skill missing from skills/README.md/README.md indexes: skills/$skill/SKILL.md"
+      fail "skill missing from skills/README.md catalog: skills/$skill/SKILL.md"
     fi
   done <<< "$expected"
 
   while IFS= read -r skill; do
     [ -n "$skill" ] || continue
     if ! list_contains "$skill" "$expected"; then
-      fail "skills/README.md/README.md reference non-existent skill: skills/$skill/SKILL.md"
+      fail "skills/README.md catalog references non-existent skill: skills/$skill/SKILL.md"
     fi
   done <<< "$actual"
 }
@@ -435,6 +429,24 @@ check_skill_local_references() {
   done < <(find skills -mindepth 2 -maxdepth 2 -name SKILL.md -print0 | LC_ALL=C sort -z)
 }
 
+check_reference_contents() {
+  # A skill reference longer than 100 lines opens with a "## Contents" list, so
+  # an agent that previews only the top of the file still sees its full scope.
+  local ref_file line_count
+  while IFS= read -r -d '' ref_file; do
+    case "$ref_file" in
+      ./skills/*/references/*) ;;
+      *) continue ;;
+    esac
+    [ -f "$ref_file" ] || continue
+    line_count="$(wc -l < "$ref_file" | tr -d ' ')"
+    [ "$line_count" -gt 100 ] || continue
+    if ! grep -qiE '^#+ (table of )?contents[[:space:]]*$' "$ref_file"; then
+      fail "$ref_file has $line_count lines but no '## Contents' list near the top"
+    fi
+  done < <(iter_scoped_markdown_files)
+}
+
 reference_files=(AGENTS.md README.md INTENTS.md docs/catalog/workflows.md rules/*.md workflows/*.md skills/*/SKILL.md tool-subagents/*.md)
 check_referenced_paths_exist "${reference_files[@]}"
 check_workflow_indexes
@@ -452,6 +464,7 @@ check_markdown_encoding_artifacts
 check_rule_example_index
 check_mandatory_headings_in_toml
 check_skill_local_references
+check_reference_contents
 
 if [ "$status" -ne 0 ]; then
   exit "$status"

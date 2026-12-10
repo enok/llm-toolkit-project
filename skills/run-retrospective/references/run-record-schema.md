@@ -4,6 +4,20 @@ One JSON object per run, stored as one line in a JSON Lines log. The script
 `skills/run-retrospective/scripts/run_retro.py` is the source of truth for validation; this page
 explains the fields and how to fill them honestly.
 
+## Contents
+
+- [Storage](#storage)
+- [Top-level fields](#top-level-fields)
+- [Metrics (all six required, non-negative integers)](#metrics-all-six-required-non-negative-integers)
+- [Mistake object](#mistake-object)
+- [Promotion object](#promotion-object)
+- [Under-reporting warnings](#under-reporting-warnings)
+- [Privacy lint](#privacy-lint)
+- [Lane return line](#lane-return-line)
+- [Durable log and fallback storage](#durable-log-and-fallback-storage)
+- [Minimal valid record](#minimal-valid-record)
+- [Complete record](#complete-record)
+
 ## Storage
 
 - Location: `--log PATH` > env `LLM_RUN_LOG` > `~/.llm-toolkit/run-log.jsonl`.

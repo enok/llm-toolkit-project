@@ -7,6 +7,7 @@ Skills are on-demand capabilities. Each skill lives in `skills/<skill-name>/SKIL
 - Folder name must match the `name:` field in `SKILL.md` (lowercase, hyphens).
 - Keep the frontmatter `description` short and trigger-rich (what it does AND when to use it) so agents can select the skill from metadata alone.
 - Keep the `SKILL.md` body under ~5,000 tokens; put depth in `references/*.md` (frontmatter `title` and `tags`) and fine-grained checks in `rules/*.md`.
+- Keep references one level deep from `SKILL.md`, and give any reference over 100 lines a `## Contents` list at the top (enforced by `scripts/validate-toolkit-indexes.sh`). Published guidance behind these conventions: `skills/llm-context-engineering/references/current-practices.md`.
 - Put broad always-on behavior in top-level `rules/`; put specialized procedures inside the skill; do not duplicate rule text into skills.
 - Author a new skill through the skill-creator tool published for the skill format, and review existing skills against that tool's standards (owner preference; untested as a written step). The value gate in `workflows/resource-value-check.md` still applies, and specialist agents still follow `workflows/specialist-agent-factory.md`.
 - Read-only specialists (`*-specialist`, `*-validator`, `*-reviewer`, `*-investigator`) never edit or post; the root agent owns writes and human-facing replies.

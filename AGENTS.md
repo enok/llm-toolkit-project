@@ -67,7 +67,7 @@ llm-toolkit-project/
 ├── AGENTS.md                  # This file: principles, orchestration defaults, routing index
 ├── CLAUDE.md                  # Imports this file (`@AGENTS.md`)
 ├── INTENTS.md                 # Plain-English ask -> rule / workflow / skill map
-├── README.md                  # Overview, setup, full catalogs (skills/README.md, docs/catalog/workflows.md hold the per-folder ones)
+├── README.md                  # Overview, quick start, validation; points to the catalogs (rules/, skills/, tool-subagents/ READMEs, docs/catalog/workflows.md)
 ├── INFRA.sh / INFRA.ps1       # Plan-first machine bootstrap (wraps scripts/bootstrap-dev.*)
 ├── package.json               # npm entrypoints for the validators
 ├── rules/                     # Generic rules, 15 always-on + 8 on demand (+ rules/examples/ templates)
@@ -79,7 +79,7 @@ llm-toolkit-project/
 ├── clients/                   # Provider overlay guidance and sync commands
 ├── learnings/                 # Short-lived lesson intake (INDEX.md: pending items)
 ├── kb/                        # Local vector knowledge-base runtime (Docker); CLI scripts/kb.py, guide docs/knowledge-base.md
-├── docs/                      # tool-compatibility-paths, repo-setup-prompt, jira-setup, docs/llm/
+├── docs/                      # Guides indexed in docs/README.md; workflow catalog in docs/catalog/; docs/llm/ is this repo's own LLM config
 ├── scripts/                   # Setup, sync, validation, security gate, quality gate, PDF export, plugin catalog (plugins.py, guide docs/plugins.md), token accounting (token_usage.py), task result cache (task_cache.py)
 ├── tests/                     # Unit tests for the validators and bootstrap contracts
 ├── .github/workflows/         # CI: validate.yml, changed-code-quality-gate.yml

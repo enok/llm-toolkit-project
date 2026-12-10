@@ -24,6 +24,14 @@ Record on the R1 row why it stays at the root: it owns the user-facing
 verdict. A validator never doubles as a producer
 (`workflows/task-quality-loop.md`).
 
+## Contents
+
+- [Shared return contract (append to every lane prompt)](#shared-return-contract-append-to-every-lane-prompt)
+- [L1 - awarding-body legitimacy](#l1---awarding-body-legitimacy)
+- [L2 - home-country legal recognition](#l2---home-country-legal-recognition)
+- [L3 - market perception, alternatives, non-degree signals](#l3---market-perception-alternatives-non-degree-signals)
+- [V - claim-check validator](#v---claim-check-validator)
+
 ## Shared return contract (append to every lane prompt)
 
 > Return at most about 400 words in four blocks.

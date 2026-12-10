@@ -10,6 +10,20 @@ architecture, sequence, or flow diagrams. The goal is repeatable high-quality
 output: the same evidence should produce the same view type, notation, palette,
 layout, export path, and rejection gates.
 
+## Contents
+
+- [Non-Negotiable Contract](#non-negotiable-contract)
+- [View Selection](#view-selection)
+- [Standard Palette](#standard-palette)
+- [Layout Rules](#layout-rules)
+- [PlantUML Defaults](#plantuml-defaults)
+- [C4 Component Template](#c4-component-template)
+- [AWS Architecture Template](#aws-architecture-template)
+- [Sequence Template](#sequence-template)
+- [Mermaid Defaults](#mermaid-defaults)
+- [Rejection Gates](#rejection-gates)
+- [Source Notes](#source-notes)
+
 ## Non-Negotiable Contract
 
 - Choose the view before drawing. Do not mix software structure, cloud topology,

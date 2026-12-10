@@ -133,8 +133,9 @@ function checkSkillsIndex() {
       fail(`${skillFile} frontmatter name '${meta.name || ""}' does not match folder`);
     }
     assertContains("skills/README.md", `**${skill}**`, `skill index entry ${skill}`);
-    assertContains("README.md", `**${skill}**`, `skill index entry ${skill}`);
   }
+  // README.md points to the one skill catalog instead of repeating it.
+  assertContains("README.md", "skills/README.md", "README pointer to the skill catalog");
   pass("skill index check completed");
 }
 
@@ -340,7 +341,6 @@ function checkSpecialist(agent) {
   assertContains("INTENTS.md", agent, `routing for ${agent}`);
   if (!twinRemoved) {
     assertContains("skills/README.md", `**${agent}**`, `skills catalog index for ${agent}`);
-    assertContains("README.md", `**${agent}**`, `README skill index for ${agent}`);
   }
   if (validationWorkflow) {
     assertContains("docs/catalog/workflows.md", path.basename(validationWorkflow), `workflow index for ${agent}`);

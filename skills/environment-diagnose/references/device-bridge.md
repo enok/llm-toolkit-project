@@ -2,6 +2,18 @@
 
 Detail for the Known pitfalls in `SKILL.md`. Covers a cloud session working with a user's PC through a device bridge (`device_bash`, Desktop Commander), the sandbox's limits, and diagnosing an unreachable site.
 
+## Contents
+
+- [Moving and refreshing files through the bridge mount](#moving-and-refreshing-files-through-the-bridge-mount)
+- [Zero-context patch from sandbox to device worktree](#zero-context-patch-from-sandbox-to-device-worktree)
+- [Cowork bridge hides skills/ and tool-subagents/](#cowork-bridge-hides-skills-and-tool-subagents)
+- [gh in the cloud sandbox](#gh-in-the-cloud-sandbox)
+- [Desktop Commander on Windows: long scans](#desktop-commander-on-windows-long-scans)
+- [A site will not open for the user](#a-site-will-not-open-for-the-user)
+- [Windows security gate](#windows-security-gate)
+- [A command that reads standard input swallows the rest of a piped script](#a-command-that-reads-standard-input-swallows-the-rest-of-a-piped-script)
+- [Git over SSH from an automation-started process on macOS](#git-over-ssh-from-an-automation-started-process-on-macos)
+
 ## Moving and refreshing files through the bridge mount
 
 - Refreshing files that already exist on the mount with `tar -xzf pkg.tgz -C existing_dir` or `cp new old` fails with `Cannot open: File exists`: the mount refuses unlink by default, so replace-by-recreate fails. Never unlink/recreate existing names there (no `tar -x`, `cp`, `mv` over them).

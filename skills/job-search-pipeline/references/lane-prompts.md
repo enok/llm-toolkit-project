@@ -52,6 +52,17 @@ skips it.
 L0 (optional, before L2): a read-only lane builds or refreshes the cached
 profile summary used for fit scoring.
 
+## Contents
+
+- [L1 - inbox evidence](#l1---inbox-evidence)
+- [L2 - board discovery and screening](#l2---board-discovery-and-screening)
+- [L3 - board application status](#l3---board-application-status)
+- [L5 - Indeed discovery and screening](#l5---indeed-discovery-and-screening)
+- [L6 - apply kit](#l6---apply-kit)
+- [V1 - re-check kept rows](#v1---re-check-kept-rows)
+- [F - apply form inspection](#f---apply-form-inspection)
+- [Root validation of lane output](#root-validation-of-lane-output)
+
 ## L1 - inbox evidence
 
 > Read-only mail evidence task for <candidate>. Load the mail search/read tools.
