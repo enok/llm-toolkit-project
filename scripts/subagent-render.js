@@ -78,6 +78,8 @@ function listAgentSources(sourceRoot) {
 // A ".generated" folder ignores itself: a one-line .gitignore inside it keeps
 // the rendered files out of git without a root .gitignore entry.
 function ignoreGeneratedDir(outDir) {
+  // outDir comes from the toolkit's own installer or the local user's CLI argument.
+  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
   let dir = path.resolve(outDir);
   while (path.basename(dir) !== ".generated") {
     const parent = path.dirname(dir);
@@ -86,6 +88,7 @@ function ignoreGeneratedDir(outDir) {
     }
     dir = parent;
   }
+  // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
   const marker = path.join(dir, ".gitignore");
   if (!fs.existsSync(marker)) {
     fs.writeFileSync(marker, "*\n");
@@ -103,12 +106,15 @@ function renderCodexDir(sourceRoot, outDir, options = {}) {
   }
   for (const entry of listAgentSources(sourceRoot)) {
     const name = entry.replace(/\.md$/, "");
+    // entry comes from readdir of sourceRoot (a plain *.md name), not from user input.
+    // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
     const result = renderCodexToml(fs.readFileSync(path.join(sourceRoot, entry), "utf8"), name);
     if (result.error) {
       errors.push(`tool-subagents/${entry}: ${result.error}`);
       continue;
     }
     rendered += 1;
+    // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
     const destination = path.join(outDir, `${name}.toml`);
     let current = null;
     try {
