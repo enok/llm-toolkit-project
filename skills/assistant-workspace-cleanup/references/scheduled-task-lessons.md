@@ -13,6 +13,7 @@ follow-up, building chained tasks, or consolidating tasks.
 - [Chained email-to-folder and workbook-update tasks](#chained-email-to-folder-and-workbook-update-tasks)
 - [Consolidation: pause only enabled repository writers](#consolidation-pause-only-enabled-repository-writers)
 - [Orphaned worktrees from parallel save requests](#orphaned-worktrees-from-parallel-save-requests)
+- [Prompt size cap](#prompt-size-cap)
 
 ## Attached folder rename
 
@@ -114,3 +115,7 @@ Rule: `workflows/automation-maintenance.md` › Hygiene. Rationale: the recorded
 ## Orphaned worktrees from parallel save requests
 
 Rule: `workflows/automation-maintenance.md` › Unsaved-work sweep. Parallel "save learnings, then archive" requests leave orphaned drafts in separate worktrees and stuck in-progress ledger rows. Rationale: a main checkout parked on a feature branch mixes new work with old and hides what is on main.
+
+## Prompt size cap
+
+Some schedulers cap the stored prompt of a scheduled task; one capped a task's prompt at about 2,000 bytes (observed when moving a task with a long prompt into a project). Keep the full run instructions in a file the run can read, versioned or in a shared folder, and make the stored prompt a short pointer to that file plus the hard limits that must hold even if the file cannot be read (what the run may write, what needs the owner's approval). To change what a run does, edit the file; edit the prompt only when the pointer or the limits change.

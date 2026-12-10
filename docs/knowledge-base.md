@@ -508,6 +508,11 @@ Start with `doctor`. After a bulk change or a move, run `doctor --deep`.
   indexed checkout is modified. Untracked files and folders (for example a
   linked worktree) do not block the fast-forward.
 - Changes not showing: `POST /reindex` or `index`.
+- New commits not found after a full `index`: the indexed checkout is behind
+  its remote or has local edits that block the fast-forward. Report the edits to
+  their owner instead of stashing them, and index a clean snapshot meanwhile
+  (`skills/knowledge-base/references/sync-run-state.md` > "A full re-index
+  does not reach new commits").
 
 ## Uninstall
 

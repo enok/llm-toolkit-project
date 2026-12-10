@@ -15,6 +15,7 @@ Plain-English prompts map to the shared rules, workflows, skills, and subagents 
 | commit and push / validate and push | `commit-and-push` | workflow | `pre-pr-check`, `git-conventions`, duplicate-file gate |
 | address PR comments / reply to the reviewer | `gh-address-comments` | workflow | `rules/human-comment-reply-gate.md` |
 | fix CI / GitHub Actions failing / watch CI after push | `gh-fix-ci` | workflow | `rules/ci-feedback-loop.md` |
+| speed up CI / add a CI cache / branch must be up to date / `pull_request_target` blocked | `gh-fix-ci` | workflow | `docs/ci-pipeline-practices.md`, `rules/ci-feedback-loop.md` |
 | fix PR bot findings / PR automation review | `pr-automation-review` | workflow | - |
 | verify the UI works in a browser | `ui-verify` | skill | `pre-pr-check` |
 | second opinion / sanity check this plan | `second-opinion` | skill | `design-driven-dev` |

@@ -62,3 +62,18 @@ Problem: the stored prompt tells a run to read the contract files and then print
 - Tested once: a two-row table with the second signature's defects fails the checker with exit status 1.
 - Observed once, the run that printed a complete first table persisted it, ran the checker, then printed. Untested as a written step: that sequence, and correcting the table in the next print, with a note, if later reads change it.
 - Candidate, not tested: carry the print order in the stored prompt, since it must hold before the first reads. Changing a stored prompt is the owner's decision; a run does not change it.
+
+## The rolling branch moved during the run
+
+Observed once: while a run drafted and validated text against the head of the rolling pull-request branch, another session pushed a commit to that branch, so the drafts and the patch were made on an old head.
+
+Happy path (observed once): record the head commit at the start. Before creating the write worktree, fetch and compare, and stop the step when the head differs. Read what the new commit changed. When it touches other lines, re-apply the same patch on the new head in a second checkout, re-run the mechanical checks there, and compare the per-file checksums of the push worktree with that re-applied copy, not with the first draft. Fetch and compare once more right before the push, and never force.
+
+## A full re-index does not reach new commits
+
+The service rescans the corpus by file hash every `LLM_KB_SCAN_SECONDS`, so `kb.py index` normally re-embeds nothing; what limits what can be found is the checkout the index reads. When that checkout is behind its remote and has uncommitted edits that overlap the incoming commits, the fast-forward is blocked and the new commits stay unindexed (observed once).
+
+- Before a full re-index, compare the corpus checkout with its remote (`git status -sb`, commits behind, modified files).
+- Never stash, discard or commit someone else's edits to unblock it. Report the dirty checkout as the owner's decision: save the edits to a branch and fast-forward, or point the index at another folder.
+- To index the current default branch meanwhile, index a clean snapshot: `git worktree add --detach <absolute-path> origin/<default>` and index that folder (observed once). Until the owner decides, the scheduled sync still reads the old checkout, and its next pass can bring the stale files back into the index.
+- An agent shell that is refused connections to localhost by its sandbox gets the plain-text fallback from `kb.py search`; a prompt hook runs outside the sandbox and can still reach the service.

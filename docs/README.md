@@ -8,6 +8,7 @@ Guides for setting up and running the toolkit. Catalogs of rules, workflows, ski
 | [`tool-compatibility-paths.md`](tool-compatibility-paths.md) | Finding which path each tool (Claude Code, Codex, Cursor, Windsurf, Copilot, Gemini CLI, OpenCode, Antigravity) reads, and how the toolkit links or exports into it |
 | [`repo-setup-prompt.md`](repo-setup-prompt.md) | Setting up or repairing a consumer repository when the setup scripts cannot run |
 | [`knowledge-base.md`](knowledge-base.md) | Running the local vector knowledge base: setup, CLI, per-project databases, backups and the scheduled sync |
+| [`ci-pipeline-practices.md`](ci-pipeline-practices.md) | Adding a cache to a CI pipeline, changing branch protection, wiring a check to a GitHub Actions or GitLab CI event, or sorting the first run of the real scanners |
 | [`plugins.md`](plugins.md) | Cataloguing, scanning and choosing plugins, skills and MCP servers (`scripts/plugins.py`) |
 | [`jira-setup.md`](jira-setup.md) | Connecting the ticket workflows to Jira |
 | [`catalog/workflows.md`](catalog/workflows.md) | Finding a workflow by area; the one catalog of all workflows |

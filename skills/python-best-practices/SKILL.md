@@ -126,6 +126,7 @@ Each rule file contains:
 
 ## Known pitfalls
 
+- When a script extracts a fenced block from a document that carries several (for example one ready-to-paste payload per target), anchor each extraction on its own section heading, never on the first fence, and assert the fence boundaries and something about the payload (its size or first line) before writing it. A first-match extraction writes the wrong content to the wrong file without an error.
 - Do not pass a Windows path as the replacement string of `re.sub` (the recorded failure was `re.error: bad escape \o`): the replacement is parsed as a template. Pass a function (`lambda m: new`) or use `str.replace` when no regex is needed.
 
 ## Related Skills
