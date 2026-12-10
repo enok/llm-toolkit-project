@@ -86,6 +86,8 @@ Plain-English prompts map to the shared rules, workflows, skills, and subagents 
 | --- | --- | --- | --- |
 | split this work across agents / orchestrate this request | `agent-orchestrator` | skill + subagent | `rules/request-orchestration.md`, `rules/multi-agent-orchestration.md`, `task-quality-loop` |
 | which model should each subtask run on / why did cheap work run on an expensive model | `model-selector` | skill + subagent | `model-selector-validation`, `rules/request-orchestration.md` |
+| how many tokens did each task / the run really spend | `scripts/token_usage.py` | script | `agent-orchestrator` ("Tokens per task") |
+| don't redo work already done / reuse a validated lane result | `scripts/task_cache.py` | script | `agent-orchestrator` ("Task result cache") |
 | validate the orchestration / LOA mode / long-running autonomous work | `agent-orchestrator-validation` | workflow | `agent-orchestrator`, `agent-orchestrator-evolution` |
 | judge subagent results / produce-validate-refine loop | `task-quality-loop` | workflow | `task-quality-judge`, `verifier` |
 | save tokens / reduce context usage / compact command output | `token-efficiency` | skill | `context-compaction` |

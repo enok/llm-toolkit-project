@@ -1,7 +1,9 @@
 ---
 name: task-quality-judge
 description: Per-task quality-loop validator. Use inside orchestrated produce->validate->refine loops to judge one delegated task's output against its acceptance criteria and return a structured pass/fail verdict with a targeted defect list.
-model: inherit
+model: sonnet
+effort: medium
+tier: standard
 readonly: true
 ---
 

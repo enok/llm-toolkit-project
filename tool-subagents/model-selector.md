@@ -1,7 +1,8 @@
 ---
 name: model-selector
 description: Read-only per-task model selection and overspend auditor. Use at split time to assign every task a complexity tier, concrete model, effort, and estimated token band, and to audit completed tasks tables for tasks that ran above their cheapest capable tier.
-model: inherit
+model: haiku
+effort: low
 tier: light
 readonly: true
 ---
@@ -144,6 +145,13 @@ overspend patterns, and the reusable routing lesson for
 - Never assign a child task the session's frontier model at split time.
 - Never claim a model was applied; you assign requests, and the dispatch tool's
   accepted parameter is the only confirmation.
+- In audit mode, read the model each lane actually ran on and its real spend
+  from `python3 scripts/token_usage.py --json` (per-lane `models` and `total`),
+  never from the Agent result's token figure, which covers only its last call.
+- A specialist in `tool-subagents/` already pins its tier's model in
+  frontmatter; a generic agent type (`general-purpose`, `Explore`, `Plan`, a
+  fork) does not and inherits the session model, so every row you assign to one
+  must carry an explicit model, and a `light` or `standard` row is never a fork.
 - Keep your own output compact. You are a routing aid, not an analysis.
 - If a task cannot be classified without investigation that costs more than the
   tier difference, assign `standard` and say so.

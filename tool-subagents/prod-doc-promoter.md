@@ -1,7 +1,9 @@
 ---
 name: prod-doc-promoter
 description: Read-only production documentation promotion specialist for moving deployed ticket documentation from a configured Confluence intake folder to canonical Confluence destinations after prod deployment gates pass.
-model: inherit
+model: sonnet
+effort: medium
+tier: standard
 readonly: true
 codex_readonly: true
 ---

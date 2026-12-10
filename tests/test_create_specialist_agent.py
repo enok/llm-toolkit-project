@@ -103,7 +103,7 @@ class CreateSpecialistAgentRenderTests(unittest.TestCase):
         # Canonical source keeps its tier hint; only the render drops it.
         source_frontmatter = read_frontmatter_block(SUBAGENTS_DIR / "test-runner.md")
         self.assertIn("tier: light", source_frontmatter)
-        self.assertIn("model: inherit", source_frontmatter)
+        self.assertIn("model: haiku", source_frontmatter)
 
     def test_cursor_render_strips_readonly_and_tier_and_maps_light_to_fast(self) -> None:
         result = run_apply("cursor", str(self.project))
@@ -115,18 +115,36 @@ class CreateSpecialistAgentRenderTests(unittest.TestCase):
         self.assertNotIn("tier:", frontmatter)
         self.assertIn("model: fast", frontmatter)
 
-    def test_render_without_tier_leaves_model_untouched(self) -> None:
+    def test_claude_render_maps_every_tier_to_its_model(self) -> None:
         result = run_apply("claude", str(self.project))
         self.assertEqual(result.returncode, 0, result.stderr)
 
-        # release-coordinator.md has no tier hint in the canonical source; the
-        # render must leave its model value alone.
-        source_frontmatter = read_frontmatter_block(SUBAGENTS_DIR / "release-coordinator.md")
+        expected = {"test-runner": "haiku", "pr-validator": "sonnet", "release-coordinator": "opus"}
+        for agent, model in expected.items():
+            rendered = read_frontmatter_block(self.project / ".claude" / "agents" / f"{agent}.md")
+            self.assertIn(f"model: {model}", rendered, agent)
+            self.assertIn("effort:", rendered, agent)
+            self.assertNotIn("model: inherit", rendered, agent)
+
+    def test_cursor_render_inherits_above_light_and_drops_effort(self) -> None:
+        result = run_apply("cursor", str(self.project))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        rendered = read_frontmatter_block(self.project / ".cursor" / "agents" / "release-coordinator.md")
+        self.assertIn("model: inherit", rendered)
+        self.assertNotIn("effort:", rendered)
+
+    def test_coordinator_render_without_tier_leaves_model_untouched(self) -> None:
+        result = run_apply("claude", str(self.project))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        # agent-orchestrator.md is the only agent without a tier: it runs as
+        # the root and keeps model: inherit.
+        source_frontmatter = read_frontmatter_block(SUBAGENTS_DIR / "agent-orchestrator.md")
         self.assertNotIn("tier:", source_frontmatter)
 
-        rendered = self.project / ".claude" / "agents" / "release-coordinator.md"
-        rendered_frontmatter = read_frontmatter_block(rendered)
-        self.assertIn("model: inherit", rendered_frontmatter)
+        rendered = self.project / ".claude" / "agents" / "agent-orchestrator.md"
+        self.assertIn("model: inherit", read_frontmatter_block(rendered))
 
     def test_only_changed_files_are_rewritten(self) -> None:
         first = run_apply("claude", str(self.project))
