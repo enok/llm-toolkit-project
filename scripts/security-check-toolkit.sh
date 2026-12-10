@@ -9,6 +9,8 @@ PASSED_CHECKS=0
 FAILED_CHECKS=0
 SKIPPED_CHECKS=0
 SECURITY_SIGNAL_CHECKS=0
+# Newline-separated names of the checks that passed; read by SECURITY_REQUIRED_CHECKS below.
+PASSED_CHECK_NAMES=""
 
 run_check() {
   local check_name="$1"
@@ -20,6 +22,7 @@ run_check() {
 
   if "$@"; then
     PASSED_CHECKS=$((PASSED_CHECKS + 1))
+    PASSED_CHECK_NAMES="${PASSED_CHECK_NAMES}${check_name}"$'\n'
     echo "PASS: ${check_name}"
   else
     FAILED_CHECKS=$((FAILED_CHECKS + 1))
@@ -258,7 +261,7 @@ run_trufflehog() {
     targets+=("${path}")
   done < <(scoped_existing_paths)
 
-  trufflehog filesystem "${targets[@]}" --no-update
+  trufflehog filesystem "${targets[@]}" --no-update --fail
 }
 
 run_semgrep() {
@@ -269,7 +272,7 @@ run_semgrep() {
     targets+=("${path}")
   done < <(scoped_existing_paths)
 
-  PYTHONUTF8=1 SEMGREP_SETTINGS_FILE=/tmp/semgrep-settings.yml semgrep scan --config auto "${targets[@]}"
+  PYTHONUTF8=1 SEMGREP_SETTINGS_FILE=/tmp/semgrep-settings.yml semgrep scan --config auto --error "${targets[@]}"
 }
 
 has_node_manifest() {
@@ -369,7 +372,7 @@ run_cmd_semgrep() {
     return 0
   fi
 
-  PYTHONUTF8=1 SEMGREP_SETTINGS_FILE=/tmp/semgrep-settings.yml semgrep scan --config auto "${files[@]}"
+  PYTHONUTF8=1 SEMGREP_SETTINGS_FILE=/tmp/semgrep-settings.yml semgrep scan --config auto --error "${files[@]}"
 }
 
 run_llm_surface_security_scan() {
@@ -681,6 +684,27 @@ if [ "${SECURITY_SIGNAL_CHECKS}" -eq 0 ]; then
     exit 1
   fi
   echo "WARNING: override active — accepting run with no external scanner signal."
+fi
+
+# SECURITY_REQUIRED_CHECKS: comma-separated check names (as printed after "==>") that must PASS.
+# A required check that was skipped (tool missing, database unreachable) or misspelled fails the run,
+# so CI cannot go green while a scanner it depends on never ran.
+if [ -n "${SECURITY_REQUIRED_CHECKS:-}" ]; then
+  missing_required=0
+  IFS=',' read -r -a required_checks <<< "${SECURITY_REQUIRED_CHECKS}"
+  for required_check in "${required_checks[@]}"; do
+    required_check="$(printf '%s' "${required_check}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+    [ -n "${required_check}" ] || continue
+    if ! printf '%s' "${PASSED_CHECK_NAMES}" | grep -Fxq -- "${required_check}"; then
+      echo "FAIL: required check did not pass (skipped, failed, or unknown name): ${required_check}"
+      missing_required=$((missing_required + 1))
+    fi
+  done
+  if [ "${missing_required}" -gt 0 ]; then
+    echo "FAILED: ${missing_required} required check(s) did not pass (SECURITY_REQUIRED_CHECKS)."
+    exit 1
+  fi
+  echo "All required checks passed (SECURITY_REQUIRED_CHECKS)."
 fi
 
 if [ "${SKIPPED_CHECKS}" -gt 0 ]; then
