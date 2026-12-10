@@ -200,7 +200,7 @@ archive" requests leave drafts in separate worktrees and in-progress ledger rows
 
 ## Known pitfalls
 
-- A scheduler may cap a task's stored prompt (one: about 2,000 bytes); keep the run instructions in a file and the prompt a pointer. See scheduled-task-lessons.md › Prompt size cap.
+- A scheduler may cap a task's stored prompt (one: about 2,000 bytes); keep the run instructions in a file and the prompt a pointer. See skills/assistant-workspace-cleanup/references/scheduled-task-lessons.md › Prompt size cap.
 - Remove a pid lock only as its owner: in the exit trap compare the pid in the lock with `$$`; an unconditional `rm` removes another job's lock. Treat a lock folder that has no pid yet as stale only after a grace period, because its run may be starting.
 - A pid in a lock can be reused after a reboot: treat the lock as stale when its mtime is older than the boot time (`sysctl -n kern.boottime` on macOS).
 
