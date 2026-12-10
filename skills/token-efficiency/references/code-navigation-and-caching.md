@@ -63,3 +63,23 @@ Nothing to install.
 - Validated task results: `scripts/task_cache.py`.
 - MCP tool-call caches were all small, little-used projects when reviewed, and a cached tool call can return stale data. Not adopted.
 - LLM response caches sit as a proxy in the model path and see prompts, responses and credentials. Not adopted, for the same reason as the rejected proxies in `SKILL.md`.
+
+## Response length
+
+Reviewed 2026-12-10. Nothing to install.
+
+- Claude Code ships a **Concise** output style: the first sentence states the result, and the lead-in, step narration and closing recap are left out. Errors, failing test output, security warnings and confirmations keep their full content. Set it once at user level so every new session uses it: `"outputStyle": "Concise"` in `~/.claude/settings.json` (match the letter case), or `/output-style concise` for one project. Running sessions keep the style they started with.
+- An output style is an instruction, not a guarantee, and standing instructions still apply: a rule that demands a restatement, a full table or a trace on every reply produces that text in any style. Trim those rules first if replies are too long.
+- Other agent CLIs have no such setting; ask for brevity in their instruction file.
+- Do not cap answers with `CLAUDE_CODE_MAX_OUTPUT_TOKENS`: it cuts a response off mid-answer instead of making it shorter.
+- The terse-prose plugins and skills stay rejected (`SKILL.md`): they add nothing over the built-in style.
+
+Where the tokens go, measured over one week of real agent sessions on one machine (532 model calls, from the transcripts' usage fields):
+
+| Kind | Share of tokens | Share of cost at list price ratios |
+|---|---|---|
+| Cached context re-read on each call | 96.6% | about 64% |
+| Context written to the cache | 3.0% | about 25% |
+| Output (replies, thinking and tool calls) | 0.3% | about 11% |
+
+An output token costs about five times an input token, but an agent re-sends its whole context on every call, so context dominates. Shorter answers are quicker to read and trim at most about a tenth of the cost; the larger savings are in smaller context (compact command output, fewer always-on instructions, fewer loaded tools, a fresh session per task).
