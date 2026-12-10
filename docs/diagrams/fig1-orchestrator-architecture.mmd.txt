@@ -6,11 +6,13 @@ flowchart TB
     C["Ledger, root-written<br/>TASKS_TABLE.md<br/>CONTEXT_STATE.md<br/>state, facts, resume"]
     M["model-selector tiers<br/>each task, then wave<br/>dispatch carries task,<br/>criteria, constraints,<br/>ledger path"]
     T(["Trivial request:<br/>answered inline"])
+    K["Task result cache<br/>task_cache.py<br/>key = SHA-256 of brief,<br/>criteria, input bytes"]
     L1["light → haiku<br/>retrieve, scan,<br/>run tests"]
     L2["standard → sonnet<br/>draft, review,<br/>reduce evidence"]
     L3["deep → opus<br/>architecture,<br/>security"]
     V["Validator ≠ producer<br/>four-block return<br/>fail → refine, max 5 iterations"]
     X["Root = frontier tier<br/>(the session model)<br/>reduces, judges,<br/>owns all writes"]
+    TU["Token accounting<br/>token_usage.py reads<br/>lane transcripts,<br/>fills the Tokens column"]
     G{"Exact user<br/>instruction?"}
     E(["Yes: external write<br/>PR, email, chat"])
     N(["No: draft NOT POSTED<br/>ask for approval"])
@@ -22,13 +24,18 @@ flowchart TB
     O <-.-> C
     O ==> M
     O -.-> T
-    M ==> L1
-    M ==> L2
-    M ==> L3
+    M ==> K
+    K ==> L1
+    K == "miss: dispatch to<br/>the pinned model" ==> L2
+    K ==> L3
+    K -. "hit: reuse the<br/>validated return" .-> X
     L1 <==> V
     L2 <==> V
     L3 <==> V
     V ==> X
+    V -. "pass: store" .-> K
+    X -.-> TU
+    TU -.-> C
     X ==> G
     G --> E
     G --> N
@@ -47,7 +54,7 @@ flowchart TB
     class O,X context
     class RI,M,R,P strategy
     class L1,L2,L3,V concrete
-    class C data
+    class C,K,TU data
     class T,G,E,N external
-    linkStyle 13,14,15,16 stroke-width:2.5px
-    linkStyle 2,4,17 stroke-width:2.5px,stroke-dasharray:8 5
+    linkStyle 18,19,20,21 stroke-width:2.5px
+    linkStyle 2,4,9,14,15,16,22 stroke-width:2.5px,stroke-dasharray:8 5
