@@ -66,6 +66,20 @@ jobs:
         run: >-
           git -C candidate fetch --no-tags
           ../.quality-gate-runner "$BASE_SHA"
+      # A force-push leaves github.event.before outside the candidate's history; take that
+      # commit from the policy checkout so the gate diffs against it (a wider, never narrower,
+      # range) instead of failing to resolve it.
+      - name: Add pre-push commit to candidate checkout
+        if: >-
+          github.event_name == 'push' &&
+          github.event.before != '0000000000000000000000000000000000000000'
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if ! git -C candidate cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            git -C candidate fetch --no-tags --update-shallow ../.quality-gate-runner "$BEFORE_SHA"
+          fi
       - name: Add working-trunk base to new branch checkout
         if: >-
           github.event_name == 'push' &&
