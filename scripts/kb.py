@@ -476,7 +476,11 @@ def get_core(cfg=None):
 # --------------------------------------------------------------------------- http
 
 def service_url(cfg, path) -> str:
-    return f"http://127.0.0.1:{cfg['LLM_KB_PORT']}{path}"
+    try:
+        port = int(cfg["LLM_KB_PORT"])
+    except (TypeError, ValueError) as exc:
+        raise KBError(f"LLM_KB_PORT must be a port number, got {cfg['LLM_KB_PORT']!r}") from exc
+    return f"http://127.0.0.1:{port}{path}"
 
 
 def http_json(cfg, method, path, payload=None, timeout=10):
@@ -485,6 +489,8 @@ def http_json(cfg, method, path, payload=None, timeout=10):
     if method == "POST":
         req.add_header("Content-Type", "application/json")
     try:
+        # The URL is always http://127.0.0.1:<integer port><path from this module> (service_url).
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8") or "{}")
     except urllib.error.HTTPError as exc:

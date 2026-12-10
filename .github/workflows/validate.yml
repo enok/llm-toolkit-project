@@ -20,6 +20,30 @@ env:
   SYFT_SHA256: "8fcb33017a0dc1058298c923c436d19dfa68ae93968e0b423248542e3afb9fc3"
   GRYPE_VERSION: "0.118.0"
   GRYPE_SHA256: "1d444c5e7360471815f7158f71935fcecc68a3c417d85c7344f770854300bba2"
+  TRIVY_VERSION: "0.77.0"
+  TRIVY_SHA256: "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
+  TRUFFLEHOG_VERSION: "3.100.1"
+  TRUFFLEHOG_SHA256: "b2460688116f29ce33f1afe16d14fef3fa3db928e74ba55a6c9fed392c60ad69"
+  HADOLINT_VERSION: "2.15.1"
+  HADOLINT_SHA256: "c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507"
+  # Every check named here must PASS; a skip (missing tool, unreachable database) fails the job.
+  SECURITY_REQUIRED_CHECKS: >-
+    Secrets scan with gitleaks,
+    Secrets scan with trufflehog,
+    Semgrep auto scan,
+    LLM surface prompt-injection scan,
+    YAML lint,
+    Shell script lint with shellcheck,
+    PowerShell lint with PSScriptAnalyzer,
+    Batch script scan with semgrep,
+    GitHub Actions lint with actionlint,
+    Dockerfile lint with hadolint,
+    Cloud-sync duplicate file check,
+    Toolkit index and genericity validation,
+    Sync tool link safety regression test,
+    SBOM generation with syft,
+    Vulnerability match with grype,
+    Filesystem scan with trivy
 
 jobs:
   validate:
@@ -30,27 +54,78 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Cache TTLs. GitHub caches have no expiry setting (an entry not read for 7 days is
+      # evicted), so each key carries a time bucket and restore-keys never reach an older
+      # bucket: when the bucket rolls over, the next run starts from an empty cache.
+      #   pip downloads           7 days  (ISO week; picks up the latest pip and unpinned sub-dependencies)
+      #   scanner archives       30 days  (calendar month; pinned by SHA-256 and re-checked every run)
+      #   vulnerability DBs       1 day   (UTC day; trivy and grype publish new data at least daily)
+      - name: Compute cache buckets
+        id: cache-date
+        run: |
+          {
+            echo "day=$(date -u +%Y-%m-%d)"
+            echo "week=$(date -u +%G-W%V)"
+            echo "month=$(date -u +%Y-%m)"
+          } >> "$GITHUB_OUTPUT"
       # actions/setup-python v7.0.0
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
           python-version: "3.12"
+      # pip download cache (7-day TTL); installs still enforce --require-hashes and the pinned versions.
+      # actions/cache v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/pip
+          key: >-
+            pip-v1-${{ runner.os }}-${{ steps.cache-date.outputs.week }}-${{
+            hashFiles('.github/requirements/semgrep.lock', '.github/workflows/validate.yml') }}
+          restore-keys: pip-v1-${{ runner.os }}-${{ steps.cache-date.outputs.week }}-
       # actions/setup-node v7.0.0
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version: 22
       - name: Install linters
         run: |
-          sudo apt-get update
-          sudo apt-get install -y shellcheck
+          # The runner image ships the ShellCheck linter; fall back to apt only when it is missing.
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y shellcheck
+          fi
           pip install --upgrade pip
-          pip install yamllint semgrep
+          pip install --require-hashes -r .github/requirements/semgrep.lock
+          pip install yamllint==1.38.0
+      # Downloaded scanner archives (30-day TTL). The cache only saves the download: every run
+      # re-checks each file's SHA-256 below and downloads it again on a mismatch.
+      # actions/cache v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/toolkit-scanners
+          key: scanners-v1-${{ runner.os }}-${{ steps.cache-date.outputs.month }}-${{ hashFiles('.github/workflows/validate.yml') }}
+          restore-keys: scanners-v1-${{ runner.os }}-${{ steps.cache-date.outputs.month }}-
+      # Vulnerability databases (trivy, grype), 1-day TTL: only today's entry is restored,
+      # and each tool still checks its database age and updates a stale one itself.
+      # actions/cache v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cache/trivy
+            ~/.cache/grype
+          key: vulndb-v1-${{ runner.os }}-${{ steps.cache-date.outputs.day }}
       - name: Install pinned scanners (checksum verified)
         run: |
           set -euo pipefail
+          dl="$HOME/.cache/toolkit-scanners"
+          mkdir -p "$dl"
+          get() { # file sha256 url: reuse a cached file only when its checksum matches
+            if ! echo "$2  $dl/$1" | sha256sum -c - >/dev/null 2>&1; then
+              curl -fsSL -o "$dl/$1" "$3"
+            fi
+            echo "$2  $dl/$1" | sha256sum -c -
+          }
           fetch() { # name version sha256 url
-            curl -fsSL -o "/tmp/$1.tar.gz" "$4"
-            echo "$3  /tmp/$1.tar.gz" | sha256sum -c -
-            sudo tar -xz -C /usr/local/bin -f "/tmp/$1.tar.gz" "$1"
+            get "$1-$2.tar.gz" "$3" "$4"
+            sudo tar -xz -C /usr/local/bin -f "$dl/$1-$2.tar.gz" "$1"
           }
           fetch gitleaks "$GITLEAKS_VERSION" "$GITLEAKS_SHA256" \
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
@@ -60,23 +135,50 @@ jobs:
             "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz"
           fetch grype "$GRYPE_VERSION" "$GRYPE_SHA256" \
             "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/grype_${GRYPE_VERSION}_linux_amd64.tar.gz"
+          fetch trivy "$TRIVY_VERSION" "$TRIVY_SHA256" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          fetch trufflehog "$TRUFFLEHOG_VERSION" "$TRUFFLEHOG_SHA256" \
+            "https://github.com/trufflesecurity/trufflehog/releases/download/v${TRUFFLEHOG_VERSION}/trufflehog_${TRUFFLEHOG_VERSION}_linux_amd64.tar.gz"
+          get "hadolint-$HADOLINT_VERSION" "$HADOLINT_SHA256" \
+            "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64"
+          sudo install -m 0755 "$dl/hadolint-$HADOLINT_VERSION" /usr/local/bin/hadolint
           gitleaks version && actionlint -version && syft version && grype version
+          trivy --version && trufflehog --version && hadolint --version
       - name: Install PSScriptAnalyzer
         shell: pwsh
         run: Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
-      - name: Install SkillSpector (best effort)
-        continue-on-error: true
-        run: pip install skillspector==2.13.7
+      - name: Install SkillSpector (required)
+        run: |
+          pip install skillspector==2.13.7
+          python3 -c "import skillspector"
       - name: Make shell scripts executable
         run: chmod +x scripts/*.sh scripts/templates/*.sh .codex/*.sh INFRA.sh
       - name: Regenerate provider compatibility surfaces
         run: ./scripts/sync-tool-configs.sh . --skip-agents-md --skip-github
       - name: Toolkit index and genericity validation
         run: ./scripts/validate-toolkit-indexes.sh
-      - name: Toolkit security check
+      - name: Toolkit security check (required scanners must pass)
         run: ./scripts/security-check-toolkit.sh
       - name: SkillSpector full skill scan
-        run: ./scripts/validate-skills-with-skillspector.sh --all || test "$?" -eq 127
+        run: ./scripts/validate-skills-with-skillspector.sh --all
+      - name: Resource value-check gate (new skills, workflows, agents, rules)
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          base="${PR_BASE_SHA:-${PUSH_BEFORE:-}}"
+          if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            base="HEAD~1"
+          fi
+          echo "value-check base: $base"
+          python3 scripts/check_value_checks.py --base "$base"
+      - name: Duplicate-file gate
+        run: |
+          if git ls-files | grep -E ' \([0-9]+\)\.'; then
+            echo "BLOCKED: remove duplicate files"
+            exit 1
+          fi
       - name: Toolkit validation (node validators + unit tests)
         run: SKIP_SECURITY_CHECK_TOOLKIT=1 npm run validate
       - name: Python unit tests

@@ -378,6 +378,8 @@ def line_size_error(line: str) -> Optional[str]:
 def generate_run_id(record: Record) -> str:
     """`<date>-<workflow>-<first 6 hex of sha1 of the canonical record without run_id>`."""
     body = {key: value for key, value in record.items() if key != "run_id"}
+    # Not a security use: a short, stable id suffix (usedforsecurity=False); changing it would change run ids.
+    # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1
     digest = hashlib.sha1(canonical_json(body).encode("utf-8"), usedforsecurity=False).hexdigest()[:6]
     return "%s-%s-%s" % (record["date"], record["workflow"], digest)
 
