@@ -4,11 +4,19 @@
 The scanner is optional at the repository level. When installed, this script
 validates every `skills/<name>/` directory that contains a SKILL.md file and
 fails on HIGH/CRITICAL findings by default.
+
+Scans run in parallel (`--jobs`). With `--cache-dir`, a skill whose files,
+scanner version and scan mode are unchanged reuses its earlier report instead
+of being scanned again. Only reports that passed the gate are cached, entries
+expire after `--cache-max-age-hours`, and the allowlist and severity gate are
+re-applied to every cached report, so the verdict never comes from the cache.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import importlib.metadata
 import importlib.util
 import json
 import os
@@ -16,6 +24,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
@@ -56,6 +67,26 @@ def parse_args() -> argparse.Namespace:
         "--with-llm",
         action="store_true",
         help="Enable SkillSpector semantic LLM analysis. Default is static-only.",
+    )
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=int(os.environ.get("SKILLSPECTOR_JOBS", "0") or 0),
+        help="Skills scanned in parallel. Default: one per CPU (SKILLSPECTOR_JOBS).",
+    )
+    parser.add_argument(
+        "--cache-dir",
+        default=os.environ.get("SKILLSPECTOR_CACHE_DIR") or None,
+        help=(
+            "Reuse reports of skills whose content, scanner version and mode are "
+            "unchanged (SKILLSPECTOR_CACHE_DIR). Default: no cache."
+        ),
+    )
+    parser.add_argument(
+        "--cache-max-age-hours",
+        type=float,
+        default=float(os.environ.get("SKILLSPECTOR_CACHE_MAX_AGE_HOURS", "24") or 24),
+        help="Rescan a skill whose cached report is older than this. Default: 24",
     )
     parser.add_argument(
         "--keep-temp-reports",
@@ -249,6 +280,79 @@ def subprocess_runner(command: list[str], capture_separately: bool) -> tuple[int
     return result.returncode, result.stdout or "", result.stderr or ""
 
 
+CACHE_FORMAT = "1"
+
+
+def scanner_version() -> str:
+    try:
+        return importlib.metadata.version("skillspector")
+    except importlib.metadata.PackageNotFoundError:
+        return "unknown"
+
+
+def skill_content_key(skill_dir: Path, version: str, with_llm: bool) -> str:
+    """SHA-256 over every file in the skill (path and bytes), the scanner version and mode."""
+    digest = hashlib.sha256()
+    digest.update(f"format={CACHE_FORMAT}\0version={version}\0llm={with_llm}\0".encode())
+    entries: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(skill_dir, followlinks=False):
+        dirnames.sort()
+        base = Path(dirpath)
+        entries.extend(base / name for name in filenames)
+        # A directory symlink is not walked; record its target so a change still counts.
+        entries.extend(base / name for name in dirnames if (base / name).is_symlink())
+    for path in sorted(entries, key=lambda item: item.relative_to(skill_dir).as_posix()):
+        rel = path.relative_to(skill_dir).as_posix()
+        if path.is_symlink():
+            digest.update(f"L\0{rel}\0{os.readlink(path)}\0".encode())
+            continue
+        digest.update(f"F\0{rel}\0".encode())
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1 << 16), b""):
+                digest.update(chunk)
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def cache_lookup(
+    cache_dir: Path | None, key: str, report_path: Path, max_age_hours: float
+) -> int | None:
+    """Copy a fresh cached report to report_path and return the scanner exit code it had.
+
+    None when there is no entry, it is older than max_age_hours (the scanner can
+    consult online advisories, so a report must not outlive them), or it is damaged.
+    """
+    if cache_dir is None:
+        return None
+    cached = cache_dir / f"{key}.json"
+    try:
+        if time.time() - cached.stat().st_mtime > max_age_hours * 3600:
+            return None
+        entry = json.loads(cached.read_text(encoding="utf-8"))
+        returncode = entry["returncode"]
+        report = entry["report"]
+        if not isinstance(returncode, int) or not isinstance(report, dict):
+            return None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+    return returncode
+
+
+def cache_store(cache_dir: Path | None, key: str, report_path: Path, returncode: int) -> None:
+    """Save a scan's report with its exit code; a failed write only costs a rescan next time."""
+    if cache_dir is None:
+        return
+    try:
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        tmp = cache_dir / f".{key}.{os.getpid()}.{threading.get_ident()}.tmp"
+        tmp.write_text(json.dumps({"returncode": returncode, "report": report}), encoding="utf-8")
+        os.replace(tmp, cache_dir / f"{key}.json")
+    except (OSError, ValueError):
+        pass
+
+
 def load_allowlist(path: Path) -> list[dict[str, object]]:
     if not path.is_file():
         return []
@@ -398,12 +502,39 @@ def main() -> int:
     )
     print(f"Reports: {report_dir}")
 
+    jobs = args.jobs if args.jobs > 0 else (os.cpu_count() or 1)
+    cache_dir = Path(args.cache_dir).resolve() if args.cache_dir else None
+    version = scanner_version()
+    if cache_dir:
+        print(f"Cache: {cache_dir} (skillspector {version})")
+
+    def scan_one(skill: Path) -> tuple[Path, Path, int, str, str | None, bool]:
+        report_path = report_dir / f"{skill.name}.json"
+        key = skill_content_key(skill, version, args.with_llm) if cache_dir else ""
+        if cache_dir:
+            cached_code = cache_lookup(cache_dir, key, report_path, args.cache_max_age_hours)
+            if cached_code is not None:
+                return skill, report_path, cached_code, "", None, True
+        returncode, output, error = run_scan(
+            skill, report_path, args.with_llm, subprocess_runner, scan_state
+        )
+        # Cache only a report that passes the gate: a crash, a timeout or a blocker (which
+        # can come from a transient lookup failure) is scanned again on the next run.
+        if cache_dir and error is None and report_path.is_file():
+            try:
+                blockers = report_findings(skill.name, report_path, fail_severities, allowlist)[1]
+            except (OSError, ValueError):
+                blockers = 1
+            if blockers == 0:
+                cache_store(cache_dir, key, report_path, returncode)
+        return skill, report_path, returncode, output, error, False
+
     try:
-        for skill in skills:
-            report_path = report_dir / f"{skill.name}.json"
-            returncode, output, error = run_scan(
-                skill, report_path, args.with_llm, subprocess_runner, scan_state
-            )
+        cached_count = 0
+        with ThreadPoolExecutor(max_workers=max(1, min(jobs, len(skills)))) as pool:
+            results = list(pool.map(scan_one, skills))
+        for skill, report_path, returncode, output, error, from_cache in results:
+            cached_count += int(from_cache)
             if error:
                 failed_scans.append(f"{skill.name}: {error}")
                 print(output.rstrip())
@@ -426,12 +557,14 @@ def main() -> int:
             print(
                 f"{status}: {skill.name} "
                 f"({issue_count} issue(s), {fail_count} blocker(s), "
-                f"{allowlisted_count} allowlisted)"
+                f"{allowlisted_count} allowlisted{', cached report' if from_cache else ''})"
             )
             for warning in warnings[:8]:
                 print(f"  - {warning}")
             if len(warnings) > 8:
                 print(f"  - ... {len(warnings) - 8} more blocker(s)")
+        if cache_dir:
+            print(f"Cache: {cached_count} reused, {len(skills) - cached_count} scanned.")
 
         if failed_scans:
             print("FAIL: SkillSpector scan failures:", file=sys.stderr)
