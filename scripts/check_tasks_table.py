@@ -55,6 +55,12 @@ NOT_A_MODEL = frozenset({
     "small model", "mid model", "large model", "session model", "default model",
 })
 
+# Claude families in cost order; a row may run above its tier's family only with
+# a recorded trigger in Complexity (text after the tier word).
+FAMILY_RANK = {"haiku": 0, "sonnet": 1, "opus": 2}
+TIER_RANK = {"light": 0, "standard": 1, "deep": 2}
+MIN_ROWS_FOR_DISTINCT_CHECK = 3
+
 SESSION_RE = re.compile(r"^##\s+Session:")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 WAVE_RE = re.compile(r"^W\d+$")
@@ -277,9 +283,37 @@ def check_model_effort(cell: str, label: str, add) -> None:
         add("FAIL", label, f"Model/Effort effort '{match.group('effort').strip()}' is not one of: " + ", ".join(EFFORTS))
 
 
+def model_family(cell: str):
+    words = set(re.split(r"[\s:()/-]+", bare(cell).casefold()))
+    found = [family for family in FAMILY_RANK if family in words]
+    return found[0] if len(found) == 1 else None
+
+
+def check_tier_fit(complexity: str, model_cell: str, tier: str, label: str, add) -> None:
+    """A Claude model above the tier's family needs its trigger named in Complexity."""
+    family = model_family(model_cell)
+    if family is None or FAMILY_RANK[family] <= TIER_RANK[tier]:
+        return
+    reason = bare(complexity)[len(tier):].strip(" :,;-()")
+    if not reason:
+        add("FAIL", label, f"Model/Effort '{short(model_cell)}' runs above the {tier} tier with no trigger in Complexity; "
+            "use the tier's model or name the escalation trigger, e.g. 'standard (escalated: 2 reasoning failures)'")
+
+
+def check_model_spread(facts: list, add) -> None:
+    """Distinct-value check: three or more rows on one Model/Effort means tiering never happened."""
+    rows = [f for f in facts if f.get("model")]
+    if len(rows) < MIN_ROWS_FOR_DISTINCT_CHECK:
+        return
+    if len({f["model"] for f in rows}) == 1 and any(f.get("tier") != "light" for f in rows):
+        add("FAIL", "-", f"all {len(rows)} rows share one Model/Effort ('{short(rows[0]['model'])}'); "
+            "assign each row its own tier and model (distinct-value check)")
+
+
 def check_task_row(cells: list, label: str, manifest: str, add):
     """Check one 15-cell task row; return its parsed facts for the footer arithmetic."""
-    facts = {"status": None, "tokens": None, "sla": None, "rem": None}
+    facts = {"status": None, "tokens": None, "sla": None, "rem": None,
+             "tier": None, "model": bare(cells[C_MODEL]).casefold()}
     if not WAVE_RE.match(cells[C_WAVE]):
         add("FAIL", label, f"Wave '{short(cells[C_WAVE])}' does not match W<number>")
     if cells[C_ASSETS] in ("", "—", "-"):
@@ -296,6 +330,9 @@ def check_task_row(cells: list, label: str, manifest: str, add):
     if tier not in COMPLEXITY_TIERS:
         add("FAIL", label, f"Complexity '{short(cells[C_COMPLEXITY])}' must start with one of: " + ", ".join(COMPLEXITY_TIERS))
     check_model_effort(cells[C_MODEL], label, add)
+    if tier in COMPLEXITY_TIERS:
+        facts["tier"] = tier
+        check_tier_fit(cells[C_COMPLEXITY], cells[C_MODEL], tier, label, add)
 
     status = parse_status(cells[C_STATUS])
     facts["status"] = status
@@ -485,6 +522,7 @@ def check_section(section: Section, strict: bool) -> list:
 
     if header_ok:
         check_footers(footer_cells, facts, task_count, rows_ok, add)
+        check_model_spread(facts, add)
     return findings
 
 

@@ -212,9 +212,10 @@ hand-edit anything reached through them; edit `skills/`, `rules/`,
 2. In one message, ask for parallel work (for example "run CI triage,
    contract analysis, and doc drift in parallel") so the agent issues
    several subagent tasks at once.
-3. Use `model: fast` subagents for log parsing, repo mapping and wide search;
-   use `model: inherit` for security, release planning and deep review (see
-   [Subagents](https://cursor.com/docs/subagents)).
+3. The Cursor render of `tool-subagents/` writes `model: fast` for `light`
+   agents (log parsing, repo mapping, wide search) and `model: inherit` above
+   it, because Cursor runs the session model on any value it cannot resolve
+   (see [Subagents](https://cursor.com/docs/subagents)).
 4. Use `is_background: true` on long read-only slices so the parent keeps
    driving the critical path.
 5. Team-wide defaults also live in `rules/multi-agent-orchestration.md`.

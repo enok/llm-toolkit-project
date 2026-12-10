@@ -57,8 +57,23 @@ every mode. The operative duties:
   above `standard` with no named trigger fails the **justification check**. These
   run on every refresh, not just first authoring, and when one fires you correct
   the assignment and say so rather than silently rewriting the column.
+- **Pinned specialist models; built-ins inherit.** Every specialist in
+  `tool-subagents/` pins the model and effort of its tier in frontmatter
+  (`light` -> `haiku`, `standard` -> `sonnet`, `deep` -> `opus`), and
+  `npm run subagents:check` fails a specialist on `model: inherit` or on a model
+  that does not match its tier; only `agent-orchestrator` inherits. That pin is
+  the floor for a dispatch that forgets the parameter, not a replacement for it.
+  Generic agent types have no pin and run on the session model unless the call
+  sets one: on Claude Code that is `general-purpose`, `claude`, `Explore`,
+  `Plan`, and every fork. So a generic dispatch always carries `model`, and a
+  fork (which always runs on the parent's model) is never used for a `light` or
+  `standard` task. Where the operator allows it, set
+  `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` in the user's Claude Code settings `env`
+  as a safety net for a forgotten parameter (it does not reach Explore or Plan).
 - **Verify the column.** After execution, the `Model/Effort` value must match the
-  accepted model parameter on the actual tool call. A table where every row
+  model the lane actually ran on: the Agent result's `resolvedModel`, or the
+  `Model(s)` column of `python3 scripts/token_usage.py` (read from the lane's
+  transcript). A table where every row
   carries the session model is prima facie proof tiering never happened: re-run
   the assignment through `model-selector` before reporting.
 - The task-type to tier lookup lives in
@@ -119,6 +134,46 @@ budgeted resource in both directions:
      brief each, and reads only their returns. When the owner tracks token
      use, batches run one at a time and each lane's tokens go in its row's
      Tokens cell.
+
+## Task result cache (MANDATORY)
+
+The knowledge base remembers what the project knows; the task result cache
+remembers work a lane already did and a validator passed, so the same work is
+not dispatched twice. `scripts/task_cache.py` keys a result by the SHA-256 of
+the task kind, the brief, the acceptance criteria, the content of every input
+file, and the version of every external input (`--ref`: a commit SHA, a URL
+with its ETag or date). Change one byte of any of them and the key changes, so
+a hit cannot be stale; entries also expire after 7 days. The cache lives
+outside the repository, one folder per project (`$LLM_TOOLKIT_CACHE_DIR`, else
+the user cache folder `llm-toolkit/task-cache/<project>`), and is never
+committed or shared between projects.
+
+1. **Look up before dispatch.** For every read-only row whose inputs are
+   files or pinned references (reviews, scans, audits, test runs on a fixed
+   tree, research with a dated source), write the brief and criteria to files
+   and run `python3 scripts/task_cache.py lookup --kind <kind> --brief <file>
+   --criteria <file> --input <path> ... [--ref <version>]`. Exit 0 is a hit:
+   the printed result is the lane's validated four-block return. Use it, set
+   the row `completed` with `cache hit <key prefix>` in Evidence and `0.0K` in
+   Tokens, and name the saved spend in the notes. Exit 1 is a miss: dispatch.
+2. **Store after the validator passes.** After a row's validator returns
+   `pass`, run the same command as `store ... --result <return file> --verdict
+   pass --validator <name> --model "<Model/Effort>" --tokens <Tokens cell>`.
+   The script stores nothing else, and refuses a result that looks like it
+   holds a secret.
+3. **Never cached:** a row with an external side effect (push, comment,
+   message, deploy), a row whose input is live state with no version to pin
+   (a ticket's current status, a running service, today's logs), a row the
+   user asked to re-run, and a validator's own verdict on a fresh producer
+   result.
+4. **Report.** The final report's metrics line adds the hits and the tokens
+   they saved (`task_cache.py stats`). `prune` clears expired entries;
+   `invalidate <key>|--all` clears on request.
+
+Prompt caching on the provider side is a separate saving that the brief
+layout earns: put the stable part of every brief first (role, rules in force,
+the return contract) and the task-specific part last, and keep the stable part
+byte-identical across the lanes of a wave.
 
 ## Thin orchestrator and the durable state ledger (MANDATORY)
 
@@ -610,16 +665,32 @@ exercised.
 
 ### Tokens per task
 
-- **Delegated rows** record the token usage the host reports for that lane
-  (for example the usage total an agent-dispatch tool returns), summed over
-  every produce and refine iteration the row ran. When the host reports no
-  per-lane usage, read it from the lane's own transcript if the host keeps
-  one; otherwise record a `~` estimate from the `model-selector` token band. A
-  validator with its own row records its own usage.
-- **Root-inline rows** record the change in the host's session token counter
-  between the row's start and end when the host exposes one; otherwise the
-  host's usage report for those turns; otherwise an estimate from the
-  `model-selector` token band, marked with a leading `~`.
+The Tokens cell is the lane's total processed tokens: input + cache writes +
+cache reads + output, summed over every model call the lane made, across all
+produce and refine iterations. Two numbers look right and are wrong:
+
+- The Agent tool's result reports `totalTokens` (and `usage`) for the lane's
+  **last** model call only, its final context size, not its cumulative spend.
+  Measured on this toolkit: a two-call lane reported 55.4K; it spent 96.7K.
+- A Claude Code transcript writes the same `message.usage` on one line per
+  content block of a response, so summing every line counts a response two to
+  four times; streaming can also write an early partial record first.
+
+Measure, by kind of row:
+
+- **Claude Code** (delegated and root rows): run
+  `python3 scripts/token_usage.py`. It reads the session transcript and its
+  `subagents/agent-*.jsonl` files, keeps one record per API message id (the
+  one with the most output), and prints each lane's calls, input, cache
+  write, cache read, output, total, the formatted Tokens cell, and the model
+  that ran. A delegated row takes its lane's cell (`--agent <id>` for one
+  lane); a root-inline row takes the root lane over the row's own time window
+  (`--since <start> --until <end>`). A validator with its own row records its
+  own lane.
+- **Other hosts**: the host's cumulative per-lane usage report; else the
+  lane's own transcript; else an estimate from the `model-selector` token
+  band, marked with a leading `~`.
+- A cache hit (see "Task result cache") is `0.0K`.
 - A pending row shows `—`, or the planned band as `est. <band>`. A
   `completed`, `failed`, or `escalated` row never shows a blank, `—`, a band,
   or an unmarked guess.
@@ -627,9 +698,11 @@ exercised.
   `Total (all tasks)` is the exact sum of the numeric values in the column
   (rounding allowance: the larger of 0.2K and 1%); planned bands
   (`est. <band>`) and `—` are not summed, and the total is `—` while nothing
-  has been spent. The total carries a
-  leading `~` exactly when at least one summed value does. State once in the
-  run's notes which measure each kind of row used.
+  has been spent. The total carries a leading `~` exactly when at least one
+  summed value does. `token_usage.py`'s `all lanes` line is the cross-check:
+  the table's total plus the cost of rows outside the table (the root's own
+  planning) matches it. State once in the run's notes which measure each kind
+  of row used.
 - The column is evidence for the `model-selector` overspend audit: a `light`
   row that spent more than a `deep` row is a finding to explain.
 
@@ -983,7 +1056,7 @@ Complexity tiering (provider-agnostic):
     the mechanism is absent first; a model parameter on the dispatch tool IS
     the mechanism and must be used.
 - Attach the tier to the task, not permanently to the agent identity: the same specialist (e.g. `test-runner`, `pr-validator`) can run at a different tier on a different invocation based on the actual scope of that task.
-- A subagent's `model:` frontmatter (`fast` -> `light`, `inherit` -> `standard`) is only a fallback default, never a substitute for the per-call parameter: on clients where `inherit` resolves to the session/root model (e.g. Claude Code), the dispatcher must still pass the explicit tier model on every call.
+- A subagent's `model:` frontmatter is the tier's model (`haiku`/`sonnet`/`opus`; the Cursor render writes `fast` for `light` and `inherit` above it, because Cursor resolves no Claude alias and silently runs the session model on an unknown value). It is a fallback default, never a substitute for the per-call parameter, which still goes on every call. On Claude Code a family alias (`opus`) resolves to the parent's version when the parent is in the same family; to pin another version, pass a full model id in frontmatter.
 - State the tier as a request and confirm it from dispatch evidence: the accepted model/effort parameter on the tool call is the confirmation. Never claim a model switch that did not happen; never skip an available parameter and call the result "default".
 - Never let tiering block correctness: if unsure between two tiers, pick the higher one.
 - In normal mode, the root agent stays on its strongest available model; in
@@ -1057,6 +1130,8 @@ Progress notification (opt-in, gated):
 ## Known pitfalls
 
 - Anchor every ledger edit (`TASKS_TABLE.md`, `CONTEXT_STATE.md`) to the current run's own section or unique row text, never to a bare row number, and assert the neighbouring rows before writing: a row-number match once edited an older session's table instead of the current one. (sig: coordination/ledger-row-edit-not-scoped-to-session)
+- Never copy the Agent tool's `totalTokens` into the Tokens column: it is the lane's last call, not its spend. Read the lane with `scripts/token_usage.py`. (sig: accounting/tokens-from-last-call-only)
+- A specialist frontmatter `model: inherit` and a generic agent type dispatched without `model` both run on the session model; this is how a whole table ended up on the root model. (sig: routing/child-inherits-session-model)
 
 ## Related Specialists
 

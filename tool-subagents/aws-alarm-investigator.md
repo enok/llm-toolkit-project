@@ -1,7 +1,9 @@
 ---
 name: aws-alarm-investigator
 description: Read-only AWS CloudWatch alarm investigation specialist for LLM-guided root-cause analysis, evidence timelines, confidence-rated hypotheses, and email-ready possible fixes.
-model: inherit
+model: sonnet
+effort: medium
+tier: standard
 readonly: true
 ---
 
