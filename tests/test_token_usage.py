@@ -92,6 +92,8 @@ class TokenUsageTests(unittest.TestCase):
         self.assertEqual(token_usage.cell(96657), "96.7K")
         self.assertEqual(token_usage.cell(3423046), "3.4M")
         self.assertEqual(token_usage.cell(0), "0.0K")
+        self.assertEqual(token_usage.cell(999_950), "1.0M")
+        self.assertEqual(token_usage.cell(999_949), "999.9K")
 
     def test_missing_session_exits_2(self) -> None:
         with contextlib.redirect_stderr(io.StringIO()):

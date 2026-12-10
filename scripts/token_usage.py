@@ -125,7 +125,7 @@ def collect(records, since=None, until=None) -> dict:
 
 def cell(count: int) -> str:
     """Format for the tasks table's Tokens column: 12.4K or 1.2M, one decimal at most."""
-    if count >= 1_000_000:
+    if count >= 999_950:  # would round to 1000.0K
         return f"{count / 1_000_000:.1f}M"
     return f"{count / 1000:.1f}K"
 

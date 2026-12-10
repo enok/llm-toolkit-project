@@ -58,6 +58,7 @@ SECRET_PATTERNS = (
     re.compile(r"\bxox[abposr]-[A-Za-z0-9-]{10,}\b"),
     re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),
     re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),
+    re.compile(r"(?i)\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)\s*[:=]\s*['\"]?[^\s'\"]{8,}"),
 )
 
 
@@ -105,6 +106,8 @@ def read_text(path: str | None) -> str:
         return sys.stdin.read()
     try:
         return Path(path).read_text(encoding="utf-8")
+    except UnicodeDecodeError as error:
+        raise CacheError(f"{path} is not UTF-8 text: {error.reason}") from error
     except OSError as error:
         raise CacheError(f"cannot read {path}: {error}") from error
 
@@ -234,7 +237,7 @@ def cmd_lookup(args, root, folder) -> int:
 
 
 def cmd_store(args, root, folder) -> int:
-    if args.verdict != "pass":
+    if args.verdict.strip().casefold() != "pass":
         raise CacheError("only a result whose validator returned pass is cached")
     result = read_text(args.result)
     if not result.strip():
@@ -317,7 +320,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("store", help="cache a validated result")
     key_options(p)
     p.add_argument("--result", required=True, help="file holding the lane's validated return")
-    p.add_argument("--verdict", required=True, help="the validator's verdict; only 'pass' is stored")
+    p.add_argument("--verdict", required=True, help="the validator's verdict; only 'pass' (any case) is stored")
     p.add_argument("--validator", help="validator that passed the result")
     p.add_argument("--model", help="model and effort that produced it")
     p.add_argument("--tokens", help="tokens the lane spent, e.g. 12.4K (counted as saved on each hit)")

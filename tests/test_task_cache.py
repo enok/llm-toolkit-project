@@ -87,6 +87,20 @@ class TaskCacheTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("secret", err)
 
+    def test_password_assignment_is_refused(self) -> None:
+        self.result.write_text("db password = hunter2hunter2\n", encoding="utf-8")
+        self.assertEqual(self.store()[0], 2)
+
+    def test_non_utf8_result_is_an_error_not_a_crash(self) -> None:
+        self.result.write_bytes(b"\xff\xfe bad")
+        code, _, err = self.store()
+        self.assertEqual(code, 2)
+        self.assertIn("not UTF-8", err)
+
+    def test_verdict_is_case_insensitive(self) -> None:
+        code, _, _ = self.cli("store", *self.key_args(), "--result", str(self.result), "--verdict", "PASS")
+        self.assertEqual(code, 0)
+
     def test_expired_entry_is_a_miss_and_pruned(self) -> None:
         self.store()
         with mock.patch.object(task_cache.time, "time", return_value=time.time() + 8 * 86400):
