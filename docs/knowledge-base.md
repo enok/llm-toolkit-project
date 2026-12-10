@@ -184,6 +184,7 @@ Each command is `./scripts/kb.sh <command>` or `.\scripts\kb.ps1 <command>`.
 | `surfaces refresh [--dry-run]`, `surfaces status` | Run the corpus checkout's `install-global-surfaces` in apply mode (never forced) and record the HEAD it ran for; `status` says whether a refresh is due. |
 | `scheduled-run` | What the scheduler runs (see Scheduler). |
 | `hook install\|remove\|status [--settings P]` | Manage the prompt hook. Default settings path `~/.claude/settings.json`. |
+| `backup [--dest P]` | Back up the Chroma data (see Per-project databases). `--dest` defaults to `LLM_KB_BACKUP_DIR`. |
 | `doctor [--deep]` | Check docker, compose, data folder, compose file, service health. `--deep` also restarts `chroma` and `service`, waits up to 120 s for health, calls `POST /verify`, runs one search, and exits 1 when a step fails. |
 
 Exit codes for `search`: `3` when the service is unreachable. It then
@@ -201,7 +202,93 @@ Exit codes for `check` and `add`:
 | `6` | Service unreachable. |
 
 `add` refuses on `3`, `4` and `6`, and on `5` unless `--allow-near` is given.
-Setup errors (see `init`) exit 2.
+Setup errors (see `init`) exit 2. A command that finds the database busy
+(see Job gate) exits 7.
+
+## Per-project databases
+
+`--project NAME` (or `LLM_KB_PROJECT=NAME`) runs a separate database for one
+project, next to the toolkit KB. `NAME` is 1-31 lowercase letters, digits or
+`-`. Put the flag before the command: `./scripts/kb.sh --project xtam status`.
+
+| | Toolkit KB | Project `NAME` |
+| --- | --- | --- |
+| Env file | `~/.llm-toolkit/kb.env` | `~/.llm-toolkit/projects/NAME/kb.env` |
+| Data folder | `~/.llm-toolkit/kb-data` | `~/.llm-toolkit/projects/NAME/data` |
+| Compose project | `llm-toolkit-kb` | `llm-kb-NAME` (adds `kb/docker-compose.project.yml`) |
+| Chroma data | bind mount `<data>/chroma` | Docker named volume `llm-kb-NAME-chroma` |
+| Collection | `llm-toolkit` | `NAME` |
+| Port | 8011 | set at `init --port N` (required) |
+
+First run:
+
+```bash
+./scripts/kb.sh --project xtam init --corpus ~/code/xtam --port 8012
+./scripts/kb.sh --project xtam up --build
+./scripts/kb.sh --project xtam index
+```
+
+- `kb.py` creates the named volume at the first `up` or `index`. It is
+  declared `external`, so `docker compose down -v` cannot delete it. Never run
+  `docker volume rm` or `docker volume prune` without a fresh backup.
+- Never open the volume's files from the host. On Docker Desktop file locks
+  do not cross the VM, so a host read can corrupt the database. `backup` reads
+  it from inside a container.
+- `schedule`, `hook` and `surfaces` belong to the toolkit KB and are refused
+  with `--project`. Schedule a project's index and backup with the OS
+  scheduler (below).
+- Moving an existing bind-mounted database into a volume: stop every
+  writer, copy from a read-only mount into the new volume, compare row counts,
+  integrity and file checksums on both sides before anything points at the
+  volume, and keep the old folder until the volume has a verified backup.
+
+### Job gate
+
+`up`, `down`, `index`, `backup`, `scheduled-run` and `doctor --deep` take the
+database's lock file `<data>/state/job.lock` (job, pid, host, start time)
+and release it when they finish, also on failure. A second job finds the
+lock, prints who holds it and exits 7 without touching the database: wait
+and retry. The gate never removes a lock it does not own. If the holder's
+process is gone (a crash), the message says so; confirm no job is running,
+then delete the lock file by hand. The service's own background scan of
+`inbox/` runs inside the stack; `backup` stops the stack, so it never
+overlaps a write.
+
+### Backup
+
+`backup` takes the gate, stops `service` and `chroma` if they run, and then:
+
+1. Reads integrity (`PRAGMA integrity_check`) and the collection and
+   embedding counts of the stopped database from a read-only mount.
+2. Archives the data with `tar` in a container with no network, mounting
+   the data read-only and writing `<stack>-<UTC time>.tar.gz.partial` to the
+   destination.
+3. Restarts the services it stopped.
+4. Extracts the archive inside a container and repeats the checks on the
+   copy. Only when both pass and the counts match does it rename the archive
+   to `.tar.gz` and write `<archive>.sha256`. On a failed check the
+   `.partial` file stays for inspection and the command exits 2.
+
+It needs the `llm-toolkit-kb:local` image (built by `up --build`). The
+destination may be a synced folder, such as
+`<Google Drive>/llm-memory/kb-backups`: only finished archives go there,
+never live data. Set it once in the project's env file:
+`LLM_KB_BACKUP_DIR=<path>`.
+
+Daily backup, macOS or Linux (`crontab -e`, 03:15 every day):
+
+```text
+15 3 * * * /usr/bin/python3 <toolkit>/scripts/kb.py --project xtam backup >> ~/.llm-toolkit/projects/xtam/data/state/backup.log 2>&1
+```
+
+A busy database makes that night's run exit 7; it does not retry. Windows:
+a Task Scheduler task running
+`py <toolkit>\scripts\kb.py --project xtam backup`.
+
+Restore: `down`, then in a container extract the archive into the empty
+volume (`docker run --rm -v llm-kb-NAME-chroma:/data -v <dest>:/b:ro
+llm-toolkit-kb:local -c "import tarfile; tarfile.open('/b/<archive>').extractall('/data', filter='data')"`),
+then `up` and `doctor --deep`.
 
 ## HTTP API
 
