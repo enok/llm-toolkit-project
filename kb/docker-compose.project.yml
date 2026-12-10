@@ -1,0 +1,16 @@
+# Per-project overlay, added by scripts/kb.py when --project (LLM_KB_PROJECT) is set:
+#   docker compose -p llm-kb-<project> -f kb/docker-compose.yml -f kb/docker-compose.project.yml --env-file ...
+# Chroma data lives in a named volume (llm-kb-<project>-chroma) that kb.py creates; it is external,
+# so `docker compose down -v` can never delete it. Container names carry the project so stacks never collide.
+services:
+  chroma:
+    container_name: ${KB_STACK:?KB_STACK is required}-chroma
+    volumes:
+      - "chroma-data:/data"
+  service:
+    container_name: ${KB_STACK:?KB_STACK is required}-service
+
+volumes:
+  chroma-data:
+    external: true
+    name: ${KB_CHROMA_VOLUME:?KB_CHROMA_VOLUME is required}

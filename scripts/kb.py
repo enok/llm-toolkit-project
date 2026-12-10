@@ -6,11 +6,19 @@ compose stack. Shared pure helpers (secret detection, front matter, corpus
 walking) come from kb/service/kb_core.py, imported by path and never copied.
 
 Exit codes: search fallback 3; check 0 novel / 3 duplicate / 4 security /
-5 near / 6 service unreachable; setup errors 2.
+5 near / 6 service unreachable; setup errors 2; database busy (another job
+holds the gate) 7.
+
+`--project NAME` (or LLM_KB_PROJECT) selects a per-project database: its own
+env file, data folder, compose project, port and a Docker named volume for the
+Chroma data. Jobs that touch a database (up, down, index, backup, scheduled-run,
+doctor --deep) run one at a time per database through the job gate.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -49,6 +57,13 @@ HEALTH_WAIT_SECONDS = 120
 WAIT_INTERVAL = 5
 DEFAULT_HOURS = "8-20/2"
 DEFAULT_DAYS = "1-5"
+TIMEOUT_BACKUP = 1800
+EXIT_BUSY = 7
+PROJECT_NAME_RX = re.compile(r"^[a-z0-9][a-z0-9-]{0,30}$")
+PROJECT_STACK_PREFIX = "llm-kb-"
+SERVICE_IMAGE = "llm-toolkit-kb:local"
+# toolkit-wide features that a per-project database does not use
+PROJECT_REFUSED = ("schedule", "hook", "surfaces")
 
 DEFAULTS = {
     "LLM_KB_DATA_DIR": "~/.llm-toolkit/kb-data",
@@ -78,6 +93,8 @@ COMPOSE_VARS = [
     ("KB_SYNC_SAFE_INDEX", "LLM_KB_SYNC_SAFE_INDEX"),
 ]
 DATA_SUBDIRS = ("chroma", "inbox", "archive", "models", "state")
+# a per-project database keeps Chroma data in a named volume, so its data folder has no chroma/
+PROJECT_DATA_SUBDIRS = ("inbox", "archive", "models", "state")
 # plugin catalog cards (mounted read-only as the "plugins" source) and fetched plugins under review
 PLUGIN_SUBDIRS = ("plugins/catalog", "plugins/quarantine")
 SEARCH_SOURCES = ("repo", "inbox", "plugins", "all")
@@ -93,6 +110,10 @@ class KBError(Exception):
 
 class ServiceUnavailable(Exception):
     """The KB service could not be reached."""
+
+
+class Busy(Exception):
+    """Another job holds the database's job gate (exit 7)."""
 
 
 # --------------------------------------------------------------------------- utils
@@ -169,7 +190,21 @@ def env_file_path(environ=None) -> Path:
     custom = environ.get("LLM_KB_ENV_FILE")
     if custom:
         return Path(os.path.expanduser(custom))
+    project = validate_project(environ.get("LLM_KB_PROJECT", ""))
+    if project:
+        return project_home(project) / "kb.env"
     return Path.home() / ".llm-toolkit" / "kb.env"
+
+
+def validate_project(name) -> str:
+    name = (name or "").strip()
+    if name and not PROJECT_NAME_RX.match(name):
+        raise KBError(f"invalid project name {name!r}: use 1-31 lowercase letters, digits or '-'")
+    return name
+
+
+def project_home(project: str) -> Path:
+    return Path.home() / ".llm-toolkit" / "projects" / project
 
 
 def parse_env_text(text: str) -> dict:
@@ -222,8 +257,12 @@ def load_config(environ=None) -> dict:
     """Defaults < env file < process env. Directory values are made absolute."""
     environ = os.environ if environ is None else environ
     cfg = dict(DEFAULTS)
+    project = validate_project(environ.get("LLM_KB_PROJECT", ""))
+    if project:
+        cfg.update(project_defaults(project))
     cfg.update({k: v for k, v in read_env_file(env_file_path(environ)).items() if k.startswith("LLM_KB_")})
     cfg.update({k: v for k, v in environ.items() if k.startswith("LLM_KB_") and k != "LLM_KB_ENV_FILE"})
+    cfg["LLM_KB_PROJECT"] = project
     if not cfg["LLM_KB_TOOLKIT_DIR"]:
         cfg["LLM_KB_TOOLKIT_DIR"] = toolkit_root().as_posix()
     if not cfg["LLM_KB_CORPUS_DIR"]:
@@ -233,8 +272,41 @@ def load_config(environ=None) -> dict:
     return cfg
 
 
+def project_defaults(project: str) -> dict:
+    """A project gets its own data folder and collection; its port and corpus are set at init."""
+    return {
+        "LLM_KB_DATA_DIR": (project_home(project) / "data").as_posix(),
+        "LLM_KB_PORT": "",
+        "LLM_KB_COLLECTION": project,
+    }
+
+
 def data_dir(cfg) -> Path:
     return Path(cfg["LLM_KB_DATA_DIR"])
+
+
+def project_of(cfg) -> str:
+    return cfg.get("LLM_KB_PROJECT") or ""
+
+
+def stack_name(cfg) -> str:
+    project = project_of(cfg)
+    return f"{PROJECT_STACK_PREFIX}{project}" if project else PROJECT
+
+
+def chroma_volume(cfg) -> str:
+    """Named volume holding a project's Chroma data ('' for the toolkit KB, which bind-mounts <data>/chroma)."""
+    project = project_of(cfg)
+    return f"{PROJECT_STACK_PREFIX}{project}-chroma" if project else ""
+
+
+def data_subdirs(cfg) -> tuple:
+    return PROJECT_DATA_SUBDIRS if project_of(cfg) else DATA_SUBDIRS
+
+
+def require_port(cfg) -> None:
+    if not str(cfg.get("LLM_KB_PORT") or "").strip():
+        raise KBError("no port configured for this project; run init --port <n> (each database needs its own port)")
 
 
 def truthy(value) -> bool:
@@ -248,6 +320,9 @@ def render_compose_env(cfg) -> str:
         if key in ("LLM_KB_DATA_DIR", "LLM_KB_CORPUS_DIR"):
             val = posix_abs(val)
         lines.append(f"{compose_name}={val}")
+    if project_of(cfg):
+        lines.append(f"KB_STACK={stack_name(cfg)}")
+        lines.append(f"KB_CHROMA_VOLUME={chroma_volume(cfg)}")
     return "\n".join(lines) + "\n"
 
 
@@ -264,9 +339,12 @@ def compose_command(cfg, *args) -> list:
     """Build (never execute) a docker compose invocation."""
     toolkit = Path(cfg["LLM_KB_TOOLKIT_DIR"])
     env_file = Path(cfg["LLM_KB_DATA_DIR"]) / "state" / "compose.env"
+    files = ["-f", (toolkit / "kb" / "docker-compose.yml").as_posix()]
+    if project_of(cfg):
+        files += ["-f", (toolkit / "kb" / "docker-compose.project.yml").as_posix()]
     return [
-        "docker", "compose", "-p", PROJECT,
-        "-f", (toolkit / "kb" / "docker-compose.yml").as_posix(),
+        "docker", "compose", "-p", stack_name(cfg),
+        *files,
         "--env-file", env_file.as_posix(),
         *args,
     ]
@@ -292,8 +370,10 @@ def corpus_has_content(corpus: Path) -> bool:
 def ensure_ready(cfg) -> None:
     """Refuse to start/index against a missing data folder or a missing/empty corpus."""
     base = data_dir(cfg)
-    if not (base / "chroma").is_dir() or not (base / "state").is_dir():
+    if not all((base / sub).is_dir() for sub in data_subdirs(cfg)):
         raise KBError("data folder missing, run init")
+    if project_of(cfg):
+        require_port(cfg)
     corpus = Path(cfg["LLM_KB_CORPUS_DIR"])
     if not corpus.is_dir() or not corpus_has_content(corpus):
         raise KBError(f"corpus folder missing or empty (needs AGENTS.md or an indexable file): {corpus.as_posix()}")
@@ -301,6 +381,69 @@ def ensure_ready(cfg) -> None:
     # container engine never creates the bind source itself (it would belong to another user)
     for sub in PLUGIN_SUBDIRS:
         (base / sub).mkdir(parents=True, exist_ok=True)
+
+
+def ensure_volume(cfg, create=True) -> None:
+    """A project's named volume is created by kb.py (external to compose, so `down -v` can never remove it)."""
+    volume = chroma_volume(cfg)
+    if not volume:
+        return
+    if run_cmd(["docker", "volume", "inspect", volume]).returncode == 0:
+        return
+    if not create:
+        raise KBError(f"volume {volume} does not exist")
+    proc = run_cmd(["docker", "volume", "create", "--label", f"dev.llm-toolkit.kb.project={project_of(cfg)}", volume])
+    if proc.returncode:
+        raise KBError(f"could not create volume {volume}: {(proc.stderr or '').strip()[:200]}")
+    out(f"created volume {volume}")
+
+
+# --------------------------------------------------------------------------- job gate
+
+def lock_path(cfg) -> Path:
+    return data_dir(cfg) / "state" / "job.lock"
+
+
+def pid_alive(pid) -> bool:
+    """Signal 0 probes a POSIX process; on Windows os.kill(pid, 0) would send CTRL_C, so assume alive."""
+    if os.name == "nt":
+        return True
+    try:
+        os.kill(int(pid), 0)
+    except (OSError, ValueError, TypeError):
+        return False
+    return True
+
+
+@contextlib.contextmanager
+def job_gate(cfg, job: str):
+    """One job at a time per database. A held lock is reported, never removed or waited out by force."""
+    path = lock_path(cfg)
+    if not path.parent.is_dir():
+        raise KBError("data folder missing, run init")
+    holder = {"job": job, "pid": os.getpid(), "host": platform.node(), "started": iso(utcnow())}
+    try:
+        fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+    except FileExistsError:
+        try:
+            held = json.loads(path.read_text(encoding="utf-8") or "{}")
+        except (OSError, ValueError):
+            held = {}
+        detail = f"{held.get('job', '?')} since {held.get('started', '?')} (pid {held.get('pid', '?')} on {held.get('host', '?')})"
+        hint = "wait for it to finish and retry"
+        if held.get("host") == platform.node() and held.get("pid") and not pid_alive(held.get("pid")):
+            hint = (f"its process is not running; once you have confirmed no job is using this database, "
+                    f"remove {path.as_posix()} by hand")
+        raise Busy(f"database busy: {detail}; {hint}")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(holder) + "\n")
+        yield
+    finally:
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass
 
 
 # --------------------------------------------------------------------------- core module
@@ -360,6 +503,15 @@ def cmd_init(args) -> int:
     path = env_file_path()
     current = read_env_file(path)
     updates = {}
+    project = validate_project(os.environ.get("LLM_KB_PROJECT", ""))
+    if project:
+        if not args.port and not current.get("LLM_KB_PORT"):
+            raise KBError("a project database needs its own port: init --port <n> (the toolkit KB uses 8011)")
+        if not args.corpus and not current.get("LLM_KB_CORPUS_DIR"):
+            raise KBError("a project database needs a corpus: init --corpus <folder to index>")
+        if args.toolkit_dir:
+            raise KBError("--toolkit-dir re-points the toolkit KB's scheduler; not used with --project")
+        updates["LLM_KB_PROJECT"] = project
     if args.data_dir:
         updates["LLM_KB_DATA_DIR"] = posix_abs(args.data_dir)
     if args.corpus:
@@ -369,7 +521,8 @@ def cmd_init(args) -> int:
     if args.toolkit_dir:
         updates["LLM_KB_TOOLKIT_DIR"] = posix_abs(args.toolkit_dir)
     if "LLM_KB_DATA_DIR" not in current and "LLM_KB_DATA_DIR" not in updates:
-        updates["LLM_KB_DATA_DIR"] = posix_abs(os.environ.get("LLM_KB_DATA_DIR") or DEFAULTS["LLM_KB_DATA_DIR"])
+        default_data = project_defaults(project)["LLM_KB_DATA_DIR"] if project else DEFAULTS["LLM_KB_DATA_DIR"]
+        updates["LLM_KB_DATA_DIR"] = posix_abs(os.environ.get("LLM_KB_DATA_DIR") or default_data)
     if "LLM_KB_TOOLKIT_DIR" not in current and "LLM_KB_TOOLKIT_DIR" not in updates:
         updates["LLM_KB_TOOLKIT_DIR"] = toolkit_root().as_posix()
     changed = {k: v for k, v in updates.items() if current.get(k) != v}
@@ -377,12 +530,14 @@ def cmd_init(args) -> int:
         update_env_file(path, changed)
     cfg = load_config()
     base = data_dir(cfg)
-    for sub in DATA_SUBDIRS + PLUGIN_SUBDIRS:
+    for sub in data_subdirs(cfg) + PLUGIN_SUBDIRS:
         (base / sub).mkdir(parents=True, exist_ok=True)
     compose_env = write_compose_env(cfg)
     out(f"env file: {path}")
     out(f"data dir: {base.as_posix()}")
     out(f"compose env: {compose_env.as_posix()}")
+    if project:
+        out(f"compose project: {stack_name(cfg)}  chroma volume: {chroma_volume(cfg)} (created at first up)")
     if args.toolkit_dir:
         reinstall_schedule(cfg)
     return 0
@@ -392,11 +547,16 @@ def cmd_up(args) -> int:
     cfg = load_config()
     ensure_ready(cfg)
     cmd = ["up", "-d"] + (["--build"] if args.build else [])
-    return run_compose(cfg, *cmd, capture_output=False, timeout=TIMEOUT_COMPOSE_UP).returncode
+    with job_gate(cfg, "up"):
+        ensure_volume(cfg)
+        return run_compose(cfg, *cmd, capture_output=False, timeout=TIMEOUT_COMPOSE_UP).returncode
 
 
 def cmd_down(args) -> int:
-    return run_compose(load_config(), "down", capture_output=False).returncode
+    cfg = load_config()
+    with job_gate(cfg, "down"):
+        # never `down -v`: the volume holds the index
+        return run_compose(cfg, "down", capture_output=False).returncode
 
 
 def cmd_status(args) -> int:
@@ -424,8 +584,122 @@ def cmd_index(args) -> int:
     cfg = load_config()
     ensure_ready(cfg)
     extra = ["-e", "KB_ALLOW_MASS_DELETE=1"] if args.allow_mass_delete else []
-    return run_compose(cfg, "--profile", "tools", "run", "--rm", "-T", *extra, "ingest", capture_output=False,
-                       timeout=TIMEOUT_INGEST).returncode
+    with job_gate(cfg, "index"):
+        ensure_volume(cfg)
+        return run_compose(cfg, "--profile", "tools", "run", "--rm", "-T", *extra, "ingest", capture_output=False,
+                           timeout=TIMEOUT_INGEST).returncode
+
+
+# --------------------------------------------------------------------------- backup
+
+# Runs inside the service image (Python + sqlite3), never on the host: reads a Chroma data folder
+# (the stopped live one, opened immutable, or the extracted copy) and prints its integrity and counts.
+VERIFY_SCRIPT = r'''
+import json, sqlite3, sys, tarfile, tempfile, os
+def inspect(folder, immutable):
+    db = os.path.join(folder, "chroma.sqlite3")
+    if not os.path.isfile(db):
+        return {"ok": False, "detail": "chroma.sqlite3 missing"}
+    uri = "file:" + db + ("?mode=ro&immutable=1" if immutable else "?mode=ro")
+    con = sqlite3.connect(uri, uri=True)
+    try:
+        check = con.execute("PRAGMA integrity_check").fetchone()[0]
+        counts = {"collections": con.execute("SELECT count(*) FROM collections").fetchone()[0],
+                  "embeddings": con.execute("SELECT count(*) FROM embeddings").fetchone()[0]}
+    finally:
+        con.close()
+    return {"ok": check == "ok", "integrity": check, **counts}
+mode, target = sys.argv[1], sys.argv[2]
+if mode == "live":
+    print(json.dumps(inspect(target, True)))
+else:
+    with tempfile.TemporaryDirectory() as tmp:
+        with tarfile.open(target, "r:gz") as tar:
+            tar.extractall(tmp, filter="data")
+        print(json.dumps(inspect(tmp, False)))
+'''
+
+
+def backup_source(cfg) -> str:
+    """The -v source for the Chroma data: the project's named volume or the toolkit's bind folder."""
+    volume = chroma_volume(cfg)
+    if volume:
+        ensure_volume(cfg, create=False)
+        return volume
+    folder = data_dir(cfg) / "chroma"
+    if not folder.is_dir():
+        raise KBError("data folder missing, run init")
+    return folder.as_posix()
+
+
+def verify_in_container(mode: str, mount: str, target: str) -> dict:
+    proc = run_cmd(["docker", "run", "--rm", "--network", "none", "-v", f"{mount}:ro",
+                    "--entrypoint", "python", SERVICE_IMAGE, "-c", VERIFY_SCRIPT, mode, target],
+                   timeout=TIMEOUT_BACKUP)
+    if proc.returncode:
+        return {"ok": False, "detail": (proc.stderr or proc.stdout or "").strip()[-300:]}
+    try:
+        return json.loads((proc.stdout or "").strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return {"ok": False, "detail": "unreadable verify output"}
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def running_services(cfg) -> list:
+    proc = run_compose(cfg, "ps", "--services", "--status", "running")
+    return [s for s in (proc.stdout or "").split() if s in ("chroma", "service")] if proc.returncode == 0 else []
+
+
+def cmd_backup(args) -> int:
+    """Stop the writers, archive the Chroma data from a read-only container mount, verify the copy, restart."""
+    cfg = load_config()
+    dest_value = args.dest or cfg.get("LLM_KB_BACKUP_DIR") or ""
+    if not dest_value:
+        raise KBError("no backup folder: pass --dest or set LLM_KB_BACKUP_DIR in the env file")
+    dest = Path(posix_abs(dest_value))
+    if run_cmd(["docker", "image", "inspect", SERVICE_IMAGE]).returncode:
+        raise KBError(f"image {SERVICE_IMAGE} not found; run up --build once first")
+    with job_gate(cfg, "backup"):
+        source = backup_source(cfg)
+        dest.mkdir(parents=True, exist_ok=True)
+        stamp = utcnow().strftime("%Y%m%dT%H%M%SZ")
+        final = dest / f"{stack_name(cfg)}-{stamp}.tar.gz"
+        partial = dest / (final.name + ".partial")
+        running = running_services(cfg)
+        if running:
+            stop = run_compose(cfg, "stop", "service", "chroma", timeout=TIMEOUT_COMPOSE_UP)
+            if stop.returncode:
+                raise KBError("could not stop the stack for a consistent backup")
+        try:
+            live = verify_in_container("live", f"{source}:/data", "/data")
+            tar = run_cmd(["docker", "run", "--rm", "--network", "none", "-v", f"{source}:/data:ro",
+                           "-v", f"{dest.as_posix()}:/backup", "--entrypoint", "tar", SERVICE_IMAGE,
+                           "-czf", f"/backup/{partial.name}", "-C", "/data", "."], timeout=TIMEOUT_BACKUP)
+        finally:
+            if running:
+                run_compose(cfg, "start", "chroma", "service", timeout=TIMEOUT_COMPOSE_UP)
+        if tar.returncode or not partial.is_file():
+            partial.unlink(missing_ok=True)
+            raise KBError(f"archive failed: {(tar.stderr or '').strip()[-200:]}")
+        copy = verify_in_container("archive", f"{dest.as_posix()}:/backup", f"/backup/{partial.name}")
+        same = all(live.get(k) == copy.get(k) for k in ("collections", "embeddings"))
+        if not (live.get("ok") and copy.get("ok") and same):
+            out(json.dumps({"live": live, "copy": copy}))
+            raise KBError(f"backup check failed; partial archive left for inspection: {partial.as_posix()}")
+        partial.replace(final)
+        checksum = sha256_file(final)
+        Path(final.as_posix() + ".sha256").write_text(f"{checksum}  {final.name}\n", encoding="utf-8")
+    out(f"backup: {final.as_posix()}")
+    out(f"verified: integrity ok, collections={copy.get('collections')} embeddings={copy.get('embeddings')} "
+        f"(matches live), sha256 {checksum[:12]}")
+    return 0
 
 
 # --------------------------------------------------------------------------- search
@@ -1382,6 +1656,15 @@ def cmd_scheduled_run(args) -> int:
     except KBError as exc:
         append_schedule_log(cfg, f"{iso(utcnow())} refused {exc}")
         raise
+    try:
+        with job_gate(cfg, "scheduled-run"):
+            return scheduled_run_body(cfg)
+    except Busy as exc:
+        append_schedule_log(cfg, f"{iso(utcnow())} skipped {exc}")
+        raise
+
+
+def scheduled_run_body(cfg) -> int:
     notes = []
     status = "ok"
     try:
@@ -1577,7 +1860,12 @@ def cmd_doctor(args) -> int:
         proc = run_cmd(["docker", "compose", "version"])
         report("docker compose", proc.returncode == 0, (proc.stdout or proc.stderr).strip()[:80])
     base = data_dir(cfg)
-    report("data folder", all((base / s).is_dir() for s in DATA_SUBDIRS), base.as_posix())
+    report("data folder", all((base / s).is_dir() for s in data_subdirs(cfg)), base.as_posix())
+    if chroma_volume(cfg) and shutil.which("docker"):
+        report("chroma volume", run_cmd(["docker", "volume", "inspect", chroma_volume(cfg)]).returncode == 0,
+               chroma_volume(cfg))
+    if lock_path(cfg).exists():
+        report("job gate", True, f"held: {lock_path(cfg).read_text(encoding='utf-8', errors='replace').strip()[:120]}")
     report("compose file", (Path(cfg["LLM_KB_TOOLKIT_DIR"]) / "kb" / "docker-compose.yml").is_file())
     try:
         health = http_json(cfg, "GET", "/health", timeout=3)
@@ -1585,7 +1873,8 @@ def cmd_doctor(args) -> int:
     except ServiceUnavailable as exc:
         report("service health", False, str(exc))
     if args.deep:
-        doctor_deep(cfg, report)
+        with job_gate(cfg, "doctor --deep"):
+            doctor_deep(cfg, report)
     return 0 if problems == 0 else 1
 
 
@@ -1593,6 +1882,7 @@ def cmd_doctor(args) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="kb.py", description="Toolkit knowledge base command-line tool.")
+    p.add_argument("--project", help="use this project's own database (default: LLM_KB_PROJECT, else the toolkit KB)")
     sub = p.add_subparsers(dest="command", metavar="<command>")
     sub.required = True
 
@@ -1618,6 +1908,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--allow-mass-delete", action="store_true",
                    help="lift the 50%% deletion guard for this one run (never the zero-files rule)")
     s.set_defaults(func=cmd_index)
+
+    s = sub.add_parser("backup", help="stop writers, archive Chroma data read-only, verify the copy, restart")
+    s.add_argument("--dest", help="backup folder (default: LLM_KB_BACKUP_DIR)")
+    s.set_defaults(func=cmd_backup)
 
     s = sub.add_parser("search", help="semantic search (plain-text fallback exits 3)")
     s.add_argument("query")
@@ -1697,7 +1991,14 @@ def main(argv=None) -> int:
             pass
     args = build_parser().parse_args(argv)
     try:
+        if args.project is not None:
+            os.environ["LLM_KB_PROJECT"] = validate_project(args.project)
+        if os.environ.get("LLM_KB_PROJECT") and args.command in PROJECT_REFUSED:
+            raise KBError(f"'{args.command}' belongs to the toolkit KB; run it without --project")
         return int(args.func(args) or 0)
+    except Busy as exc:
+        err(f"busy: {exc}")
+        return EXIT_BUSY
     except KBError as exc:
         err(f"error: {exc}")
         return 2
