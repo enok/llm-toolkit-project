@@ -1199,7 +1199,7 @@ class InitToolkitDirTests(KBTestCase):  # D4
     def _no_host_schedule(self):
         # Without this, init --toolkit-dir reads and rewrites the real crontab or
         # Windows scheduled task of whoever runs the tests.
-        return mock.patch.object(kb, "schedule_state", lambda: None)
+        return mock.patch.object(kb, "schedule_state", lambda job="sync": None)
 
     def test_toolkit_dir_is_repointed_and_others_kept(self):
         (self.tmp / "kb.env").write_text("LLM_KB_COLLECTION=keep\n")
