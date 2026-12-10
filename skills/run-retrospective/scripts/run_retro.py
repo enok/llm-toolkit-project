@@ -37,6 +37,10 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 SCHEMA_VERSION = 1
 MAX_LINE_BYTES = 8 * 1024
+# Deepest array/object nesting parse_json accepts. A valid run record nests 3
+# levels; 512 is far above that and below the ~1000-frame ceiling at which older
+# interpreters raised RecursionError, so every Python rejects the same input.
+MAX_JSON_DEPTH = 512
 ENV_LOG = "LLM_RUN_LOG"
 DEFAULT_WINDOW = 5
 DEFAULT_THRESHOLD = 2
@@ -411,8 +415,38 @@ def _reject_constant(name: str) -> Any:
     raise ValueError("invalid JSON constant %s" % name)
 
 
+def _nesting_exceeds(text: str, limit: int) -> bool:
+    """True when arrays/objects in `text` nest deeper than `limit`; brackets inside strings do not count.
+
+    A linear scan, so the limit holds on every interpreter: json.loads raises
+    RecursionError on deep input only on older Pythons (3.15 parses it).
+    """
+    depth = 0
+    in_string = False
+    escaped = False
+    for char in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > limit:
+                return True
+        elif char in "]}":
+            depth -= 1
+    return False
+
+
 def parse_json(text: str) -> Any:
     """json.loads that rejects duplicate keys, NaN/Infinity and absurd nesting (raises ValueError)."""
+    if _nesting_exceeds(text, MAX_JSON_DEPTH):
+        raise ValueError("JSON nesting is too deep")
     try:
         return json.loads(text, object_pairs_hook=_no_duplicate_keys, parse_constant=_reject_constant)
     except RecursionError:
