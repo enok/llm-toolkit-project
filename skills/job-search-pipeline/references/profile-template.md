@@ -131,6 +131,11 @@ notify:
   last_line: "Time spent on this run: {elapsed}"
 ```
 
+## Contents
+
+- [Screening filter keys](#screening-filter-keys)
+- [Field notes](#field-notes)
+
 ## Screening filter keys
 
 Optional keys under `criteria` that turn the owner's screening rules into

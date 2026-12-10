@@ -9,6 +9,18 @@ Use this reference for teaching and explainer diagrams that are read in a GitHub
 
 Scope. Architecture views (C4 component, AWS topology, runtime sequence for a system) keep following `deterministic-diagram-system.md`, including its 5-colour gate. This profile is a repo-level theme standard for publication diagrams: a single diagram uses only the roles it needs (usually 3-5), never a colour outside the table below. Export gates from `diagram-export-quality.md` and the image quality check still apply; judge the final PNG at its destination width (section 4).
 
+## Contents
+
+- [1. Init line](#1-init-line)
+- [2. Role palette](#2-role-palette)
+- [3. Grammar per diagram type](#3-grammar-per-diagram-type)
+- [4. Legibility and layout](#4-legibility-and-layout)
+- [5. GitHub inline Mermaid compatibility](#5-github-inline-mermaid-compatibility)
+- [6. Ports-and-adapters (hexagonal) views: hand-authored SVG](#6-ports-and-adapters-hexagonal-views-hand-authored-svg)
+- [7. Pilot first](#7-pilot-first)
+- [8. Optional render step (PNG for articles and social posts)](#8-optional-render-step-png-for-articles-and-social-posts)
+- [9. Carousel pages (HTML to PDF and PNG)](#9-carousel-pages-html-to-pdf-and-png)
+
 ## 1. Init line
 
 Every `.mmd` source starts with exactly this one line (copy verbatim).

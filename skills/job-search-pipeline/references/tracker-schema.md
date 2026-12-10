@@ -32,6 +32,21 @@ rows from that bug; `repair` removes them.
 | Skill Map | One row per job x skill | `Company`, `Title`, `Bucket` (= pipeline sheet), `Skill`, `Required/Nice`, `Status`, `Study plan ref`, `Week/phase` |
 | Gap Summary | Rebuilt by `gaps` | `Skill`, `# jobs requiring`, `Status`, `Study plan ref`, `Suggested action` |
 
+## Contents
+
+- [Optional For Approval columns](#optional-for-approval-columns)
+- [Approval marks (For Approval, column Approve ☐)](#approval-marks-for-approval-column-approve-)
+- [Stage transitions](#stage-transitions)
+- [Skill Map status values](#skill-map-status-values)
+- [Dedup list command](#dedup-list-command)
+- [Review queue commands](#review-queue-commands)
+- [Repair command](#repair-command)
+- [Cell update command](#cell-update-command)
+- [Batch writes](#batch-writes)
+- [Skill rules file (gaps --rules)](#skill-rules-file-gaps---rules)
+- [Jobs JSON (append --jobs, exclude --jobs)](#jobs-json-append---jobs-exclude---jobs)
+- [Side gigs JSON (sidegig --data)](#side-gigs-json-sidegig---data)
+
 ## Optional For Approval columns
 
 | Column | Content | Jobs JSON key |

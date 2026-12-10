@@ -13,6 +13,16 @@ For root-cause work that depends on raw or aggregated log evidence, load
 `skills/log-analysis/SKILL.md` and prefer bounded CloudWatch Logs Insights
 queries before falling back to raw event scans.
 
+## Contents
+
+- [Triage order](#triage-order)
+- [Metric catalog expectations](#metric-catalog-expectations)
+- [Console deep links for wiki tables](#console-deep-links-for-wiki-tables)
+- [Read-only evidence commands](#read-only-evidence-commands)
+- [Decision points](#decision-points)
+- [Cross-service log ordering](#cross-service-log-ordering)
+- [Recovery verification](#recovery-verification)
+
 ## Triage order
 
 1. Confirm user impact and request traffic separately from dashboard health.

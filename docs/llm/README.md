@@ -23,16 +23,16 @@ This repository keeps generic reusable guidance in the shared toolkit and narrow
 - `.cursorignore`
 - `.cursorindexingignore`
 
-`docs/llm/toolkit-selection.txt` is the source of truth for which shared rules and workflows this repository wants to prioritize. Update that file when the thesis project changes scope, and then refresh generated exports from the repo root with:
-
-```powershell
-.\scripts\sync-llm-configs.ps1
-```
-
-Or, in Git Bash:
+`docs/llm/toolkit-selection.txt` is the source of truth for which shared rules and workflows this repository wants to prioritize. Update that file when the thesis project changes scope. This repository is the toolkit itself, so it has no `scripts/sync-llm-configs.*` wrapper (setup generates those only in consumer repos); refresh the generated exports from the repo root with:
 
 ```bash
-./scripts/sync-llm-configs.sh
+./scripts/sync-tool-configs.sh . --skip-agents-md --skip-github
+```
+
+PowerShell:
+
+```powershell
+.\scripts\sync-tool-configs.ps1 . -SkipAgentsMd -SkipGithub
 ```
 
 ## Repo-Local Guidance
@@ -80,7 +80,7 @@ See `rules/security-check-required.md`.
 
 ## Example Templates
 
-Templates remain available under `rules/examples/` in the shared toolkit, but they are not the source of truth for this repository. All rules, skills, and workflows are now in the shared toolkit and accessible via `.agents/skills/` and `.windsurf/workflows/`.
+Templates under `rules/examples/` are starting points for consumer repos, not rules of this repository.
 
 If the templates become noisy in the IDE, hide `rules/examples/` locally instead of deleting anything from the linked toolkit.
 
@@ -92,10 +92,6 @@ The active integrations for this repository are:
 - GitHub CLI
 
 Jira and Confluence are not used for this project. Their guides may still exist in the shared toolkit's `integrations/` directory, so hide them locally in the IDE if they are distracting.
-
-## Workflow Customization
-
-All workflows are now in the shared toolkit under `workflows/` and accessible via the `.windsurf/workflows/` link.
 
 ## Recommended Skills (via Shared Toolkit)
 

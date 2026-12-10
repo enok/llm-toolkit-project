@@ -13,6 +13,11 @@ standing in for it. Ask the approval question in a separate turn
 (`rules/external-write-authorization.md`). Every number comes from the
 inventory and reference scan, not from memory.
 
+## Contents
+
+- [1. Proposal skeleton](#1-proposal-skeleton)
+- [2. Ledger skeleton](#2-ledger-skeleton)
+
 ## 1. Proposal skeleton
 
 ````markdown

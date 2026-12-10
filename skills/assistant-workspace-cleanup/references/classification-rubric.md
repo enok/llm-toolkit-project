@@ -10,6 +10,17 @@ turns an inventory into a plan, and how the plan is grouped for approval.
 The classifier never acts; the root validates every row against live state
 before the owner sees it.
 
+## Contents
+
+- [Actions](#actions)
+- [Keep-rules (any one forces KEEP)](#keep-rules-any-one-forces-keep)
+- [Rules per item type](#rules-per-item-type)
+- [Confidence](#confidence)
+- [Plan row schema](#plan-row-schema)
+- [Root validation (before the owner sees the plan)](#root-validation-before-the-owner-sees-the-plan)
+- [Approval groups (ordered by reversibility)](#approval-groups-ordered-by-reversibility)
+- [Edge cases](#edge-cases)
+
 ## Actions
 
 | Action | Meaning | Reversible |

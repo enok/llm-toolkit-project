@@ -9,6 +9,14 @@ Use this to explain concepts the candidate is unsure about and to build
 honesty-bridge blocks. Every bridge starts with the honest scope sentence; the
 mapping shows fluency, it never replaces the scope sentence.
 
+## Contents
+
+- [Load Balancing And Scaling Layers On AWS](#load-balancing-and-scaling-layers-on-aws)
+- [The Same Layers In Kubernetes](#the-same-layers-in-kubernetes)
+- [Spring Boot On EKS - Checklist](#spring-boot-on-eks---checklist)
+- [API Gateways](#api-gateways)
+- [Reusable Architecture Talking Points](#reusable-architecture-talking-points)
+
 ## Load Balancing And Scaling Layers On AWS
 
 - **Elastic Load Balancer (ALB/NLB).** One component: distributes traffic across

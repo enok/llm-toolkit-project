@@ -7,6 +7,18 @@ tags: [maven, release, nexus, deploy, scm, git]
 
 Comprehensive reference for the `maven-release-plugin`, sourced from the official Apache Maven documentation and enriched with enterprise patterns.
 
+## Contents
+
+- [Plugin Overview](#plugin-overview)
+- [POM Requirements](#pom-requirements)
+- [release:prepare — Detailed Phases](#releaseprepare--detailed-phases)
+- [release:perform — Detailed Phases](#releaseperform--detailed-phases)
+- [Batch Mode (Non-Interactive)](#batch-mode-non-interactive)
+- [Dry Run](#dry-run)
+- [Rollback](#rollback)
+- [Troubleshooting](#troubleshooting)
+- [Parent POM Release Pattern](#parent-pom-release-pattern)
+
 ## Plugin Overview
 
 The Maven Release Plugin automates the release lifecycle in two main phases:

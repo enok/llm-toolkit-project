@@ -9,6 +9,18 @@ Expands the seven procedure steps in `SKILL.md`. Tick each check with a source
 URL you actually opened. A check you could not complete is reported as
 "unverified", never as passed.
 
+## Contents
+
+- [1. Name it precisely](#1-name-it-precisely)
+- [2. Awarding-body legitimacy](#2-awarding-body-legitimacy)
+- [3. Recognition where it will be used](#3-recognition-where-it-will-be-used)
+- [4. Market signal](#4-market-signal)
+- [5. Person fit](#5-person-fit)
+- [6. Alternatives](#6-alternatives)
+- [7. Verdict](#7-verdict)
+- [Source grading](#source-grading)
+- [Reference data points (verified 2026-10-21 — re-verify before relying)](#reference-data-points-verified-2026-10-21--re-verify-before-relying)
+
 ## 1. Name it precisely
 
 - [ ] Degree type written out (MSc, MA, MBA, graduate certificate, bootcamp

@@ -4,6 +4,15 @@ A lesson climbs from cheap, passive storage toward enforcement each time the
 previous level failed to prevent it. The aim is that a mistake costs the
 toolkit at most a few occurrences, then becomes impossible to repeat silently.
 
+## Contents
+
+- [Levels](#levels)
+- [Routing beyond the owning asset](#routing-beyond-the-owning-asset)
+- [The ## Known pitfalls convention](#the--known-pitfalls-convention)
+- [Verification requirement](#verification-requirement)
+- [Metrics](#metrics)
+- [Reading trends](#reading-trends)
+
 ## Levels
 
 | Level | Trigger | Lands in | Done when |

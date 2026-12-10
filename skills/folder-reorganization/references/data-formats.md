@@ -15,6 +15,19 @@ Every relative path the scripts write uses forward slashes, and every file they
 write is UTF-8 with LF line endings (the PowerShell rollback script is the one
 exception, see below).
 
+## Contents
+
+- [Shared rules](#shared-rules)
+- [reorg_scan.py](#reorg_scanpy)
+- [reorg_exec.py](#reorg_execpy)
+- [Path map CSV](#path-map-csv)
+- [Edits JSON](#edits-json)
+- [Inventory TSV (<label>-inventory.tsv)](#inventory-tsv-label-inventorytsv)
+- [Area totals TSV (<label>-area-totals.tsv)](#area-totals-tsv-label-area-totalstsv)
+- [Refscan TSV (--out)](#refscan-tsv---out)
+- [Files under --meta](#files-under---meta)
+- [Worked example: docs/old-notes to archive/notes](#worked-example-docsold-notes-to-archivenotes)
+
 ## Shared rules
 
 - **Globs** (`--ignore`, `--allow-new`, `--historical`): a pattern without `/`

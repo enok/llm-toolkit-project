@@ -7,6 +7,17 @@ tags: [linkedin, post, carousel, pdf, hashtags, link-preview, evidence]
 
 Companion to `skills/technical-content-publishing/SKILL.md`. Use it to draft `post.md` and `carousel.md` (and the carousel PDF) from a verified `fact-sheet.md`. Draft only: nothing here authorizes posting.
 
+## Contents
+
+- [Platform facts (verified 2026-10-01)](#platform-facts-verified-2026-10-01)
+- [Link placement (the debate)](#link-placement-the-debate)
+- [Hashtags](#hashtags)
+- [Post anatomy](#post-anatomy)
+- [Carousel (document post)](#carousel-document-post)
+- [Limit checks (run before handoff)](#limit-checks-run-before-handoff)
+- [Paste and upload steps (copy into HANDOFF.md)](#paste-and-upload-steps-copy-into-handoffmd)
+- [Packaging (NOT POSTED)](#packaging-not-posted)
+
 ## Platform facts (verified 2026-10-01)
 
 Status legend: **primary** = platform help or developer documentation; **third-party** = consistent across several secondary sources, but the platform's own member help page could not be fetched (its robots.txt blocks fetching); **contested** = sources disagree or rely on unconfirmed analysis; **unverified** = no usable source. Re-verify before relying on a value after a few months.

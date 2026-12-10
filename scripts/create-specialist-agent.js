@@ -479,7 +479,7 @@ Use this skill to route work through the ${title} specialist.
   console.log(`
 Next checklist for ${name}:
 - Add routing to INTENTS.md.
-- Add index entries to skills/README.md, README.md, docs/catalog/workflows.md, and tool-subagents/README.md (AGENTS.md only if the agent adds a mandatory route).
+- Add index entries to skills/README.md, docs/catalog/workflows.md, INTENTS.md, and tool-subagents/README.md (README.md and AGENTS.md only point to those catalogs; touch AGENTS.md only if the agent adds a mandatory route).
 - Run: npm run tool-configs:sync
 - Run: npm run subagents:apply -- codex .
 - Run: node scripts/validate-specialist-agent.js ${name}

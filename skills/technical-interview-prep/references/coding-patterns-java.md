@@ -9,6 +9,17 @@ Short (10-20 minute) coding rounds draw from a small set of patterns. Recall the
 skeleton for the pattern, then fill in the problem. Every solution below states
 time and space separately.
 
+## Contents
+
+- [Pattern Cue Table](#pattern-cue-table)
+- [The Map.merge Idiom](#the-mapmerge-idiom)
+- [Top-K Frequent Words (ties alphabetical)](#top-k-frequent-words-ties-alphabetical)
+- [Palindrome Ignoring Punctuation And Case](#palindrome-ignoring-punctuation-and-case)
+- [Deduplicate Records By A Normalised Key, Keeping The Newest](#deduplicate-records-by-a-normalised-key-keeping-the-newest)
+- [Longest Substring Without Repeating Characters (sliding window)](#longest-substring-without-repeating-characters-sliding-window)
+- [Heap Versus Stack (a common clarifying question)](#heap-versus-stack-a-common-clarifying-question)
+- [Complexity Claims Checklist](#complexity-claims-checklist)
+
 ## Pattern Cue Table
 
 | The prompt says... | Pattern | Skeleton |

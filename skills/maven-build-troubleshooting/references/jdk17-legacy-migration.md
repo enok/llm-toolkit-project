@@ -12,6 +12,17 @@ JDK 17, especially when it uses lifecycle-forking coverage plugins, bytecode
 generation, legacy mocking, or old servlet containers. Treat each item as a
 diagnostic hypothesis to prove from the current build, not as a version pin.
 
+## Contents
+
+- [Establish the effective build first](#establish-the-effective-build-first)
+- [Packaging and lifecycle forks](#packaging-and-lifecycle-forks)
+- [Generated code and bytecode tools](#generated-code-and-bytecode-tools)
+- [Runtime classpath conflicts](#runtime-classpath-conflicts)
+- [Framework behavior changes](#framework-behavior-changes)
+- [Security findings during migration](#security-findings-during-migration)
+- [Behaviour-preservation checklist](#behaviour-preservation-checklist)
+- [Completion gate](#completion-gate)
+
 ## Establish the effective build first
 
 Capture the exact JDK and Maven versions, then compare the normal and failing
