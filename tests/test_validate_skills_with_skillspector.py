@@ -115,5 +115,64 @@ class RunScanTests(unittest.TestCase):
         self.assertEqual(len(runner.calls), 1)
 
 
+class ReportCacheTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        self.skill = self.dir / "skills" / "demo"
+        (self.skill / "scripts").mkdir(parents=True)
+        (self.skill / "SKILL.md").write_text("# demo\n", encoding="utf-8")
+        (self.skill / "scripts" / "run.py").write_text("print(1)\n", encoding="utf-8")
+        self.cache = self.dir / "cache"
+        self.report = self.dir / "demo.json"
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def key(self, version="1.0", with_llm=False):
+        return mod.skill_content_key(self.skill, version, with_llm)
+
+    def test_key_is_stable(self):
+        self.assertEqual(self.key(), self.key())
+
+    def test_key_changes_with_content_new_file_version_and_mode(self):
+        base = self.key()
+        self.assertNotEqual(base, self.key(version="1.1"))
+        self.assertNotEqual(base, self.key(with_llm=True))
+        (self.skill / "scripts" / "run.py").write_text("print(2)\n", encoding="utf-8")
+        edited = self.key()
+        self.assertNotEqual(base, edited)
+        (self.skill / "scripts" / "__pycache__").mkdir()
+        (self.skill / "scripts" / "__pycache__" / "run.pyc").write_bytes(b"x")
+        self.assertNotEqual(edited, self.key())
+
+    def test_key_changes_when_a_file_is_renamed(self):
+        base = self.key()
+        (self.skill / "scripts" / "run.py").rename(self.skill / "scripts" / "go.py")
+        self.assertNotEqual(base, self.key())
+
+    def test_store_then_lookup_restores_report_and_exit_code(self):
+        self.report.write_text(json.dumps(REPORT), encoding="utf-8")
+        mod.cache_store(self.cache, "k", self.report, 1)
+        self.report.unlink()
+        self.assertEqual(mod.cache_lookup(self.cache, "k", self.report, 24), 1)
+        self.assertEqual(json.loads(self.report.read_text(encoding="utf-8")), REPORT)
+
+    def test_lookup_misses_absent_expired_and_damaged_entries(self):
+        self.assertIsNone(mod.cache_lookup(self.cache, "k", self.report, 24))
+        self.report.write_text(json.dumps(REPORT), encoding="utf-8")
+        mod.cache_store(self.cache, "k", self.report, 0)
+        self.assertIsNone(mod.cache_lookup(self.cache, "k", self.report, 0))
+        (self.cache / "k.json").write_text("{not json", encoding="utf-8")
+        self.assertIsNone(mod.cache_lookup(self.cache, "k", self.report, 24))
+        (self.cache / "k.json").write_text(json.dumps({"report": REPORT}), encoding="utf-8")
+        self.assertIsNone(mod.cache_lookup(self.cache, "k", self.report, 24))
+
+    def test_no_cache_dir_is_a_no_op(self):
+        self.report.write_text(json.dumps(REPORT), encoding="utf-8")
+        mod.cache_store(None, "k", self.report, 0)
+        self.assertIsNone(mod.cache_lookup(None, "k", self.report, 24))
+
+
 if __name__ == "__main__":
     unittest.main()
