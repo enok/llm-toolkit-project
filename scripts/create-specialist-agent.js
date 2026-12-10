@@ -242,6 +242,8 @@ function expandHome(target) {
     return home;
   }
   if (target.startsWith("~/") || target.startsWith("~\\")) {
+    // The target is the local user's own CLI argument, expanded under their own home folder.
+    // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
     return path.join(home, target.slice(2));
   }
   return target;
@@ -280,6 +282,8 @@ function renderProviderInto(provider, sourceRoot, targetRoot, label) {
       fail(`unexpected subagent filename: ${entry}`);
       continue;
     }
+    // entry is checked against /^[a-z0-9-]+\.md$/ (or README.md) above, so it cannot leave sourceRoot.
+    // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
     const source = path.join(sourceRoot, entry);
     // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
     const destination = path.join(targetRoot, entry);
