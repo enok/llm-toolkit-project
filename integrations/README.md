@@ -10,6 +10,7 @@ Guides for connecting LLM agents to external tools and services. These integrati
 | **Confluence** | `confluence.md` | Search and read documentation, project wikis |
 | **AWS CLI** | `aws-cli.md` | Manage cloud infrastructure, deploy, inspect resources |
 | **Slack CLI** | `slack-cli.md` | Build and deploy Slack apps with a pinned, checksum-verified CLI |
+| **monday.com** | `monday-com.md` | Read and update boards and items through the MCP connector or GraphQL API; item descriptions are replaced whole |
 
 ## Client Preference Order
 

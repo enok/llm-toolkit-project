@@ -10,9 +10,7 @@ Fast-scan index of **pending learning intake items**: lessons captured before th
 
 ## Pending intake
 
-- [`chat-workspace-directory-roles.md`](./chat-workspace-directory-roles.md) — a chat workspace member directory gives identity (name, email domain, timezone), not job titles; take roles from written documents (`chat-workspace`, `member-directory`, `roles`).
-- [`meeting-roster-from-screenshot-headcount.md`](./meeting-roster-from-screenshot-headcount.md) — reconcile a participant panel against its headcount (screen sharers count twice, recording bots count as participants, grouped tiles hide people) and timestamp the roster (`screenshot`, `video-call`, `attendance`).
-- [`monday-com-item-description-replace-whole.md`](./monday-com-item-description-replace-whole.md) — through the API an item's description can only be replaced whole with `set_item_description_content`; back up, rebuild, write, compare (`monday-com`, `mcp`, `graphql`).
+_None._
 
 ---
 

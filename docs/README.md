@@ -9,10 +9,11 @@ Guides for setting up and running the toolkit. Catalogs of rules, workflows, ski
 | [`repo-setup-prompt.md`](repo-setup-prompt.md) | Setting up or repairing a consumer repository when the setup scripts cannot run |
 | [`knowledge-base.md`](knowledge-base.md) | Running the local vector knowledge base: setup, CLI, per-project databases, backups and the scheduled sync |
 | [`ci-pipeline-practices.md`](ci-pipeline-practices.md) | Adding a cache to a CI pipeline, changing branch protection, wiring a check to a GitHub Actions or GitLab CI event, or sorting the first run of the real scanners |
+| [`meeting-attendance-and-roles.md`](meeting-attendance-and-roles.md) | Reporting who attended a meeting from a screenshot, or what each person does, from a chat workspace and the team's documents |
 | [`plugins.md`](plugins.md) | Cataloguing, scanning and choosing plugins, skills and MCP servers (`scripts/plugins.py`) |
 | [`jira-setup.md`](jira-setup.md) | Connecting the ticket workflows to Jira |
 | [`catalog/workflows.md`](catalog/workflows.md) | Finding a workflow by area; the one catalog of all workflows |
 | [`diagrams/README.md`](diagrams/README.md) | Viewing or re-rendering the architecture figures |
 | [`llm/README.md`](llm/README.md) | This repository's own repo-local LLM configuration (`toolkit-selection.txt`, value-check register, tasks-table example) |
 
-Elsewhere: [`INTENTS.md`](../INTENTS.md) maps plain-English asks to capabilities, [`rules/README.md`](../rules/README.md), [`skills/README.md`](../skills/README.md) and [`tool-subagents/README.md`](../tool-subagents/README.md) are the other catalogs, and [`integrations/README.md`](../integrations/README.md) indexes the Jira, Confluence, AWS CLI and Slack CLI guides.
+Elsewhere: [`INTENTS.md`](../INTENTS.md) maps plain-English asks to capabilities, [`rules/README.md`](../rules/README.md), [`skills/README.md`](../skills/README.md) and [`tool-subagents/README.md`](../tool-subagents/README.md) are the other catalogs, and [`integrations/README.md`](../integrations/README.md) indexes the Jira, Confluence, AWS CLI, Slack CLI and monday.com guides.

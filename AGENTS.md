@@ -181,7 +181,7 @@ Consumer-specific rule templates live in `rules/examples/`.
 
 ## Integrations
 
-`integrations/README.md` indexes the Jira, Confluence, AWS CLI, and Slack CLI guides. Each covers CLI, MCP, and manual options; `rules/cli-over-mcp.md` decides between them.
+`integrations/README.md` indexes the Jira, Confluence, AWS CLI, Slack CLI and monday.com guides. Each covers CLI, MCP, and manual options; `rules/cli-over-mcp.md` decides between them.
 
 ---
 
