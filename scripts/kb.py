@@ -1367,7 +1367,8 @@ def parse_win_tasks(csv_text: str, task=WIN_TASK) -> list:
             continue
         name = row[0].lstrip("\\")
         # exact name, or the name plus an hour suffix (-HH); a project's name may itself contain "-"
-        if re.fullmatch(re.escape(task) + r"(-\d\d)?", name) and name not in names:
+        suffix = r"(-\d\d)?" if task == WIN_TASK else ""  # only the sync entry has per-hour tasks
+        if re.fullmatch(re.escape(task) + suffix, name) and name not in names:
             names.append(name)
     return names
 

@@ -308,6 +308,7 @@ class ProjectBackupTests(KBTestCase):
         csv = '"\\llm-toolkit-kb-backup.foo","x"\n"\\llm-toolkit-kb-backup.foo-bar","x"\n"\\llm-toolkit-kb-sync-08","x"\n'
         self.assertEqual(kb.parse_win_tasks(csv, "llm-toolkit-kb-backup.foo"), ["llm-toolkit-kb-backup.foo"])
         self.assertEqual(kb.parse_win_tasks(csv), ["llm-toolkit-kb-sync-08"])
+        self.assertEqual(kb.parse_win_tasks('"\\llm-toolkit-kb-backup.foo-12","x"\n', "llm-toolkit-kb-backup.foo"), [])
         task = kb.make_schtasks_args("2", "0-6", ["x"], task="llm-toolkit-kb-backup.xtam")[0]
         self.assertEqual(kb.parse_win_tasks('"\\llm-toolkit-kb-backup.xtam","x"\n'), [])
         self.assertEqual(kb.parse_win_tasks('"\\llm-toolkit-kb-backup.xtam","x"\n', kb.BACKUP_WIN_TASK), [])
