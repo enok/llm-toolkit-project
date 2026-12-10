@@ -4,6 +4,16 @@ A generic, IDE-agnostic toolkit for LLM-assisted development: **rules** (always-
 
 The toolkit is the single source of truth. Consumer projects link to it (symlinks or junctions) plus a few generated pointer files; they never copy canonical content. Keep generic guidance here and repository-specific details in the consumer's own `AGENTS.md` and `docs/llm/`. A small set of assets is scoped to this toolkit's own data-science/thesis context and is labelled as such.
 
+**Start here**
+
+| You want to | Go to |
+| --- | --- |
+| Use the toolkit in every LLM session on your machine | [Quick Start](#quick-start), then [`docs/global-install.md`](docs/global-install.md) |
+| Add the toolkit to another repository | [Use in another repo](#use-in-another-repo) |
+| Find the rule, workflow or skill for a task | [`INTENTS.md`](INTENTS.md), then the [catalogs](#catalogs) |
+| See how a request is split across agents and models | [Orchestration architecture](#orchestration-architecture) |
+| Change the toolkit and get it merged | [Validation](#validation) and [`AGENTS.md`](AGENTS.md) |
+
 ## What Is Included
 
 | Area | Path | Purpose |
@@ -17,7 +27,7 @@ The toolkit is the single source of truth. Consumer projects link to it (symlink
 | Clients | `clients/` | Provider overlay guidance and client sync commands |
 | Learnings | `learnings/` | Short-lived intake for lessons whose owning skill, rule or workflow is not yet clear; migrated and deleted (normally empty) |
 | Scripts | `scripts/` | Setup, link repair, sync, machine bootstrap, security gate, index validation, changed-code quality gate, LLM-surface scan, PDF export, plugin catalog and scan (`scripts/plugins.py`, guide `docs/plugins.md`) |
-| Tests and CI | `tests/`, `.github/workflows/` | Unit tests for the validators and GitHub Actions that run the full gate on `main` |
+| Tests and CI | `tests/`, `.github/workflows/` | Unit tests for the validators and scripts, and GitHub Actions that run the full gate on every pull request and on `main` |
 | Knowledge base | `kb/`, `scripts/kb.py` | Local vector index of this toolkit plus a pending inbox; agents search it first and write reusable knowledge back (`rules/knowledge-base.md`) |
 | Docs | `docs/` | Guides indexed in [`docs/README.md`](docs/README.md): provider path map, user-level install, knowledge base, plugins, consumer setup prompt, Jira setup, the workflow catalog and diagrams |
 
@@ -51,16 +61,20 @@ learnings/         short-lived lesson intake (learnings/INDEX.md: pending items)
 .\scripts\sync-tool-configs.ps1 . -SkipAgentsMd -SkipGithub
 ```
 
+The same source reaches eight tools, per repo through links or thin exports and per machine through the user-level install:
+
+![One source, many tools. The canonical source (rules, workflows, skills, learnings and tool subagents) feeds two sets of scripts. Per repo, setup-repo, ensure-symlinks and sync-tool-configs write links or thin exports. Per machine, install-global-surfaces links skills and agents and adds a managed block. A table lists what each of eight tools gets in the repo and in the home folder: Claude Code, Codex, Cursor, Windsurf, GitHub Copilot (one generated instructions file in the repo, nothing per machine), Gemini CLI, OpenCode and Antigravity.](docs/diagrams/fig3-one-source-many-tools.png)
+
 ### Orchestration architecture
 
-![Agent-orchestrator flow: a prompt passes AGENTS.md rules and the INTENTS.md router to a thin root, which tiers tasks to haiku, sonnet or opus lanes, validates returns, keeps TASKS_TABLE.md and CONTEXT_STATE.md, and gates external writes.](docs/diagrams/fig1-orchestrator-architecture.png)
+![Agent-orchestrator flow, top to bottom: a user prompt passes the rules and router to a thin root orchestrator, which splits the work and gives each task a tier and model. The task result cache checks whether the same task was already done: a hit reuses the validated result, and a miss is dispatched to a light, standard or deep lane on haiku, sonnet or opus. A validator that is never the producer checks each return, and results that pass are stored in the cache. The root then reduces and judges, measures real token spend, records the ledger (TASKS_TABLE.md, CONTEXT_STATE.md), sends external writes through the write gate, and feeds the retrospective.](docs/diagrams/fig1-orchestrator-architecture.png)
 
-A thin root routes each non-trivial request and assigns every task a tier (light -> haiku, standard -> sonnet, deep -> opus); a validator that is never the producer checks each return before the root accepts it. The root alone writes the ledger (`TASKS_TABLE.md` + `CONTEXT_STATE.md`) and performs external writes, which stay behind the write gate. The other figures and how to regenerate them are in [`docs/diagrams/README.md`](docs/diagrams/README.md).
+A thin root routes each non-trivial request and gives every task a tier: light runs on haiku, standard on sonnet, deep on opus. Each specialist pins its tier's model in its frontmatter, so no task silently inherits the session model. Before dispatching a task, the root looks it up in the task result cache (`scripts/task_cache.py`). The cache key is a hash of the brief, the acceptance criteria and the bytes of every input, so a hit is never stale, and only results a validator passed are stored. A validator that is never the producer checks each return before the root accepts it. The root alone writes the ledger (`TASKS_TABLE.md` + `CONTEXT_STATE.md`), fills its Tokens column from the lanes' transcripts with `scripts/token_usage.py`, and performs external writes, which stay behind the write gate. The other figures and how to regenerate them are in [`docs/diagrams/README.md`](docs/diagrams/README.md).
 
 ### How agents use it
 
 1. **Rules** travel with every request (`rules/request-orchestration.md` routes non-trivial work; `rules/security-check-required.md`, `rules/human-comment-reply-gate.md`, and `rules/external-write-authorization.md` gate side effects).
-2. **`agent-orchestrator`** (`tool-subagents/agent-orchestrator.md`) splits multi-lane work into a wave-ordered task table, assigns each task a complexity tier and concrete model through `model-selector`, runs every delegated task as a bounded produce-validate-refine loop (`workflows/task-quality-loop.md`, max 5 iterations), keeps a durable state ledger (`CONTEXT_STATE.md` + `TASKS_TABLE.md`), and enforces a 30-minute SLA per task.
+2. **`agent-orchestrator`** (`tool-subagents/agent-orchestrator.md`) splits multi-lane work into a wave-ordered task table, assigns each task a complexity tier and concrete model through `model-selector`, reuses validated results from the task result cache instead of redoing the work, runs every delegated task as a bounded produce-validate-refine loop (`workflows/task-quality-loop.md`, max 5 iterations), keeps a durable state ledger (`CONTEXT_STATE.md` + `TASKS_TABLE.md`), records the real token spend per task, and enforces a 30-minute SLA per task.
 3. **Read-only specialists** (`pr-validator`, `java-change-validator`, `documentation-reviewer`, `aws-alarm-investigator`, `log-analyst`, `diagram-creation-specialist`, `prod-doc-promoter`, `task-quality-judge`, `verifier`, ...) return evidence, findings, and draft replies; the root agent owns edits, commits, pushes, and human-facing replies.
 4. Each specialist ships as a **skill** entrypoint plus a **validation** workflow and an **evolution** workflow; `workflows/specialist-agent-factory.md` creates new ones.
 
@@ -182,7 +196,16 @@ PowerShell:
 npm run validate
 ```
 
-The gate checks skill frontmatter, referenced paths, the 12,000-character workflow limit, subagent `.md` renderability to the Codex TOML (`name`, `description`, `developer_instructions`), cloud-sync duplicates, project-specific leak patterns (`FORBIDDEN_PROJECT_PATTERNS`), prompt-injection patterns in LLM surfaces (`scripts/scan-llm-surface-security.py`), and runs every installed scanner (gitleaks, semgrep, shellcheck, PSScriptAnalyzer, yamllint, actionlint, hadolint, syft/grype/trivy, SkillSpector). Missing scanners are skipped with a reason; for local runs on a machine without scanners, `SECURITY_ALLOW_ALL_SKIPPED=1` accepts a run where every check skipped and `SECURITY_ALLOW_NO_SCANNER_SIGNAL=1` accepts a run where only the internal hygiene checks passed (never set either in CI). `SECURITY_REQUIRED_CHECKS` (comma-separated check names) turns named checks into must-pass: a skipped, failed or misspelled one fails the gate. `.github/workflows/validate.yml` installs every scanner (binaries pinned by SHA-256, semgrep by hash lock, Python tools by version), sets `SECURITY_REQUIRED_CHECKS` so no scanner can be silently skipped, also runs the full SkillSpector scan, the resource value-check gate and the duplicate-file gate, and caches pip downloads (7 days), scanner archives (30 days, SHA-256 re-checked every run) and the trivy and grype databases (1 day), and `changed-code-quality-gate.yml` runs the changed-code static analysis on pull requests.
+![Validation pipeline: before commit, three checks run on your machine: index validation, the security check, and npm run validate. After a push, two CI workflows run on every pull request. validate.yml installs pinned scanners, runs the index and security checks, scans every skill with SkillSpector in parallel, runs the value-check and duplicate-file gates and the node validators, and runs the unit tests once. changed-code-quality-gate.yml runs semgrep on the changed lines. When all required checks are green the pull request is ready for the owner's review; otherwise fix the root cause and push again.](docs/diagrams/fig4-validation-pipeline.png)
+
+The gate checks skill frontmatter, referenced paths, the 12,000-character workflow limit, subagent `.md` renderability to the Codex TOML (`name`, `description`, `developer_instructions`), cloud-sync duplicates, project-specific leak patterns (`FORBIDDEN_PROJECT_PATTERNS`), prompt-injection patterns in LLM surfaces (`scripts/scan-llm-surface-security.py`), and runs every installed scanner (gitleaks, semgrep, shellcheck, PSScriptAnalyzer, yamllint, actionlint, hadolint, syft/grype/trivy, SkillSpector). Missing scanners are skipped with a reason; for local runs on a machine without scanners, `SECURITY_ALLOW_ALL_SKIPPED=1` accepts a run where every check skipped and `SECURITY_ALLOW_NO_SCANNER_SIGNAL=1` accepts a run where only the internal hygiene checks passed (never set either in CI). `SECURITY_REQUIRED_CHECKS` (comma-separated check names) turns named checks into must-pass: a skipped, failed or misspelled one fails the gate. In CI:
+
+- `.github/workflows/validate.yml` runs on every pull request and every push to `main`; a new push to a pull request cancels that pull request's run still in progress.
+- It installs every scanner (binaries pinned by SHA-256, semgrep by hash lock, Python tools by version) and sets `SECURITY_REQUIRED_CHECKS`, so no scanner can be silently skipped.
+- It scans every skill with SkillSpector in parallel. A skill whose files, scanner version and scan mode are unchanged reuses that day's passing report; the allowlist and severity gate are re-applied to it, and a skill that failed is always rescanned.
+- It runs the resource value-check gate, the duplicate-file gate, the node validators and the always-on size check, then the unit tests once, one process per test module (`scripts/run-unit-tests-parallel.py`).
+- It caches pip downloads (7 days), scanner archives (30 days, SHA-256 re-checked every run) and the trivy and grype databases (1 day).
+- `.github/workflows/changed-code-quality-gate.yml` runs semgrep on the lines a pull request adds or changes.
 
 ## Safety
 
@@ -197,6 +220,8 @@ The gate checks skill frontmatter, referenced paths, the 12,000-character workfl
 - `AGENTS.md` - agent guidance, core principles, and the always-loaded routing index
 - `INTENTS.md` - phrase-to-capability map
 - `docs/catalog/workflows.md`, `skills/README.md`, `rules/README.md`, `tool-subagents/README.md` - catalogs
+- `docs/README.md` - index of the guides in `docs/`
+- `docs/diagrams/README.md` - the architecture figures, their alt text and how to re-render them
 - `learnings/INDEX.md` - pending learning intake items (normally none)
 - `docs/knowledge-base.md` - local vector knowledge base: setup, CLI, scheduled sync
 - `docs/plugins.md` - plugin catalog, security scan, recommend, and decision register (`scripts/plugins.py`)

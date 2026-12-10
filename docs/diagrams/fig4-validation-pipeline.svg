@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1004" width="1200" height="1004"
+     role="img" aria-labelledby="t d" font-family="Arial, Helvetica, sans-serif">
+  <title id="t">Validation pipeline</title>
+  <desc id="d">Before commit, three checks run on the machine: index validation, the security check, and the validators with the unit tests. After a push, two CI workflows run on every pull request: validate.yml with six steps, and the changed-code quality gate. A pull request is ready for the owner's review only when all required checks are green.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse"
+            markerWidth="15" markerHeight="15" orient="auto">
+      <path d="M0,0.8 L10,5 L0,9.2 z" fill="#3D4650"/>
+    </marker>
+    <filter id="lift" x="-5%" y="-10%" width="110%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1B1F23" flood-opacity="0.13"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="1004" fill="#FFFFFF"/>
+
+  <!-- bands -->
+  <rect x="40" y="36" width="1120" height="204" rx="22" fill="#F5F7FA" stroke="#D5DBE1" stroke-width="1.5"/>
+  <rect x="40" y="320" width="1120" height="500" rx="22" fill="#F5F7FA" stroke="#D5DBE1" stroke-width="1.5"/>
+  <g font-size="22" fill="#1B1F23">
+    <text x="72" y="76"><tspan font-weight="700">Before commit</tspan><tspan fill="#57606A"> · on your machine</tspan></text>
+    <text x="72" y="360"><tspan font-weight="700">CI</tspan><tspan fill="#57606A"> · two workflows on every pull request</tspan></text>
+  </g>
+  <g font-size="20" font-weight="700" fill="#57606A">
+    <text x="72" y="400">validate.yml</text>
+    <text x="72" y="696">changed-code-quality-gate.yml</text>
+  </g>
+
+  <!-- connectors -->
+  <g fill="none" stroke="#3D4650" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M600,240 V317" marker-end="url(#arrow)"/>
+    <path d="M600,820 V861" marker-end="url(#arrow)"/>
+    <path d="M456,914 H387" marker-end="url(#arrow)"/>
+    <path d="M744,914 H813" marker-end="url(#arrow)"/>
+  </g>
+  <g font-size="22" fill="#1B1F23">
+    <text x="620" y="286">push · open a pull request</text>
+    <text x="421" y="900" text-anchor="middle">no</text>
+    <text x="779" y="900" text-anchor="middle">yes</text>
+  </g>
+
+  <!-- cards -->
+  <g filter="url(#lift)">
+    <rect x="72" y="96" width="336" height="120" rx="16" fill="#FDDCB5" stroke="#B35C0F" stroke-width="2.5"/>
+    <rect x="432" y="96" width="336" height="120" rx="16" fill="#FDDCB5" stroke="#B35C0F" stroke-width="2.5"/>
+    <rect x="792" y="96" width="336" height="120" rx="16" fill="#FDDCB5" stroke="#B35C0F" stroke-width="2.5"/>
+
+    <rect x="72" y="416" width="336" height="110" rx="16" fill="#F7B267" stroke="#B35C0F" stroke-width="2.5"/>
+    <rect x="432" y="416" width="336" height="110" rx="16" fill="#F7B267" stroke="#B35C0F" stroke-width="2.5"/>
+    <rect x="792" y="416" width="336" height="110" rx="16" fill="#F7B267" stroke="#B35C0F" stroke-width="2.5"/>
+    <rect x="72" y="546" width="336" height="110" rx="16" fill="#F7B267" stroke="#B35C0F" stroke-width="2.5"/>
+    <rect x="432" y="546" width="336" height="110" rx="16" fill="#F7B267" stroke="#B35C0F" stroke-width="2.5"/>
+    <rect x="792" y="546" width="336" height="110" rx="16" fill="#F7B267" stroke="#B35C0F" stroke-width="2.5"/>
+    <rect x="72" y="712" width="1056" height="84" rx="16" fill="#F7B267" stroke="#B35C0F" stroke-width="2.5"/>
+
+    <rect x="72" y="864" width="312" height="100" rx="16" fill="#FFFFFF" stroke="#3D4650" stroke-width="2.5" stroke-dasharray="10 6"/>
+    <rect x="456" y="864" width="288" height="100" rx="16" fill="#FFFFFF" stroke="#1B1F23" stroke-width="2.5"/>
+    <rect x="816" y="864" width="312" height="100" rx="16" fill="#B8E2B4" stroke="#2F6B35" stroke-width="2.5"/>
+  </g>
+
+  <!-- step numbers -->
+  <g>
+    <g fill="#3D4650">
+      <circle cx="76" cy="100" r="17"/><circle cx="436" cy="100" r="17"/><circle cx="796" cy="100" r="17"/>
+      <circle cx="76" cy="420" r="17"/><circle cx="436" cy="420" r="17"/><circle cx="796" cy="420" r="17"/>
+      <circle cx="76" cy="550" r="17"/><circle cx="436" cy="550" r="17"/><circle cx="796" cy="550" r="17"/>
+    </g>
+    <g font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="middle">
+      <text x="76" y="107">1</text><text x="436" y="107">2</text><text x="796" y="107">3</text>
+      <text x="76" y="427">1</text><text x="436" y="427">2</text><text x="796" y="427">3</text>
+      <text x="76" y="557">4</text><text x="436" y="557">5</text><text x="796" y="557">6</text>
+    </g>
+  </g>
+
+  <!-- card text -->
+  <g text-anchor="middle" fill="#1B1F23">
+    <g font-size="24" font-weight="700">
+      <text x="240" y="136">Index validation</text>
+      <text x="600" y="136">Security check</text>
+      <text x="960" y="136">Validators and tests</text>
+
+      <text x="240" y="462">Pinned scanners</text>
+      <text x="600" y="462">Index and security checks</text>
+      <text x="960" y="454">SkillSpector, every skill</text>
+      <text x="240" y="592">Value-check gate</text>
+      <text x="600" y="592">Node validators</text>
+      <text x="960" y="592">Unit tests, run once</text>
+      <text x="600" y="748">Semgrep on changed lines</text>
+
+      <text x="228" y="906">Fix the root cause</text>
+      <text x="600" y="906">All required</text>
+      <text x="600" y="936">checks green?</text>
+      <text x="972" y="906">Ready for review</text>
+    </g>
+    <g font-size="20" fill="#2B323A">
+      <text x="240" y="168">validate-toolkit-indexes.sh</text>
+      <text x="240" y="196">catalogs, paths, sizes</text>
+      <text x="600" y="168">security-check-toolkit.sh</text>
+      <text x="600" y="196">scanners, injection scan</text>
+      <text x="960" y="168">npm run validate</text>
+      <text x="960" y="196">size budget, unit tests</text>
+
+      <text x="240" y="494">verified by SHA-256, cached</text>
+      <text x="600" y="494">required scanners must pass</text>
+      <text x="960" y="482">in parallel; an unchanged skill</text>
+      <text x="960" y="508">reuses today's passing report</text>
+      <text x="240" y="624">plus the duplicate-file gate</text>
+      <text x="600" y="624">indexes and always-on budget</text>
+      <text x="960" y="624">one process per test module</text>
+      <text x="600" y="778">scans only the lines the pull request adds or modifies</text>
+
+      <text x="228" y="938">then push again</text>
+      <text x="972" y="938">the owner decides the merge</text>
+    </g>
+  </g>
+</svg>
