@@ -20,6 +20,30 @@ env:
   SYFT_SHA256: "8fcb33017a0dc1058298c923c436d19dfa68ae93968e0b423248542e3afb9fc3"
   GRYPE_VERSION: "0.118.0"
   GRYPE_SHA256: "1d444c5e7360471815f7158f71935fcecc68a3c417d85c7344f770854300bba2"
+  TRIVY_VERSION: "0.77.0"
+  TRIVY_SHA256: "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
+  TRUFFLEHOG_VERSION: "3.100.1"
+  TRUFFLEHOG_SHA256: "b2460688116f29ce33f1afe16d14fef3fa3db928e74ba55a6c9fed392c60ad69"
+  HADOLINT_VERSION: "2.15.1"
+  HADOLINT_SHA256: "c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507"
+  # Every check named here must PASS; a skip (missing tool, unreachable database) fails the job.
+  SECURITY_REQUIRED_CHECKS: >-
+    Secrets scan with gitleaks,
+    Secrets scan with trufflehog,
+    Semgrep auto scan,
+    LLM surface prompt-injection scan,
+    YAML lint,
+    Shell script lint with shellcheck,
+    PowerShell lint with PSScriptAnalyzer,
+    Batch script scan with semgrep,
+    GitHub Actions lint with actionlint,
+    Dockerfile lint with hadolint,
+    Cloud-sync duplicate file check,
+    Toolkit index and genericity validation,
+    Sync tool link safety regression test,
+    SBOM generation with syft,
+    Vulnerability match with grype,
+    Filesystem scan with trivy
 
 jobs:
   validate:
@@ -43,7 +67,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y shellcheck
           pip install --upgrade pip
-          pip install yamllint semgrep
+          pip install --require-hashes -r .github/requirements/semgrep.lock
+          pip install yamllint==1.38.0
       - name: Install pinned scanners (checksum verified)
         run: |
           set -euo pipefail
@@ -60,23 +85,51 @@ jobs:
             "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz"
           fetch grype "$GRYPE_VERSION" "$GRYPE_SHA256" \
             "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/grype_${GRYPE_VERSION}_linux_amd64.tar.gz"
+          fetch trivy "$TRIVY_VERSION" "$TRIVY_SHA256" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          fetch trufflehog "$TRUFFLEHOG_VERSION" "$TRUFFLEHOG_SHA256" \
+            "https://github.com/trufflesecurity/trufflehog/releases/download/v${TRUFFLEHOG_VERSION}/trufflehog_${TRUFFLEHOG_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o /tmp/hadolint \
+            "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64"
+          echo "$HADOLINT_SHA256  /tmp/hadolint" | sha256sum -c -
+          sudo install -m 0755 /tmp/hadolint /usr/local/bin/hadolint
           gitleaks version && actionlint -version && syft version && grype version
+          trivy --version && trufflehog --version && hadolint --version
       - name: Install PSScriptAnalyzer
         shell: pwsh
         run: Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
-      - name: Install SkillSpector (best effort)
-        continue-on-error: true
-        run: pip install skillspector==2.13.7
+      - name: Install SkillSpector (required)
+        run: |
+          pip install skillspector==2.13.7
+          python3 -c "import skillspector"
       - name: Make shell scripts executable
         run: chmod +x scripts/*.sh scripts/templates/*.sh .codex/*.sh INFRA.sh
       - name: Regenerate provider compatibility surfaces
         run: ./scripts/sync-tool-configs.sh . --skip-agents-md --skip-github
       - name: Toolkit index and genericity validation
         run: ./scripts/validate-toolkit-indexes.sh
-      - name: Toolkit security check
+      - name: Toolkit security check (required scanners must pass)
         run: ./scripts/security-check-toolkit.sh
       - name: SkillSpector full skill scan
-        run: ./scripts/validate-skills-with-skillspector.sh --all || test "$?" -eq 127
+        run: ./scripts/validate-skills-with-skillspector.sh --all
+      - name: Resource value-check gate (new skills, workflows, agents, rules)
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          base="${PR_BASE_SHA:-${PUSH_BEFORE:-}}"
+          if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            base="HEAD~1"
+          fi
+          echo "value-check base: $base"
+          python3 scripts/check_value_checks.py --base "$base"
+      - name: Duplicate-file gate
+        run: |
+          if git ls-files | grep -E ' \([0-9]+\)\.'; then
+            echo "BLOCKED: remove duplicate files"
+            exit 1
+          fi
       - name: Toolkit validation (node validators + unit tests)
         run: SKIP_SECURITY_CHECK_TOOLKIT=1 npm run validate
       - name: Python unit tests
