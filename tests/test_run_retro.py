@@ -1860,5 +1860,15 @@ class InputEncodingAndGapTests(RetroCase):
 
 
 
+class ParseJsonDepthTests(RetroCase):
+    def test_too_deep_nesting_is_rejected_on_every_python(self):
+        with self.assertRaisesRegex(ValueError, "too deep"):
+            retro.parse_json("[" * (retro.MAX_JSON_DEPTH + 1) + "]" * (retro.MAX_JSON_DEPTH + 1))
+
+    def test_brackets_inside_strings_do_not_count(self):
+        deep_text = "[" * (retro.MAX_JSON_DEPTH + 5)
+        self.assertEqual(retro.parse_json(json.dumps({"a": deep_text})), {"a": deep_text})
+
+
 if __name__ == "__main__":
     unittest.main()
