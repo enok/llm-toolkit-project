@@ -33,7 +33,11 @@ def ledger_section(name: str, date: str, remaining: int) -> str:
 
 
 def run(cwd: Path, *args: str) -> str:
-    result = subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True, check=True)
+    result = subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True)
+    # Keep git's own message: an intermittent exit 128 on this Mac was undiagnosable without it.
+    if result.returncode:
+        raise AssertionError(f"git {' '.join(args)} exited {result.returncode} in {cwd}\n"
+                             f"stderr: {result.stderr.strip()}\nstdout: {result.stdout.strip()}")
     return result.stdout
 
 

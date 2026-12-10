@@ -284,7 +284,7 @@ has_python_manifest() {
 }
 
 has_dependency_manifest() {
-  find "${REPO_ROOT}" -type f \( \
+  grep -q . < <(find "${REPO_ROOT}" -type f \( \
     -name package.json -o \
     -name package-lock.json -o \
     -name pnpm-lock.yaml -o \
@@ -300,7 +300,7 @@ has_dependency_manifest() {
     -name Gemfile.lock -o \
     -name composer.lock -o \
     -name '*.csproj' \
-  \) -print -quit | grep -q .
+  \) -print -quit)
 }
 
 run_shellcheck() {
@@ -576,7 +576,7 @@ else
   skip_check "GitHub Actions lint with actionlint" ".github/workflows missing or actionlint is not installed"
 fi
 
-if have_executable_command hadolint && find "${REPO_ROOT}" -type f \( -name 'Dockerfile' -o -name '*.Dockerfile' \) -print -quit | grep -q .; then
+if have_executable_command hadolint && grep -q . < <(find "${REPO_ROOT}" -type f \( -name 'Dockerfile' -o -name '*.Dockerfile' \) -print -quit); then
   run_security_check "Dockerfile lint with hadolint" run_hadolint
 else
   skip_check "Dockerfile lint with hadolint" "no Dockerfiles found or hadolint is not installed"

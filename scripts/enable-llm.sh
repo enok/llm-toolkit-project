@@ -84,7 +84,7 @@ check_windows_symlink_prereq() {
     local reg_key="HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AppModelUnlock"
     local val
     val="$(reg query "$reg_key" /v AllowDevelopmentWithoutDevLicense 2>/dev/null | grep -i AllowDevelopment || true)"
-    if echo "$val" | grep -q "0x1"; then
+    if [[ $val == *0x1* ]]; then
         return 0  # Developer Mode is on
     fi
     echo -e "${YELLOW}Warning: Windows Developer Mode not detected.${NC}"
@@ -258,7 +258,7 @@ create_docs_structure() {
     
     # Copy docs/llm content
     if [ -d "$LLM_TOOLKIT_DIR/docs/llm" ]; then
-        cp -r "$LLM_TOOLKIT_DIR/docs/llm/"* "$docs_llm/" 2>/dev/null || true
+        cp -R "$LLM_TOOLKIT_DIR/docs/llm/"* "$docs_llm/" 2>/dev/null || true
         echo -e "${GREEN}✓ Installed: docs/llm${NC}"
     fi
 }
