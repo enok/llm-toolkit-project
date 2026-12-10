@@ -178,7 +178,7 @@ if [[ "$IS_TOOLKIT_REPO" -eq 0 ]]; then
     # Only mark paths that exist in the index
     existing_paths=()
     for p in "${link_paths[@]}"; do
-      if git ls-files "$p" 2>/dev/null | grep -q .; then
+      if grep -q . < <(git ls-files "$p" 2>/dev/null); then
         existing_paths+=("$p")
       fi
     done
