@@ -1984,6 +1984,14 @@ class MultiCorpusTests(KBTestCase):
         self.assertFalse((self.data / "state" / "compose.corpora.yml").exists())
         self.assertNotIn("compose.corpora.yml", " ".join(kb.compose_command(cfg, "up")))
 
+    def test_separator_in_path_is_refused(self):
+        odd = self.tmp / f"a{os.pathsep}b"
+        odd.mkdir()
+        (odd / "n.md").write_text("# n\n")
+        rc, _, err = self.run_main("init", "--data-dir", str(self.data), "--corpus", str(self.a), "--corpus", str(odd))
+        self.assertEqual(rc, 2)
+        self.assertIn("separates LLM_KB_CORPUS_DIRS", err)
+
     def test_labels_are_unique_and_safe(self):
         taken = set()
         self.assertEqual(kb.corpus_label("/x/code", taken), "code")

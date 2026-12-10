@@ -233,7 +233,8 @@ First run:
 
 Repeat `--corpus` to index several folders into one database (toolkit KB or
 project): `init --corpus ~/acme --corpus ~/code`. `init` stores them in
-`LLM_KB_CORPUS_DIRS` (separated by `:`, or `;` on Windows), and `kb.py` then:
+`LLM_KB_CORPUS_DIRS` (separated by `:`, or `;` on Windows; `init` refuses a
+folder whose path contains that separator), and `kb.py` then:
 
 - mounts each folder read-only at `/corpus/repo/<label>`, where the label is
   the folder name (`acme`, `code`; a repeated name gets `-2`). It writes the

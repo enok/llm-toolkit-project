@@ -577,6 +577,9 @@ def cmd_init(args) -> int:
     if args.data_dir:
         updates["LLM_KB_DATA_DIR"] = posix_abs(args.data_dir)
     if args.corpus:
+        if len(args.corpus) > 1 and any(os.pathsep in posix_abs(c) for c in args.corpus):
+            raise KBError(f"a corpus folder path contains {os.pathsep!r}, which separates LLM_KB_CORPUS_DIRS; "
+                          "rename or link the folder")
         if len(args.corpus) == 1:
             updates["LLM_KB_CORPUS_DIR"] = posix_abs(args.corpus[0])
             if current.get("LLM_KB_CORPUS_DIRS"):
