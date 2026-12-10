@@ -110,6 +110,11 @@ Evaluated and rejected; do not re-import without the listed re-evaluation condit
 - [ ] `scripts/validate-toolkit-indexes.sh` passed (PowerShell: `scripts/validate-toolkit-indexes.ps1`).
 - [ ] `scripts/security-check-toolkit.sh` passed (PowerShell: `scripts/security-check-toolkit.ps1`) or findings were fixed.
 
+## Known pitfalls
+
+- When a scanner's allowlist accepts a line number as well as a file, pin the reviewed entry to the line: a file-wide entry suppresses that rule for everything in the file, now and in future, while a pinned entry stops matching as soon as the text moves, which turns the check red and forces a fresh review. Verify the pin against the file before trusting it, since a pin on the wrong line hides an unrelated line and leaves the real finding blocking.
+- Write the allowlist reason as a description of what the line does, say plainly when a finding is a true positive that is nonetheless appropriate rather than recording it as a false positive, and record what the entry stops catching: position-based suppression still passes whatever later occupies those lines.
+
 ## Related
 
 - `rules/plugin-governance.md`
