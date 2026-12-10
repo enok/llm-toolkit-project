@@ -10,6 +10,11 @@ name: validate
 permissions:
   contents: read
 
+# A new push to a pull request cancels that pull request's run still in progress.
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   # Pinned scanner releases with their published SHA-256 checksums (bump deliberately).
   GITLEAKS_VERSION: "8.30.1"
@@ -60,6 +65,7 @@ jobs:
       #   pip downloads           7 days  (ISO week; picks up the latest pip and unpinned sub-dependencies)
       #   scanner archives       30 days  (calendar month; pinned by SHA-256 and re-checked every run)
       #   vulnerability DBs       1 day   (UTC day; trivy and grype publish new data at least daily)
+      #   SkillSpector reports    1 day   (UTC day; keyed per skill by content hash, see the scan step)
       - name: Compute cache buckets
         id: cache-date
         run: |
@@ -151,6 +157,15 @@ jobs:
         run: |
           pip install skillspector==2.13.7
           python3 -c "import skillspector"
+      # SkillSpector reports of skills that passed (1-day TTL). The script keys each report by
+      # the skill's file contents, the scanner version and the scan mode, re-applies the
+      # allowlist and severity gate to it, and rescans any skill without a fresh entry.
+      # actions/cache v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/skillspector
+          key: skillspector-v1-${{ runner.os }}-${{ steps.cache-date.outputs.day }}-${{ hashFiles('skills/**') }}
+          restore-keys: skillspector-v1-${{ runner.os }}-${{ steps.cache-date.outputs.day }}-
       - name: Make shell scripts executable
         run: chmod +x scripts/*.sh scripts/templates/*.sh .codex/*.sh INFRA.sh
       - name: Regenerate provider compatibility surfaces
@@ -159,8 +174,11 @@ jobs:
         run: ./scripts/validate-toolkit-indexes.sh
       - name: Toolkit security check (required scanners must pass)
         run: ./scripts/security-check-toolkit.sh
+      # Every skill is checked on every run: unchanged skills reuse today's cached report,
+      # the rest are scanned in parallel (one per CPU). Keep it before any step that runs
+      # skill scripts: a __pycache__ folder left inside a skill is a blocker for the scanner.
       - name: SkillSpector full skill scan
-        run: ./scripts/validate-skills-with-skillspector.sh --all
+        run: SKILLSPECTOR_CACHE_DIR="$HOME/.cache/skillspector" ./scripts/validate-skills-with-skillspector.sh --all
       - name: Resource value-check gate (new skills, workflows, agents, rules)
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -179,7 +197,12 @@ jobs:
             echo "BLOCKED: remove duplicate files"
             exit 1
           fi
-      - name: Toolkit validation (node validators + unit tests)
-        run: SKIP_SECURITY_CHECK_TOOLKIT=1 npm run validate
+      # `npm run validate` minus its unit-test run: the next step runs the suite once.
+      - name: Toolkit validation (node validators + always-on size)
+        run: |
+          set -euo pipefail
+          SKIP_SECURITY_CHECK_TOOLKIT=1 node scripts/validate-specialist-agent.js --all
+          npm run always-on:check
+      # Same discovery as `python3 -m unittest discover -s tests`, one process per module.
       - name: Python unit tests
-        run: python3 -m unittest discover -s tests -v
+        run: python3 scripts/run-unit-tests-parallel.py
