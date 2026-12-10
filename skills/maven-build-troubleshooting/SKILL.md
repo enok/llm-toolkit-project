@@ -75,6 +75,10 @@ mvn dependency:tree -Dverbose
 mvn clean verify
 ```
 
+## Known pitfalls
+
+- Do not narrow a Maven run with `-Dtest=...` to tolerate known failures: in one case it replaced the surefire excludes, so dozens of integration tests that needed a database emulator started and the run failed for an unrelated reason that looked like a regression. Run every test with `-Dmaven.test.failure.ignore=true` instead, skip a category with the flag the build already defines for it (`-DskipITs` and equivalents), and when a selector is unavoidable compare the run's test count with the expected total, since a count moving the wrong way means the selector changed the set; other runners whose command-line selector replaces rather than intersects configured filters have the same shape.
+
 ## Related
 
 - `skills/maven-release/SKILL.md`

@@ -8,6 +8,8 @@ Detail for the Known pitfalls in `SKILL.md`. Covers a cloud session working with
 - Extract or copy to a NEW folder on the mount, then overwrite each existing file in place: `cat new/file > old/file` (truncate + write, no delete permission needed). Verify with `md5sum`.
 - A command run through the bridge can hit its per-call timeout while the process keeps running: redirect output to a log file and poll the log.
 - Keep transfer folders outside `.git`; writes into `.git` are refused, so use a folder that is not excluded.
+- A tool that copies files out of a cloud-synced folder may refuse a just-created file for having more than one hard link; the refusal is transient while the sync client settles the file, although the message reads like a permanent property. Wait about a minute and retry the same path; copying to a new name does not help while the folder is still settling, and regenerating the file wastes the work.
+- When a write through the bridge times out, it may have landed, may still land, or may never have started: do not repeat it blindly. On the next contact list the target first, then write only what is missing, under a new name if the target already exists; keep the full state in a second place (a cloud copy or a project doc) so nothing is lost while the device is away.
 
 ## Zero-context patch from sandbox to device worktree
 

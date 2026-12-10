@@ -17,16 +17,23 @@ Security posture:
 - ``/search`` and ``/dedupe`` cover the knowledge sources (``repo``, ``inbox``) unless
   ``source`` names ``plugins`` (generated plugin capability cards) or ``all``, so a
   plugin card is never mistaken for toolkit knowledge or a duplicate of it.
+- Every write to the collection (the background scan and ``/reindex``) takes the
+  data folder's one-job lock (``job_lock.py``, ``/state/db-job.lock``) without
+  waiting; when another job (index, backup, ...) holds it the scan is skipped and
+  ``/reindex`` answers ``busy``, so a backup never copies a collection mid-write.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import os
+import signal
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import job_lock
 import kb_core
 
 log = logging.getLogger("kb.service")
@@ -42,6 +49,8 @@ LISTEN_PORT = 8011
 # published port works; compose publishes it on the host as 127.0.0.1 only.
 LISTEN_HOST = "0.0.0.0"  # nosec - container-internal, see compose ports
 ALLOWED_HOSTS = frozenset({"localhost", "127.0.0.1"})
+LOCK_OWNER = "service"  # the compose service name: stable when the container is re-created
+SHUTDOWN_SCAN_WAIT = 60
 
 
 class BadRequest(Exception):
@@ -117,10 +126,11 @@ def _text_param(payload: dict, key: str) -> str:
 
 
 class KBApp:
-    def __init__(self, store, config: kb_core.ServiceConfig | None = None, scanner=None):
+    def __init__(self, store, config: kb_core.ServiceConfig | None = None, scanner=None, lock_file=None):
         self.store = store
         self.config = config or kb_core.ServiceConfig()
         self.scanner = scanner
+        self.lock_file = lock_file  # None: no one-job lock (unit tests)
         self.stats = {"searches": 0, "hits": 0, "misses": 0}
         self._stats_lock = threading.Lock()
         self.routes = {
@@ -255,8 +265,13 @@ class KBApp:
     def reindex(self, _payload: dict) -> dict:
         if self.scanner is None:
             return {"indexed": []}
-        report = self.scanner.scan(delete_missing=False)
-        return {"indexed": report["indexed"]}
+        if self.lock_file is None:
+            return {"indexed": self.scanner.scan(delete_missing=False)["indexed"]}
+        with job_lock.held_if_free(self.lock_file, "reindex", LOCK_OWNER) as lock:
+            if lock is None:
+                holder = job_lock.read(self.lock_file) or {}
+                return {"indexed": [], "busy": holder.get("job", "unknown")}
+            return {"indexed": self.scanner.scan(delete_missing=False)["indexed"]}
 
 
     def verify(self, _payload: dict) -> dict:
@@ -331,10 +346,15 @@ class Handler(BaseHTTPRequestHandler):
         return
 
 
-def _background_scan(scanner, seconds: int, stop: threading.Event) -> None:
+def _background_scan(scanner, seconds: int, stop: threading.Event, lock_file=None) -> None:
     while not stop.is_set():
         try:
-            scanner.scan(delete_missing=False)
+            if lock_file is None:
+                scanner.scan(delete_missing=False)
+            else:
+                with job_lock.held_if_free(lock_file, "scan", LOCK_OWNER) as lock:
+                    if lock is not None:  # another job holds the data folder: skip this cycle
+                        scanner.scan(delete_missing=False)
         except Exception as exc:  # noqa: BLE001
             log.warning("background scan failed: %s", type(exc).__name__)
         stop.wait(seconds)
@@ -352,12 +372,28 @@ def main() -> int:
         log.error("%s", exc)
         return 2
     scanner = ingest.Scanner(kb, ingest.source_roots(cfg))
-    app = KBApp(kb, cfg, scanner)
+    lock_file = job_lock.lock_path(os.environ.get("KB_STATE_DIR", "/state"))
+    reclaimed = job_lock.reclaim_own_stale(lock_file, "scan", LOCK_OWNER) \
+        or job_lock.reclaim_own_stale(lock_file, "reindex", LOCK_OWNER)
+    if reclaimed:
+        log.warning("reclaimed this service's own stale %s lock from %s", reclaimed.get("job"),
+                    reclaimed.get("started_iso"))
+    app = KBApp(kb, cfg, scanner, lock_file)
     stop = threading.Event()
-    threading.Thread(target=_background_scan, args=(scanner, cfg.scan_seconds, stop), daemon=True).start()
+    scan_thread = threading.Thread(target=_background_scan, args=(scanner, cfg.scan_seconds, stop, lock_file),
+                                   daemon=True)
+    scan_thread.start()
     server = ThreadingHTTPServer((LISTEN_HOST, LISTEN_PORT), Handler)
     server.daemon_threads = True
     server.app = app
+
+    def on_sigterm(_signum, _frame):
+        # PID 1 in the container: without a handler `docker stop` waits out its timeout and kills.
+        log.info("SIGTERM: stopping")
+        stop.set()
+        threading.Thread(target=server.shutdown, daemon=True).start()
+
+    signal.signal(signal.SIGTERM, on_sigterm)
     log.info("serving collection %s on container port %d", cfg.collection, LISTEN_PORT)
     try:
         server.serve_forever()
@@ -365,6 +401,7 @@ def main() -> int:
         pass
     finally:
         stop.set()
+        scan_thread.join(timeout=SHUTDOWN_SCAN_WAIT)  # let a running scan finish and release its lock
         server.server_close()
     return 0
 

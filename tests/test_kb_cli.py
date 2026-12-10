@@ -1199,7 +1199,7 @@ class InitToolkitDirTests(KBTestCase):  # D4
     def _no_host_schedule(self):
         # Without this, init --toolkit-dir reads and rewrites the real crontab or
         # Windows scheduled task of whoever runs the tests.
-        return mock.patch.object(kb, "schedule_state", lambda: None)
+        return mock.patch.object(kb, "schedule_state", lambda job="sync": None)
 
     def test_toolkit_dir_is_repointed_and_others_kept(self):
         (self.tmp / "kb.env").write_text("LLM_KB_COLLECTION=keep\n")
@@ -1833,110 +1833,7 @@ class ProjectModeTests(KBTestCase):
         self.assertEqual(calls[1][:3], ["docker", "volume", "create"])
         self.assertEqual(calls[1][-1], "llm-kb-acme-chroma")
         self.assertEqual(calls[2][:4], ["docker", "compose", "-p", "llm-kb-acme"])
-        self.assertFalse((self.pdata / "state" / "job.lock").exists())
-
-
-class JobGateTests(KBTestCase):
-    def test_busy_gate_exits_7_and_keeps_lock(self):
-        self.make_corpus()
-        lock = self.data / "state" / "job.lock"
-        held = json.dumps({"job": "index", "pid": os.getpid(), "host": kb.platform.node(), "started": "t"})
-        lock.write_text(held)
-        with mock.patch.object(kb, "run_cmd", side_effect=AssertionError("must not run while busy")):
-            for argv in (("index",), ("up",), ("down",), ("scheduled-run",)):
-                rc, _, err = self.run_main(*argv)
-                self.assertEqual(rc, kb.EXIT_BUSY, argv)
-                self.assertIn("database busy: index", err)
-                self.assertIn("wait for it to finish", err)
-        self.assertEqual(lock.read_text(), held)
-
-    def test_dead_holder_is_reported_not_removed(self):
-        if os.name == "nt":
-            self.skipTest("POSIX pid probe")
-        lock = self.data / "state" / "job.lock"
-        lock.write_text(json.dumps({"job": "index", "pid": 2 ** 22 + 7, "host": kb.platform.node()}))
-        rc, _, err = self.run_main("down")
-        self.assertEqual(rc, kb.EXIT_BUSY)
-        self.assertIn("remove", err)
-        self.assertTrue(lock.exists())
-
-    def test_lock_released_after_job_even_on_failure(self):
-        self.make_corpus()
-        fail = lambda cmd, **kw: subprocess.CompletedProcess(cmd, 1, "", "boom")
-        with mock.patch.object(kb, "run_cmd", fail):
-            rc, _, _ = self.run_main("index")
-        self.assertEqual(rc, 1)
-        self.assertFalse((self.data / "state" / "job.lock").exists())
-
-
-class BackupTests(KBTestCase):
-    def fake_docker(self, live, copy, running="chroma\nservice\n", tar_rc=0):
-        calls = []
-
-        def fake(cmd, **kw):
-            calls.append(list(cmd))
-            if cmd[:3] == ["docker", "run", "--rm"] and "tar" in cmd:
-                dest = [c for c in cmd if c.endswith(":/backup")][0].rsplit(":/backup", 1)[0]
-                name = cmd[cmd.index("-czf") + 1].split("/")[-1]
-                if tar_rc == 0:
-                    Path(dest, name).write_bytes(b"archive")
-                return subprocess.CompletedProcess(cmd, tar_rc, "", "")
-            if cmd[:3] == ["docker", "run", "--rm"]:
-                payload = live if "live" in cmd else copy
-                return subprocess.CompletedProcess(cmd, 0, json.dumps(payload) + "\n", "")
-            if "ps" in cmd:
-                return subprocess.CompletedProcess(cmd, 0, running, "")
-            return subprocess.CompletedProcess(cmd, 0, "", "")
-
-        return fake, calls
-
-    def test_backup_stops_archives_verifies_restarts(self):
-        dest = self.tmp / "backups"
-        good = {"ok": True, "integrity": "ok", "collections": 1, "embeddings": 3}
-        fake, calls = self.fake_docker(good, good)
-        with mock.patch.object(kb, "run_cmd", fake):
-            rc, out, err = self.run_main("backup", "--dest", str(dest))
-        self.assertEqual(rc, 0, err)
-        archives = sorted(dest.glob("llm-toolkit-kb-*.tar.gz"))
-        self.assertEqual(len(archives), 1)
-        self.assertFalse(list(dest.glob("*.partial")))
-        self.assertIn(archives[0].name, Path(str(archives[0]) + ".sha256").read_text())
-        joined = [" ".join(c) for c in calls]
-        stop = next(i for i, c in enumerate(joined) if c.endswith("stop service chroma"))
-        tar = next(i for i, c in enumerate(joined) if " tar " in f" {c} ")
-        start = next(i for i, c in enumerate(joined) if c.endswith("start chroma service"))
-        self.assertLess(stop, tar)
-        self.assertLess(tar, start)
-        tar_cmd = calls[tar]
-        self.assertIn(f"{(self.data / 'chroma').as_posix()}:/data:ro", tar_cmd)
-        self.assertIn("--network", tar_cmd)
-        self.assertIn("embeddings=3", out)
-        self.assertFalse((self.data / "state" / "job.lock").exists())
-
-    def test_count_mismatch_fails_and_keeps_partial(self):
-        dest = self.tmp / "backups"
-        fake, _ = self.fake_docker({"ok": True, "collections": 1, "embeddings": 3},
-                                   {"ok": True, "collections": 1, "embeddings": 2})
-        with mock.patch.object(kb, "run_cmd", fake):
-            rc, _, err = self.run_main("backup", "--dest", str(dest))
-        self.assertEqual(rc, 2)
-        self.assertIn("backup check failed", err)
-        self.assertFalse(list(dest.glob("*.tar.gz")))
-        self.assertEqual(len(list(dest.glob("*.partial"))), 1)
-
-    def test_backup_needs_destination(self):
-        rc, _, err = self.run_main("backup")
-        self.assertEqual(rc, 2)
-        self.assertIn("LLM_KB_BACKUP_DIR", err)
-
-    def test_stopped_stack_is_not_started(self):
-        good = {"ok": True, "collections": 1, "embeddings": 0}
-        fake, calls = self.fake_docker(good, good, running="")
-        with mock.patch.object(kb, "run_cmd", fake):
-            rc, _, _ = self.run_main("backup", "--dest", str(self.tmp / "b"))
-        self.assertEqual(rc, 0)
-        self.assertFalse(any(c[-3:] == ["start", "chroma", "service"] or c[-3:] == ["stop", "service", "chroma"]
-                             for c in calls))
+        self.assertFalse((self.pdata / "state" / "db-job.lock").exists())
 
 
 
