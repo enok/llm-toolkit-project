@@ -54,15 +54,33 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Cache TTLs. GitHub caches have no expiry setting (an entry not read for 7 days is
+      # evicted), so each key carries a time bucket and restore-keys never reach an older
+      # bucket: when the bucket rolls over, the next run starts from an empty cache.
+      #   pip downloads           7 days  (ISO week; picks up the latest pip and unpinned sub-dependencies)
+      #   scanner archives       30 days  (calendar month; pinned by SHA-256 and re-checked every run)
+      #   vulnerability DBs       1 day   (UTC day; trivy and grype publish new data at least daily)
+      - name: Compute cache buckets
+        id: cache-date
+        run: |
+          {
+            echo "day=$(date -u +%Y-%m-%d)"
+            echo "week=$(date -u +%G-W%V)"
+            echo "month=$(date -u +%Y-%m)"
+          } >> "$GITHUB_OUTPUT"
       # actions/setup-python v7.0.0
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
         with:
           python-version: "3.12"
-          # pip's download cache; installs still check --require-hashes and the pinned versions.
-          cache: pip
-          cache-dependency-path: |
-            .github/requirements/semgrep.lock
-            .github/workflows/validate.yml
+      # pip download cache (7-day TTL); installs still enforce --require-hashes and the pinned versions.
+      # actions/cache v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/pip
+          key: >-
+            pip-v1-${{ runner.os }}-${{ steps.cache-date.outputs.week }}-${{
+            hashFiles('.github/requirements/semgrep.lock', '.github/workflows/validate.yml') }}
+          restore-keys: pip-v1-${{ runner.os }}-${{ steps.cache-date.outputs.week }}-
       # actions/setup-node v7.0.0
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
@@ -77,19 +95,16 @@ jobs:
           pip install --upgrade pip
           pip install --require-hashes -r .github/requirements/semgrep.lock
           pip install yamllint==1.38.0
-      - name: Compute cache date
-        id: cache-date
-        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
-      # Downloaded scanner archives. The cache only saves the download: every run
+      # Downloaded scanner archives (30-day TTL). The cache only saves the download: every run
       # re-checks each file's SHA-256 below and downloads it again on a mismatch.
       # actions/cache v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.cache/toolkit-scanners
-          key: scanners-v1-${{ runner.os }}-${{ hashFiles('.github/workflows/validate.yml') }}
-          restore-keys: scanners-v1-${{ runner.os }}-
-      # Vulnerability databases (trivy, grype): restored from the newest daily entry;
-      # each tool still checks its database age and updates a stale one itself.
+          key: scanners-v1-${{ runner.os }}-${{ steps.cache-date.outputs.month }}-${{ hashFiles('.github/workflows/validate.yml') }}
+          restore-keys: scanners-v1-${{ runner.os }}-${{ steps.cache-date.outputs.month }}-
+      # Vulnerability databases (trivy, grype), 1-day TTL: only today's entry is restored,
+      # and each tool still checks its database age and updates a stale one itself.
       # actions/cache v6.1.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -97,7 +112,6 @@ jobs:
             ~/.cache/trivy
             ~/.cache/grype
           key: vulndb-v1-${{ runner.os }}-${{ steps.cache-date.outputs.day }}
-          restore-keys: vulndb-v1-${{ runner.os }}-
       - name: Install pinned scanners (checksum verified)
         run: |
           set -euo pipefail
