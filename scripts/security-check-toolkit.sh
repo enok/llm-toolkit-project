@@ -272,7 +272,7 @@ run_semgrep() {
     targets+=("${path}")
   done < <(scoped_existing_paths)
 
-  PYTHONUTF8=1 SEMGREP_SETTINGS_FILE=/tmp/semgrep-settings.yml semgrep scan --config auto "${targets[@]}"
+  PYTHONUTF8=1 SEMGREP_SETTINGS_FILE=/tmp/semgrep-settings.yml semgrep scan --config auto --error "${targets[@]}"
 }
 
 has_node_manifest() {
@@ -372,7 +372,7 @@ run_cmd_semgrep() {
     return 0
   fi
 
-  PYTHONUTF8=1 SEMGREP_SETTINGS_FILE=/tmp/semgrep-settings.yml semgrep scan --config auto "${files[@]}"
+  PYTHONUTF8=1 SEMGREP_SETTINGS_FILE=/tmp/semgrep-settings.yml semgrep scan --config auto --error "${files[@]}"
 }
 
 run_llm_surface_security_scan() {
