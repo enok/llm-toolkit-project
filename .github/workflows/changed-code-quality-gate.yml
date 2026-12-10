@@ -1,9 +1,13 @@
 ---
 name: changed-code-quality-gate
 
+# Pull requests use `pull_request`, not `pull_request_target`: GitHub blocks
+# `pull_request_target` on public repositories by default, and the gate needs no
+# secrets or write token. The analyzer script and its policy still come from the
+# pull request's base commit (.quality-gate-runner), never from the candidate.
 "on":
   push:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
@@ -14,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout pull-request base policy
-        if: github.event_name == 'pull_request_target'
+        if: github.event_name == 'pull_request'
         # actions/checkout v4
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -56,12 +60,26 @@ jobs:
           path: candidate
           persist-credentials: false
       - name: Add immutable upstream base to fork checkout
-        if: github.event_name == 'pull_request_target'
+        if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: >-
           git -C candidate fetch --no-tags
           ../.quality-gate-runner "$BASE_SHA"
+      # A force-push leaves github.event.before outside the candidate's history; take that
+      # commit from the policy checkout so the gate diffs against it (a wider, never narrower,
+      # range) instead of failing to resolve it.
+      - name: Add pre-push commit to candidate checkout
+        if: >-
+          github.event_name == 'push' &&
+          github.event.before != '0000000000000000000000000000000000000000'
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if ! git -C candidate cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            git -C candidate fetch --no-tags --update-shallow ../.quality-gate-runner "$BEFORE_SHA"
+          fi
       - name: Add working-trunk base to new branch checkout
         if: >-
           github.event_name == 'push' &&
@@ -101,7 +119,7 @@ jobs:
           chmod +x "$hadolint_dir/hadolint"
           printf '%s\n' "$hadolint_dir" >> "$GITHUB_PATH"
       - name: Analyze pull-request changes with trusted policy
-        if: github.event_name == 'pull_request_target'
+        if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
