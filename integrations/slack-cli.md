@@ -20,3 +20,7 @@ mkdir -p "$HOME/.local/opt/slack-cli" && tar -xzf "$ASSET" -C "$HOME/.local/opt/
 ```
 
 Never automate `slack login` or pass tokens on the command line.
+
+## Long messages
+
+A message near 12,000 characters is refused with `msg_too_long` (observed through the Slack connector: about 11,500 characters were accepted, about 12,100 refused). Check the length before sending instead of finding the limit by a failed call. When a recurring mirror, such as a status table, grows with every row, split it before it reaches about 11,000 characters: send the parts as replies in the same thread, repeat the table's header rows in every part, and label them "part 1 of 2", "part 2 of 2", so the thread still carries the whole table.

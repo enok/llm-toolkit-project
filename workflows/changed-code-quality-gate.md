@@ -19,3 +19,7 @@ Mandatory for changed source code per `rules/changed-code-quality-gate-required.
 
 Never put secrets on the command line. CI wiring:
 `.github/workflows/changed-code-quality-gate.yml` (runs the gate from a protected revision).
+
+## Known pitfalls
+
+- In CI, a push run's base (`before`) is missing from the candidate's history after a force push or rebase; fetch it into the candidate instead of failing. Run the gate on `pull_request`, not `pull_request_target`, which public GitHub repositories block by default. Details: `docs/ci-pipeline-practices.md` > "GitHub Actions events".

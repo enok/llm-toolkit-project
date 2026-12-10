@@ -60,6 +60,7 @@ Return:
 
 ## Known pitfalls
 
+- An absence alert ("the job wrote nothing for N minutes") must count a heartbeat line the job writes on every run, never its event or fault lines: those appear only when something happens, so the alert fires on every quiet night and weekend and gets ignored. Keep the heartbeat a separate kind of line, make the event alert ignore it, and test the watchdog by pausing the job for longer than N.
 - When a wiki or runbook table links CloudWatch dashboards, alarms, or metrics, author the page in HTML content format (escape `&` as `&amp;` in hrefs), not Markdown, use the link shapes in `references/cloudwatch-observability-recovery.md`, and state on the page that each link opens in whichever AWS account the reader is signed into.
 
 ## Related Skills

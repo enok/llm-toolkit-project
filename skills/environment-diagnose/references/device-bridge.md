@@ -13,6 +13,7 @@ Detail for the Known pitfalls in `SKILL.md`. Covers a cloud session working with
 - [Windows security gate](#windows-security-gate)
 - [A command that reads standard input swallows the rest of a piped script](#a-command-that-reads-standard-input-swallows-the-rest-of-a-piped-script)
 - [Git over SSH from an automation-started process on macOS](#git-over-ssh-from-an-automation-started-process-on-macos)
+- [A here-document shell that starts a background job keeps repeating](#a-here-document-shell-that-starts-a-background-job-keeps-repeating)
 
 ## Moving and refreshing files through the bridge mount
 
@@ -111,3 +112,10 @@ export SSH_AUTH_SOCK=$(launchctl getenv SSH_AUTH_SOCK)
 ```
 
 Use it only in a session where the owner asked for git over SSH from that process. It grants no push authorization: never use it in a scheduled or unattended run, and never to get past a failed push probe (`workflows/knowledge-base-sync.md` says to report NOT POSTED and never look for other credentials).
+
+## A here-document shell that starts a background job keeps repeating
+
+Observed once over a device bridge; the cause was not established. A script fed to a shell through a here-document started a long job in the background (`nohup ... &`, standard input from the null device), printed a line, slept and showed the head of the job's log. Instead of ending, the shell repeated those last lines every two seconds, each time with a new background process id, and never reached its final line. The background job itself ran once and was not disturbed.
+
+- Happy path (observed once): list the processes to see which one repeats (the here-document shell, not the job), then stop that one shell by its process id. A job started with `nohup` keeps running after its parent shell ends, and its log stays one clean run.
+- Untested alternative: start the background job from a script file, or as the only command of one call, and read its log in a later call.

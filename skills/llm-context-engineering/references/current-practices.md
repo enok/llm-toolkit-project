@@ -55,4 +55,6 @@ Sources: <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best
 
 How this toolkit applies it: `rules/request-orchestration.md` and `tool-subagents/agent-orchestrator.md` own the routing, model-tier and validation contract; change behavior there, not here.
 
+Open question (2026-12, undecided): this toolkit fans out independent lanes in parallel by default (`AGENTS.md` principle 6), while the guidance above says to start with one agent and add subagents when evidence supports them. The two have not been reconciled. Until the owner decides, keep the toolkit's default and record per run what the fan-out cost in tokens (`scripts/token_usage.py`), so the decision can rest on measured runs.
+
 Source: <https://claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them>
