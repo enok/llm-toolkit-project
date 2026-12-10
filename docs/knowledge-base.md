@@ -113,6 +113,7 @@ comments. Process environment overrides file values.
 | `LLM_KB_DATA_DIR` | `~/.llm-toolkit/kb-data` | Persisted folder (layout above). |
 | `LLM_KB_TOOLKIT_DIR` | repo root of the running `kb.py` | Checkout that owns the compose stack. |
 | `LLM_KB_CORPUS_DIR` | `LLM_KB_TOOLKIT_DIR` | Checkout that gets indexed. |
+| `LLM_KB_CORPUS_DIRS` | empty | Several folders to index, separated by `:` (`;` on Windows). When set, it replaces `LLM_KB_CORPUS_DIR`. |
 | `LLM_KB_PORT` | `8011` | Host port of the KB service (127.0.0.1). |
 | `LLM_KB_COLLECTION` | `llm-toolkit` | Collection name. |
 | `LLM_KB_MAX_DISTANCE` | `0.55` | Default cosine-distance cut-off for search and hook. |
@@ -171,7 +172,7 @@ Each command is `./scripts/kb.sh <command>` or `.\scripts\kb.ps1 <command>`.
 
 | Command | Purpose |
 | --- | --- |
-| `init [--data-dir P] [--toolkit-dir P] [--corpus P] [--port N]` | Create the data folder, write `kb.env`. |
+| `init [--data-dir P] [--toolkit-dir P] [--corpus P]... [--port N]` | Create the data folder, write `kb.env`. Repeat `--corpus` for several folders (see Several corpus folders). |
 | `up [--build]`, `down`, `status [--json]` | Start, stop, inspect the stack. |
 | `index [--allow-mass-delete]` | Full re-index (`docker compose --profile tools run --rm -T ingest`). The flag lifts the 50% removal guard for that one run. |
 | `search "<q>" [-k N] [--kind K] [--source S] [--max-distance D] [--json]` | Print `distance  kind  <source>:<path> › heading` (with `[pending]` on inbox hits) and a 300-character excerpt per hit. Without `--source` it searches the knowledge sources (`repo` and `inbox`); `--source` is `repo`, `inbox`, `plugins` (capability cards) or `all`. The plain-text fallback with `--source plugins` reads the card folder. |
@@ -209,7 +210,7 @@ Setup errors (see `init`) exit 2. A command that finds the database busy
 
 `--project NAME` (or `LLM_KB_PROJECT=NAME`) runs a separate database for one
 project, next to the toolkit KB. `NAME` is 1-31 lowercase letters, digits or
-`-`. Put the flag before the command: `./scripts/kb.sh --project xtam status`.
+`-`. Put the flag before the command: `./scripts/kb.sh --project acme status`.
 
 | | Toolkit KB | Project `NAME` |
 | --- | --- | --- |
@@ -223,10 +224,31 @@ project, next to the toolkit KB. `NAME` is 1-31 lowercase letters, digits or
 First run:
 
 ```bash
-./scripts/kb.sh --project xtam init --corpus ~/code/xtam --port 8012
-./scripts/kb.sh --project xtam up --build
-./scripts/kb.sh --project xtam index
+./scripts/kb.sh --project acme init --corpus ~/code/acme --port 8012
+./scripts/kb.sh --project acme up --build
+./scripts/kb.sh --project acme index
 ```
+
+### Several corpus folders
+
+Repeat `--corpus` to index several folders into one database (toolkit KB or
+project): `init --corpus ~/acme --corpus ~/code`. `init` stores them in
+`LLM_KB_CORPUS_DIRS` (separated by `:`, or `;` on Windows), and `kb.py` then:
+
+- mounts each folder read-only at `/corpus/repo/<label>`, where the label is
+  the folder name (`acme`, `code`; a repeated name gets `-2`). It writes the
+  mounts to `<data>/state/compose.corpora.yml` and adds that file to every
+  compose call. The base `/corpus/repo` mount is the empty folder
+  `<data>/corpus-root`, which holds the mount points.
+- indexes paths as `repo:<label>/<path>`. The plain-text fallback search
+  covers every folder.
+- refuses `up`, `index` and `scheduled-run` while any folder is missing or empty.
+- skips the scheduled `git pull`, because the folders are not one checkout.
+
+`init --corpus P` with a single folder goes back to the classic layout and
+removes the overlay. Changing the folder list changes the indexed paths, so
+run `index` afterwards; files under the old paths are removed by the normal
+deletion guard (`--allow-mass-delete` when more than half disappear).
 
 - `kb.py` creates the named volume at the first `up` or `index`. It is
   declared `external`, so `docker compose down -v` cannot delete it. Never run
@@ -278,12 +300,12 @@ never live data. Set it once in the project's env file:
 Daily backup, macOS or Linux (`crontab -e`, 03:15 every day):
 
 ```text
-15 3 * * * /usr/bin/python3 <toolkit>/scripts/kb.py --project xtam backup >> ~/.llm-toolkit/projects/xtam/data/state/backup.log 2>&1
+15 3 * * * /usr/bin/python3 <toolkit>/scripts/kb.py --project acme backup >> ~/.llm-toolkit/projects/acme/data/state/backup.log 2>&1
 ```
 
 A busy database makes that night's run exit 7; it does not retry. Windows:
 a Task Scheduler task running
-`py <toolkit>\scripts\kb.py --project xtam backup`.
+`py <toolkit>\scripts\kb.py --project acme backup`.
 
 Restore: `down`, then in a container extract the archive into the empty
 volume (`docker run --rm -v llm-kb-NAME-chroma:/data -v <dest>:/b:ro
