@@ -11,9 +11,14 @@ Cloud control planes are eventually consistent and bill by reserved capacity, so
 - Multi-container billing reserves the sum of all containers' vCPU and memory, so do not estimate cost from one container. Compute the hourly cost first, keep max instances at 1 for a demo, and say "check the pricing page on the day".
 - Parallel image builds sharing a cache collide.
 - When a user-only step blocks (sign-in, billing), state it once and re-check state on resume; do not re-ask for the same step. A repeated user instruction authorizes the actions the plan already lists.
+- Do not combine a committed-use or reserved discount with an on-off schedule: it is billed for every hour of its term whether the resource runs or not. For a machine that runs only in working hours, the on-demand price for those hours is usually cheaper than the committed price for all hours, so compare the two before buying a commitment and quote the provider's own wording when stating it.
 
 ## Teardown plan (before the first apply)
 
 - Delete the billed service; keep registry images and a one-command redeploy.
 - Confirm the old URL returns 404.
 - Re-inspect live state after days of pause, and verify nothing billable remains.
+
+## Running a machine only in a time window
+
+- Run one idempotent reconciler job often (for example every 30 minutes, every day) that compares the timetable and a stored keep-until record with the actual state and starts or stops to match, instead of separate start and stop jobs. Separate jobs cannot honour a manual extension, miss a failed start or stop until the next day, and cannot tell a planned stop from a fault; the reconciler repeats a failed action at its next run, ends a manual start at its time, and raises faults that depend on the timetable itself, because a generic monitoring policy cannot be limited to hours.

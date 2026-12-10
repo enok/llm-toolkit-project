@@ -43,3 +43,8 @@ markers such as `file:///`, `C:/Users`, and `C:\Users`. Chrome print footers can
 otherwise expose the source machine path even when the body content looks clean.
 Keep Jira descriptions and comments repo-relative or refer to the attachment;
 do not paste absolute workstation paths.
+
+## Known pitfalls
+
+- When a PDF is built from Markdown with figures that cannot split across pages, page fill changes with every edit before a figure: test the possible figure positions with a fast build (reuse the rendered images, print, measure the blank part of each page) and pick by the worst page.
+- Add a separate keep-with-next style to the PDF stylesheet for the one-line lead-in before a figure: the style that keeps a paragraph with the table after it does not cover that lead-in, so a heading or lead-in can stand alone at a page foot.
