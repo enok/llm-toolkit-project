@@ -92,6 +92,7 @@ Plain-English prompts map to the shared rules, workflows, skills, and subagents 
 | validate the orchestration / LOA mode / long-running autonomous work | `agent-orchestrator-validation` | workflow | `agent-orchestrator`, `agent-orchestrator-evolution` |
 | judge subagent results / produce-validate-refine loop | `task-quality-loop` | workflow | `task-quality-judge`, `verifier` |
 | save tokens / reduce context usage / compact command output | `token-efficiency` | skill | `context-compaction` |
+| navigate code / find callers or definitions / code graph / cache responses | `token-efficiency` (`references/code-navigation-and-caching.md`) | skill | `project-discovery` |
 | compact this chat / preserve context / create a handoff | `context-compaction` | workflow | `capture-learning` |
 | create a specialist agent / specialist factory | `specialist-agent-factory` | workflow + skill | `llm-context-engineering`, `tool-subagents/README.md` |
 | improve the specialist / the validator got it wrong again | the matching `*-evolution` workflow (`pr-validator-evolution`, `documentation-reviewer-evolution`, `aws-alarm-investigator-evolution`, `diagram-creation-specialist-evolution`, `prod-doc-promoter-evolution`, `model-selector-evolution`, `agent-orchestrator-evolution`) | workflow | - |
