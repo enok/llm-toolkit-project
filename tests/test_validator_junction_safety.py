@@ -35,6 +35,13 @@ class ValidatorJunctionSafetyTest(unittest.TestCase):
         self.assertIn("git ls-files", body)
         self.assertNotIn("find ", body)
 
+    def test_reference_contents_check_uses_git_inventory(self) -> None:
+        script = (REPO_ROOT / "scripts" / "validate-toolkit-indexes.sh").read_text(encoding="utf-8")
+        body = function_body(script, "check_reference_contents")
+        self.assertIn("iter_scoped_markdown_files", body)
+        self.assertNotIn("find ", body)
+        self.assertIn("check_reference_contents\n", script.split("reference_files=(", 1)[1])
+
     def test_security_file_scans_avoid_recursive_overlay_walks(self) -> None:
         script = (REPO_ROOT / "scripts" / "security-check-toolkit.sh").read_text(encoding="utf-8")
         for name in ("has_files", "find_scoped_files_by_extension", "run_cloud_sync_duplicate_check"):

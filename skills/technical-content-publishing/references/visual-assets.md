@@ -12,6 +12,16 @@ Reuse, do not duplicate:
 - `skills/diagram-authoring` - diagram type, deterministic style, source-of-truth rules, SVG/PNG export.
 - `skills/markdown-pdf-export` - only if a PDF of the article itself is requested.
 
+## Contents
+
+- [Asset list](#asset-list)
+- [Design guidance](#design-guidance)
+- [Design rules](#design-rules)
+- [Portable render path (HTML to PNG and PDF)](#portable-render-path-html-to-png-and-pdf)
+- [Inspection and privacy gate](#inspection-and-privacy-gate)
+- [Related](#related)
+- [Storyboard-to-video pipeline (design notes)](#storyboard-to-video-pipeline-design-notes)
+
 ## Asset list
 
 | Asset | Spec | Basis |

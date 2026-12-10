@@ -14,6 +14,16 @@ keys in [tracker-schema.md](tracker-schema.md), lane prompts in
 
 Nothing here is approval to apply. The owner still marks rows in the tracker.
 
+## Contents
+
+- [1. Recruiter-view targeting](#1-recruiter-view-targeting)
+- [2. Master CV: Google's XYZ formula](#2-master-cv-googles-xyz-formula)
+- [3. Ten-second recruiter red-flag checklist](#3-ten-second-recruiter-red-flag-checklist)
+- [4. ATS match % method](#4-ats-match--method)
+- [5. Tailoring procedure](#5-tailoring-procedure)
+- [6. Apply kit](#6-apply-kit)
+- [Related](#related)
+
 ## 1. Recruiter-view targeting
 
 Run once at setup and on refresh. It turns the CV into the 20 titles a recruiter

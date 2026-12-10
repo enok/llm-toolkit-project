@@ -10,6 +10,20 @@ Fill every `<...>`. Each prompt carries the shared blocks below, so paste
 them with the template. Lanes return the four-block contract and never
 write outside their assigned output file or ID list.
 
+## Contents
+
+- [Lane table](#lane-table)
+- [Shared blocks (paste into every lane)](#shared-blocks-paste-into-every-lane)
+- [L1 - inventory chats, projects, artifacts (light)](#l1---inventory-chats-projects-artifacts-light)
+- [L2 - inventory agent sessions via browser (light)](#l2---inventory-agent-sessions-via-browser-light)
+- [L3 - inventory scheduled tasks to compact JSON (light)](#l3---inventory-scheduled-tasks-to-compact-json-light)
+- [L4 - classify (standard)](#l4---classify-standard)
+- [L5 - archive by ID list (light, browser)](#l5---archive-by-id-list-light-browser)
+- [L6 - delete chats by ID list (light, browser)](#l6---delete-chats-by-id-list-light-browser)
+- [L7 - delete scheduled tasks by ID list (light)](#l7---delete-scheduled-tasks-by-id-list-light)
+- [L8 - consolidate scheduled tasks (standard)](#l8---consolidate-scheduled-tasks-standard)
+- [L9 - verify live state (light)](#l9---verify-live-state-light)
+
 ## Lane table
 
 | Lane | Wave | Tier | Model / effort | Typical duration | Blocker limit |

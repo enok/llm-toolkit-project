@@ -7,6 +7,21 @@ tags: [medium, article, technical-writing, evidence, seo, disclosure]
 
 Companion to `skills/technical-content-publishing/SKILL.md`. Use it to draft `article.md` from a verified `fact-sheet.md`. Draft only: nothing here authorizes publishing.
 
+## Contents
+
+- [Platform facts (verified 2026-10-01)](#platform-facts-verified-2026-10-01)
+- [Deliverable format](#deliverable-format)
+- [Title and subtitle](#title-and-subtitle)
+- [Structure](#structure)
+- [Craft](#craft)
+- [Code and diagrams](#code-and-diagrams)
+- [SEO and discovery](#seo-and-discovery)
+- [Import versus paste](#import-versus-paste)
+- [Disclosure](#disclosure)
+- [Limit checks (run before handoff)](#limit-checks-run-before-handoff)
+- [Paste and upload steps (copy into HANDOFF.md)](#paste-and-upload-steps-copy-into-handoffmd)
+- [Pre-handoff checklist](#pre-handoff-checklist)
+
 ## Platform facts (verified 2026-10-01)
 
 Status legend: **primary** = the platform's own help or documentation page; **third-party** = secondary source, platform page not found or not fetchable; **unverified** = no usable source found, do not rely on it. Re-verify values before relying on them after a few months.

@@ -4,6 +4,16 @@ Detail behind `workflows/automation-maintenance.md`. Read when renaming a
 folder a scheduled task uses, firing a catch-up, scheduling a deferred
 follow-up, building chained tasks, or consolidating tasks.
 
+## Contents
+
+- [Attached folder rename](#attached-folder-rename)
+- [Catch-up after a usage limit](#catch-up-after-a-usage-limit)
+- [Many daily automations](#many-daily-automations)
+- [Deferred follow-ups](#deferred-follow-ups)
+- [Chained email-to-folder and workbook-update tasks](#chained-email-to-folder-and-workbook-update-tasks)
+- [Consolidation: pause only enabled repository writers](#consolidation-pause-only-enabled-repository-writers)
+- [Orphaned worktrees from parallel save requests](#orphaned-worktrees-from-parallel-save-requests)
+
 ## Attached folder rename
 
 A computer-bound scheduled task has attached folders ("folders" in its

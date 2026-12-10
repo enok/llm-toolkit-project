@@ -8,6 +8,16 @@ tags: [apache, nginx, api-gateway, elastic-beanstalk, log4j, slf4j, lambda, glue
 Use this reference when the evidence is local server logs, CloudWatch-ingested
 server logs, API access logs, or application logs.
 
+## Contents
+
+- [Apache and nginx access logs](#apache-and-nginx-access-logs)
+- [API Gateway access logs](#api-gateway-access-logs)
+- [Elastic Beanstalk and host logs](#elastic-beanstalk-and-host-logs)
+- [Log4j, SLF4J, and Java logs](#log4j-slf4j-and-java-logs)
+- [Lambda logs](#lambda-logs)
+- [Glue, Firehose, and ingestion logs](#glue-firehose-and-ingestion-logs)
+- [Evidence quality checklist](#evidence-quality-checklist)
+
 ## Apache and nginx access logs
 
 Common fields to extract:

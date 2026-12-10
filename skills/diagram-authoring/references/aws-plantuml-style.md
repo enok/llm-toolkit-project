@@ -7,6 +7,17 @@ tags: [aws, plantuml, diagrams, architecture]
 
 Use this reference when a repository already uses PlantUML for AWS architecture diagrams, or when the requested diagram needs AWS service icons.
 
+## Contents
+
+- [Source and attribution](#source-and-attribution)
+- [Include strategy](#include-strategy)
+- [Standard component diagram skeleton](#standard-component-diagram-skeleton)
+- [Standard sequence diagram skeleton](#standard-sequence-diagram-skeleton)
+- [Layout conventions extracted from proven diagrams](#layout-conventions-extracted-from-proven-diagrams)
+- [Compile, export, and visual review gate](#compile-export-and-visual-review-gate)
+- [Common failures](#common-failures)
+- [Security and privacy](#security-and-privacy)
+
 ## Source and attribution
 
 This guide adapts reusable patterns from:

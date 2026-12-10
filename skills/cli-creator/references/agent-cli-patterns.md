@@ -2,6 +2,18 @@
 
 Use this reference when designing the command surface for a new CLI Codex should run.
 
+## Contents
+
+- [Mental model](#mental-model)
+- [Help is interface](#help-is-interface)
+- [Prefer this command shape](#prefer-this-command-shape)
+- [Useful shapes from mature CLIs](#useful-shapes-from-mature-clis)
+- [Discovery, resolve, read, context](#discovery-resolve-read-context)
+- [Text, JSON, files, exit codes](#text-json-files-exit-codes)
+- [Pagination and breadth](#pagination-and-breadth)
+- [Raw escape hatch](#raw-escape-hatch)
+- [Companion skill pattern](#companion-skill-pattern)
+
 ## Mental model
 
 The CLI is Codex's command layer. It should turn a service, app, API, log source, or database into shell commands Codex can run repeatedly from any repo.

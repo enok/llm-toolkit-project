@@ -2,6 +2,20 @@
 
 Language-specific best practices for JavaScript and TypeScript projects. These apply to any JS/TS codebase regardless of framework — Node.js backends, full-stack apps, serverless functions, CLI tools, etc.
 
+## Contents
+
+- [Type Safety](#type-safety)
+- [Async & Concurrency](#async--concurrency)
+- [Error Handling](#error-handling)
+- [Dependency Injection (DI) — The Core Principle](#dependency-injection-di--the-core-principle)
+- [Language Fundamentals](#language-fundamentals)
+- [Logging](#logging)
+- [Testing](#testing)
+- [External Resource Access](#external-resource-access)
+- [Concurrency](#concurrency)
+- [Security](#security)
+- [Related Skills](#related-skills)
+
 ## Type Safety
 
 ### Strict TypeScript Configuration

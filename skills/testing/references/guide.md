@@ -1,6 +1,15 @@
 # Testing Best Practices
 
-Universal testing discipline that applies to any project and tech stack. Expanded from rules/testing.md with detailed code examples across Java, Python, and TypeScript.
+Universal testing discipline that applies to any project and tech stack. Detailed code examples across Java, Python, and TypeScript.
+
+## Contents
+
+- [Test Discipline — Non-Negotiables](#test-discipline--non-negotiables)
+- [AC-to-Test Traceability](#ac-to-test-traceability)
+- [Test Structure & Patterns](#test-structure--patterns)
+- [Mocking & Test Isolation](#mocking--test-isolation)
+- [Coverage & Test Pyramid](#coverage--test-pyramid)
+- [Related Skills](#related-skills)
 
 ## Test Discipline — Non-Negotiables
 

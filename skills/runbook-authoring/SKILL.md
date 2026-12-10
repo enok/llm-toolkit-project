@@ -58,5 +58,5 @@ Return:
 
 ## Related Rules
 
-- `rules/operational-doc-required.md` — recurring deploy/mitigation/rollback/triage work must become a runbook (mirrored locally in `references/operational-doc-required.md` for consumer repos)
+- `rules/operational-doc-required.md` — recurring deploy/mitigation/rollback/triage work must become a runbook
 - `rules/release-safety.md` — release runbooks must carry verification and rollback gates

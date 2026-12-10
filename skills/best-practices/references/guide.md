@@ -2,6 +2,16 @@
 
 Universal, language-agnostic engineering principles. This is the compiled expansion of every rule slug in the `best-practices` skill quick reference. Examples use Java, Python, or TypeScript interchangeably — the principles apply to any stack.
 
+## Contents
+
+- [SOLID Principles](#solid-principles)
+- [Clean Code](#clean-code)
+- [Error Handling & Defensive Programming](#error-handling--defensive-programming)
+- [Architecture & Separation of Concerns](#architecture--separation-of-concerns)
+- [Resilience & Operational Patterns](#resilience--operational-patterns)
+- [Anti-Patterns](#anti-patterns)
+- [Related Skills](#related-skills)
+
 ## SOLID Principles
 
 ### `solid-single-responsibility` — One Reason to Change

@@ -73,4 +73,4 @@ Produce or update:
 
 - Diagram type selection (read when choosing which diagram to create): `skills/diagram-authoring/references/diagram-type-standards.md`
 - Diagram format and placement (read before writing or placing a Mermaid diagram): [diagram-conventions.md](references/diagram-conventions.md)
-- Merging toolkit rules with repo-local instruction files (read when the repo has its own `AGENTS.md`/`CLAUDE.md` that may conflict with toolkit rules): [repository-context-layers.md](references/repository-context-layers.md) (mirrors `rules/repository-context-layers.md`)
+- Merging toolkit rules with repo-local instruction files (read when the repo has its own `AGENTS.md`/`CLAUDE.md` that may conflict with toolkit rules): `rules/repository-context-layers.md` (one copy, in the toolkit's on-demand rules)
