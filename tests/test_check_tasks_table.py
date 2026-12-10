@@ -41,7 +41,12 @@ def table_row(cells):
 
 
 def row(num, wave, status, tokens, sla, remaining, assets="skill:example-skill · script:scripts/example_check.py",
-        kb="no", complexity="standard", model="Claude Sonnet 5.5 / medium"):
+        kb="no", complexity=None, model=None):
+    # Alternate tiers by row so a default table passes the distinct-value check.
+    if complexity is None:
+        complexity = "light" if num % 2 else "standard"
+    if model is None:
+        model = "Claude Haiku 5.5 / low" if complexity.startswith("light") else "Claude Sonnet 5.5 / medium"
     return table_row([
         str(num), wave, f"Task {num}", assets, kb, complexity, model, status,
         "first-pass; notes/out.md", "—", "—", tokens, "0", sla, remaining,
@@ -353,6 +358,40 @@ class CheckTasksTableTests(unittest.TestCase):
                 rows = default_rows()
                 rows[0] = row(1, "W0", "completed", "10.0K", "00:05", "00:00", model=model)
                 self.assert_fails(ledger(rows=rows), "Model/Effort")
+
+    def test_model_above_tier_without_trigger_fails(self) -> None:
+        for complexity, model in (("light", "Claude Sonnet 5.5 / medium"), ("standard", "Claude Opus 5.5 / high"),
+                                  ("light", "Claude Opus 5.5 / medium")):
+            with self.subTest(complexity=complexity, model=model):
+                rows = default_rows()
+                rows[0] = row(1, "W0", "completed", "10.0K", "00:05", "00:00", complexity=complexity, model=model)
+                self.assert_fails(ledger(rows=rows), "row 1:", "runs above the", "no trigger in Complexity")
+
+    def test_model_above_tier_with_trigger_or_below_tier_passes(self) -> None:
+        rows = default_rows()
+        rows[0] = row(1, "W0", "completed", "10.0K", "00:05", "00:00",
+                      complexity="standard (escalated: security-sensitive judgment)", model="Claude Opus 5.5 / high")
+        rows[1] = row(2, "W1", "completed", "20.5K", "00:20", "00:00", complexity="deep", model="Claude Sonnet 5.5 / high")
+        code, out = self.run_check(ledger(rows=rows))
+        self.assertEqual(code, 0, out)
+
+    def test_one_model_on_every_row_fails_distinct_value_check(self) -> None:
+        rows = [
+            row(1, "W0", "completed", "10.0K", "00:05", "00:00", complexity="deep", model="Claude Opus 5.5 / high"),
+            row(2, "W1", "completed", "20.5K", "00:20", "00:00", complexity="deep", model="Claude Opus 5.5 / high"),
+            row(3, "W2", "running (dispatched 20:06)", "~4.0K", "00:10", "00:07", complexity="deep",
+                model="Claude Opus 5.5 / high"),
+            row(4, "W3", "pending", "—", "00:05", "00:05", complexity="deep", model="Claude Opus 5.5 / high"),
+        ]
+        self.assert_fails(ledger(rows=rows), "distinct-value check")
+
+    def test_all_light_rows_on_one_cheap_model_pass(self) -> None:
+        rows = [row(n, w, st, tok, sla, rem, complexity="light", model="Claude Haiku 5.5 / low")
+                for n, w, st, tok, sla, rem in (
+                    (1, "W0", "completed", "10.0K", "00:05", "00:00"), (2, "W1", "completed", "20.5K", "00:20", "00:00"),
+                    (3, "W2", "running (dispatched 20:06)", "~4.0K", "00:10", "00:07"), (4, "W3", "pending", "—", "00:05", "00:05"))]
+        code, out = self.run_check(ledger(rows=rows))
+        self.assertEqual(code, 0, out)
 
     def test_complexity_must_be_a_tier(self) -> None:
         rows = default_rows()

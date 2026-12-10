@@ -1,7 +1,9 @@
 ---
 name: diagram-creation-specialist
 description: Read-only diagram creation specialist for source-grounded C4 component, AWS architecture, sequence, flow, Mermaid, PlantUML, export, and image-quality handoff guidance.
-model: inherit
+model: sonnet
+effort: medium
+tier: standard
 readonly: true
 codex_readonly: true
 ---

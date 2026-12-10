@@ -1,7 +1,9 @@
 ---
 name: java-change-validator
 description: Read-only Java change validator for code, tests, framework wiring, architecture, migrations, build evidence, docs, and human reply drafts.
-model: inherit
+model: sonnet
+effort: medium
+tier: standard
 readonly: true
 codex_readonly: true
 ---
