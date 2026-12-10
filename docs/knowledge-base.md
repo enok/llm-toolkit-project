@@ -185,7 +185,7 @@ Each command is `./scripts/kb.sh <command>` or `.\scripts\kb.ps1 <command>`.
 | `sessions --since ISO [--root P] [--json] [--force]` | Opt-in session digest (see Security). |
 | `schedule install\|remove\|status [--hours 8-20/2] [--days 1-5]` | Manage the OS scheduler entry for the index refresh. |
 | `schedule install\|remove\|status --job backup [--at 02:30]` | Manage the separate daily backup entry (see Backups). |
-| `backup [--wait-minutes 60]` | Take, check and publish one snapshot (see Backups). Exit 0 published, 75 skipped (busy), 1 failed. |
+| `backup [--dest P] [--wait-minutes 60]` | Take, check and publish one snapshot (see Backups) to `--dest` or `LLM_KB_BACKUP_DIR`. Exit 0 published, 75 skipped (busy), 1 failed. |
 | `lock status`, `lock clear` | Show the one-job lock; `clear` removes it only when it is stale (exit 75 otherwise). |
 | `surfaces refresh [--dry-run]`, `surfaces status` | Run the corpus checkout's `install-global-surfaces` in apply mode (never forced) and record the HEAD it ran for; `status` says whether a refresh is due. |
 | `scheduled-run` | What the scheduler runs (see Scheduler). |
@@ -207,7 +207,73 @@ Exit codes for `check` and `add`:
 | `6` | Service unreachable. |
 
 `add` refuses on `3`, `4` and `6`, and on `5` unless `--allow-near` is given.
-Setup errors (see `init`) exit 2.
+Setup errors (see `init`) exit 2. A command that finds the database busy
+(see One-job lock) exits 75.
+
+## Per-project databases
+
+`--project NAME` (or `LLM_KB_PROJECT=NAME`) runs a separate database for one
+project, next to the toolkit KB. `NAME` is 1-31 lowercase letters, digits or
+`-`. Put the flag before the command: `./scripts/kb.sh --project xtam status`.
+
+| | Toolkit KB | Project `NAME` |
+| --- | --- | --- |
+| Env file | `~/.llm-toolkit/kb.env` | `~/.llm-toolkit/projects/NAME/kb.env` |
+| Data folder | `~/.llm-toolkit/kb-data` | `~/.llm-toolkit/projects/NAME/data` |
+| Compose project | `llm-toolkit-kb` | `llm-kb-NAME` (adds `kb/docker-compose.project.yml`) |
+| Chroma data | bind mount `<data>/chroma` | Docker named volume `llm-kb-NAME-chroma` |
+| Collection | `llm-toolkit` | `NAME` |
+| Port | 8011 | set at `init --port N` (required) |
+
+First run:
+
+```bash
+./scripts/kb.sh --project xtam init --corpus ~/code/xtam --port 8012
+./scripts/kb.sh --project xtam up --build
+./scripts/kb.sh --project xtam index
+```
+
+- `kb.py` creates the named volume at the first `up` or `index`. It is
+  declared `external`, so `docker compose down -v` cannot delete it. Never run
+  `docker volume rm` or `docker volume prune` without a fresh backup.
+- Never open the volume's files from the host. On Docker Desktop file locks
+  do not cross the VM, so a host read can corrupt the database. `backup` reads
+  it from inside a container.
+- `hook`, `surfaces` and the index `schedule` belong to the toolkit KB and
+  are refused with `--project`. `schedule ... --job backup` works per
+  project: its entry names carry the project
+  (`dev.llm-toolkit.kb-backup.NAME`, `# llm-toolkit-kb-backup:NAME`,
+  `llm-toolkit-kb-backup.NAME`), so entries never touch each other.
+- Moving an existing bind-mounted database into a volume: stop every
+  writer, copy from a read-only mount into the new volume, compare row counts,
+  integrity and file checksums on both sides before anything points at the
+  volume, and keep the old folder until the volume has a verified backup.
+
+### Lock and backup for a project
+
+A project database uses the same one-job lock and `backup` as the toolkit
+KB (see One-job lock and Backups below), with its own data folder, so its
+lock never blocks another database. `backup` mounts the project's data
+folder and its Chroma volume read-only in separate container paths and
+archives them under the same names (`chroma/`, `inbox/`, `archive/`), and
+stops and inspects the project's own containers (`llm-kb-NAME-chroma`).
+
+Daily backup for a project, after setting `LLM_KB_BACKUP_DIR` in its env
+file (for example `<Google Drive>/llm-memory/kb-backups/NAME`):
+
+```bash
+./scripts/kb.sh --project xtam schedule install --job backup --at 02:30
+```
+
+Restore a project: `down`, check the archive against its `.sha256`, then
+extract the archive's `chroma/` into the volume from a container (the
+volume must be empty; keep a copy of what it held):
+
+```bash
+docker run --rm -v llm-kb-NAME-chroma:/data -v <dest>:/b:ro llm-toolkit-kb:local -c "import tarfile; t = tarfile.open('/b/<archive>'); t.extractall('/tmp/x', filter='data'); import shutil; shutil.copytree('/tmp/x/chroma', '/data', dirs_exist_ok=True)"
+```
+
+then `up` and compare `status` with the manifest's `chunks`.
 
 ## HTTP API
 

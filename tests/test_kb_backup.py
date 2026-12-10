@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import unittest
@@ -38,7 +39,8 @@ class FakeDocker:
     def __call__(self, cmd, **kw):
         cmd = list(cmd)
         self.calls.append(cmd)
-        if cmd[:2] == ["docker", "info"] or cmd[:3] == ["docker", "image", "inspect"]:
+        if cmd[:2] == ["docker", "info"] or cmd[:3] in (["docker", "image", "inspect"],
+                                                        ["docker", "volume", "inspect"]):
             return proc(cmd)
         if cmd[:2] == ["docker", "ps"]:
             return proc(cmd, stdout="")
@@ -141,6 +143,25 @@ class BackupTests(KBTestCase):
         self.assertTrue(kb.backup_marker(kb.load_config()).exists())
         self.assertEqual(list(self.dest.iterdir()), [])
 
+    def test_a_stopped_stack_is_left_stopped(self):
+        docker = FakeDocker(self.staging)
+        answers = iter([kb.ServiceUnavailable("down"), {"chunks": 7}, {"chunks": 7}])
+
+        def health(cfg, method, path, payload=None, timeout=10):
+            value = next(answers)
+            if isinstance(value, Exception):
+                raise value
+            return value
+
+        with mock.patch.object(kb, "run_cmd", docker), mock.patch.object(kb, "http_json", health):
+            rc, text, _ = self.run_main("backup")
+        self.assertEqual(rc, 0, text)
+        self.assertIn("left stopped", text)
+        ups = [c for c in docker.calls if c[:2] == ["docker", "compose"] and "up" in c]
+        stop = docker.index_of(lambda c: c[:2] == ["docker", "compose"] and "stop" in c)
+        self.assertEqual(len(ups), 1)  # started once to read the count, never restarted after the copy
+        self.assertLess(docker.calls.index(ups[0]), stop)
+
     def test_bad_integrity_publishes_nothing(self):
         rc, _, _ = self.run_backup(FakeDocker(self.staging, integrity="*** corrupt"))
         self.assertEqual(rc, 1)
@@ -195,6 +216,74 @@ class BackupTests(KBTestCase):
         with mock.patch.object(kb, "run_cmd", lambda cmd, **kw: proc(cmd)):
             _, text, _ = self.run_main("doctor")
         self.assertIn("ok   recent verified backup - 0 h old", text)
+
+
+class ProjectBackupTests(KBTestCase):
+    """--project: the Chroma volume is mounted read-only on its own path and the project's containers are used."""
+
+    LAYOUT = False
+
+    def setUp(self):
+        super().setUp()
+        for key in ("LLM_KB_ENV_FILE", "LLM_KB_DATA_DIR", "LLM_KB_CORPUS_DIR"):
+            os.environ.pop(key)
+        self.make_corpus()
+        self.dest = self.tmp / "drive" / "xtam"
+        self.dest.mkdir(parents=True)
+        self.staging = self.tmp / "staging"
+        with mock.patch.object(kb, "run_cmd", lambda cmd, **kw: proc(cmd)):
+            self.assertEqual(self.run_main("--project", "xtam", "init", "--corpus", str(self.corpus),
+                                           "--port", "8012")[0], 0)
+        envf = self.home / ".llm-toolkit" / "projects" / "xtam" / "kb.env"
+        envf.write_text(envf.read_text() + f"LLM_KB_BACKUP_DIR={self.dest}\nLLM_KB_BACKUP_STAGING={self.staging}\n")
+
+    def test_project_backup_uses_volume_and_project_containers(self):
+        docker = FakeDocker(self.staging)
+        with FakeService() as svc:
+            envf = self.home / ".llm-toolkit" / "projects" / "xtam" / "kb.env"
+            envf.write_text(envf.read_text().replace("LLM_KB_PORT=8012", f"LLM_KB_PORT={svc.port}"))
+            with mock.patch.object(kb, "run_cmd", docker):
+                rc, text, _ = self.run_main("--project", "xtam", "backup")
+        self.assertEqual(rc, 0, text)
+        tar = next(c for c in docker.calls if c[:2] == ["docker", "run"] and kb.TAR_SCRIPT in c)
+        self.assertIn("llm-kb-xtam-chroma:/chroma:ro", tar)
+        self.assertIn("chroma=/chroma", tar)
+        self.assertIn("inbox=/src/inbox", tar)
+        inspect = next(c for c in docker.calls if c[:2] == ["docker", "inspect"])
+        self.assertEqual(inspect[-1], "llm-kb-xtam-chroma")
+        ps = next(c for c in docker.calls if c[:2] == ["docker", "ps"])
+        self.assertIn("label=com.docker.compose.project=llm-kb-xtam", ps)
+        self.assertEqual(len(list(self.dest.glob("xtam-*.manifest.json"))), 1)
+
+    def test_project_backup_schedule_has_its_own_names(self):
+        store = {"tab": ""}
+
+        def fake(cmd, **kw):
+            if cmd[:2] == ["crontab", "-l"]:
+                return proc(cmd, stdout=store["tab"])
+            if cmd[:2] == ["crontab", "-"]:
+                store["tab"] = kw["input"]
+            return proc(cmd)
+
+        with mock.patch.object(kb, "run_cmd", fake), mock.patch.object(kb, "detect_os", return_value="Linux"):
+            self.assertEqual(self.run_main("--project", "xtam", "schedule", "install", "--job", "backup")[0], 0)
+            os.environ.pop("LLM_KB_PROJECT", None)
+            (self.tmp / "toolkit.env").write_text(f"LLM_KB_BACKUP_DIR={self.dest}\n")
+            os.environ["LLM_KB_ENV_FILE"] = str(self.tmp / "toolkit.env")
+            self.assertEqual(self.run_main("schedule", "install", "--job", "backup")[0], 0)
+            lines = store["tab"].splitlines()
+            self.assertEqual(len(lines), 2)
+            self.assertTrue(any(l.endswith("# llm-toolkit-kb-backup:xtam") and "--project xtam backup" in l
+                                for l in lines))
+            self.assertEqual(self.run_main("schedule", "remove", "--job", "backup")[0], 0)  # toolkit entry only
+            self.assertEqual(store["tab"].splitlines(), [l for l in lines if l.endswith(":xtam")])
+            rc, _, err = self.run_main("--project", "xtam", "schedule", "install")
+            self.assertEqual(rc, 2)
+            self.assertIn("belongs to the toolkit KB", err)
+        task = kb.make_schtasks_args("2", "0-6", ["x"], task="llm-toolkit-kb-backup.xtam")[0]
+        self.assertEqual(kb.parse_win_tasks('"\\llm-toolkit-kb-backup.xtam","x"\n'), [])
+        self.assertEqual(kb.parse_win_tasks('"\\llm-toolkit-kb-backup.xtam","x"\n', kb.BACKUP_WIN_TASK), [])
+        self.assertEqual(task[task.index("/TN") + 1], "llm-toolkit-kb-backup.xtam")
 
 
 class BackupScheduleTests(KBTestCase):

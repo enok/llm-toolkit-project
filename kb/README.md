@@ -5,6 +5,7 @@ service run in Docker; the CLI is `scripts/kb.py` (wrappers `scripts/kb.sh`,
 `scripts/kb.ps1`).
 
 - `docker-compose.yml` - the `llm-toolkit-kb` stack (`chroma`, `service`, `ingest`); only `service` publishes a port, on `127.0.0.1`.
+- `docker-compose.project.yml` - overlay for a per-project database (`kb.py --project NAME`): named Chroma volume and per-project container names.
 - `service/` - service image sources (`kb_core.py`, `job_lock.py`, `store.py`, `ingest.py`, `service.py`). `job_lock.py` is the data folder's one-job lock, shared with `scripts/kb.py`; see "One-job lock" and "Backups" in the docs.
 
 Sources: `repo` (the corpus checkout), `inbox` (pending items) and `plugins`

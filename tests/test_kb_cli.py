@@ -1755,5 +1755,86 @@ class NoRealWaitTests(KBTestCase):
         self.assertEqual(real_sleeps, [])
 
 
+
+class ProjectModeTests(KBTestCase):
+    """--project: own env file, data folder, compose project, named volume, refused toolkit-only commands."""
+
+    LAYOUT = False
+
+    def setUp(self):
+        super().setUp()
+        for key in ("LLM_KB_ENV_FILE", "LLM_KB_DATA_DIR", "LLM_KB_CORPUS_DIR"):
+            os.environ.pop(key)
+        self.make_corpus()
+        self.pdata = self.home / ".llm-toolkit" / "projects" / "xtam" / "data"
+
+    def init(self, *extra):
+        return self.run_main("--project", "xtam", "init", "--corpus", str(self.corpus), *extra)
+
+    def test_init_requires_port_and_corpus(self):
+        rc, _, err = self.run_main("--project", "xtam", "init", "--port", "8012")
+        self.assertEqual(rc, 2)
+        self.assertIn("needs a corpus", err)
+        rc, _, err = self.init()
+        self.assertEqual(rc, 2)
+        self.assertIn("needs its own port", err)
+
+    def test_init_layout_env_and_compose_env(self):
+        rc, out, _ = self.init("--port", "8012")
+        self.assertEqual(rc, 0, out)
+        envf = self.home / ".llm-toolkit" / "projects" / "xtam" / "kb.env"
+        self.assertIn("LLM_KB_PROJECT=xtam", envf.read_text())
+        self.assertFalse((self.home / ".llm-toolkit" / "kb.env").exists())
+        for sub in kb.PROJECT_DATA_SUBDIRS:
+            self.assertTrue((self.pdata / sub).is_dir())
+        self.assertFalse((self.pdata / "chroma").exists())
+        vals = dict(l.split("=", 1) for l in (self.pdata / "state" / "compose.env").read_text().splitlines()
+                    if l and not l.startswith("#"))
+        self.assertEqual(vals["KB_COLLECTION"], "xtam")
+        self.assertEqual(vals["KB_PORT"], "8012")
+        self.assertEqual(vals["KB_STACK"], "llm-kb-xtam")
+        self.assertEqual(vals["KB_CHROMA_VOLUME"], "llm-kb-xtam-chroma")
+
+    def test_env_var_selects_project_and_compose_uses_overlay(self):
+        self.init("--port", "8012")
+        os.environ["LLM_KB_PROJECT"] = "xtam"
+        cfg = kb.load_config()
+        cmd = kb.compose_command(cfg, "up", "-d")
+        toolkit = Path(cfg["LLM_KB_TOOLKIT_DIR"])
+        self.assertEqual(cmd[:4], ["docker", "compose", "-p", "llm-kb-xtam"])
+        self.assertIn((toolkit / "kb" / "docker-compose.project.yml").as_posix(), cmd)
+        self.assertTrue((toolkit / "kb" / "docker-compose.project.yml").is_file())
+
+    def test_invalid_project_name(self):
+        rc, _, err = self.run_main("--project", "Bad_Name", "status")
+        self.assertEqual(rc, 2)
+        self.assertIn("invalid project name", err)
+
+    def test_toolkit_only_commands_refused(self):
+        self.init("--port", "8012")
+        for argv in (("schedule", "status"), ("hook", "status"), ("surfaces", "status")):
+            rc, _, err = self.run_main("--project", "xtam", *argv)
+            self.assertEqual(rc, 2, argv)
+            self.assertIn("belongs to the toolkit KB", err)
+
+    def test_up_creates_volume_then_starts(self):
+        self.init("--port", "8012")
+        calls = []
+
+        def fake(cmd, **kw):
+            calls.append(list(cmd))
+            missing = cmd[:3] == ["docker", "volume", "inspect"]
+            return subprocess.CompletedProcess(cmd, 1 if missing else 0, "", "")
+
+        with mock.patch.object(kb, "run_cmd", fake):
+            rc, _, _ = self.run_main("--project", "xtam", "up")
+        self.assertEqual(rc, 0)
+        self.assertEqual(calls[0], ["docker", "volume", "inspect", "llm-kb-xtam-chroma"])
+        self.assertEqual(calls[1][:3], ["docker", "volume", "create"])
+        self.assertEqual(calls[1][-1], "llm-kb-xtam-chroma")
+        self.assertEqual(calls[2][:4], ["docker", "compose", "-p", "llm-kb-xtam"])
+        self.assertFalse((self.pdata / "state" / "db-job.lock").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
