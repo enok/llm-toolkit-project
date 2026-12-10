@@ -124,6 +124,23 @@ class BackupTests(KBTestCase):
         self.assertEqual(list(self.dest.iterdir()), [])
         self.assertEqual(len(list((self.staging / "failed").glob("*.tar.gz"))), 1)
 
+    def test_failed_restart_is_an_error_even_after_a_good_copy(self):
+        docker = FakeDocker(self.staging)
+        original = docker.__call__
+
+        def up_fails(cmd, **kw):
+            c = list(cmd)
+            if c[:2] == ["docker", "compose"] and "up" in c:
+                docker.calls.append(c)
+                return proc(c, rc=1)
+            return original(cmd, **kw)
+
+        rc, text, _ = self.run_backup(up_fails)
+        self.assertEqual(rc, 1)
+        self.assertIn("run kb.py up", text)
+        self.assertTrue(kb.backup_marker(kb.load_config()).exists())
+        self.assertEqual(list(self.dest.iterdir()), [])
+
     def test_bad_integrity_publishes_nothing(self):
         rc, _, _ = self.run_backup(FakeDocker(self.staging, integrity="*** corrupt"))
         self.assertEqual(rc, 1)
@@ -208,6 +225,24 @@ class BackupScheduleTests(KBTestCase):
             self.assertEqual(self.run_main("schedule", "status", "--job", "backup")[0], 0)
             self.assertEqual(self.run_main("schedule", "remove", "--job", "backup")[0], 0)
             self.assertEqual(store["tab"], "0 1 * * * /bin/other\n")
+
+    def test_reinstall_keeps_the_backup_time_on_windows(self):
+        (self.tmp / "kb.env").write_text(f"LLM_KB_BACKUP_DIR={self.tmp / 'dest'}\n", encoding="utf-8")
+        created = []
+
+        def fake(cmd, **kw):
+            if cmd[:2] == ["schtasks", "/Query"]:
+                return proc(cmd, stdout='"\\llm-toolkit-kb-backup","x"\n')
+            if cmd[:2] == ["schtasks", "/Create"]:
+                created.append(cmd)
+            return proc(cmd)
+
+        with mock.patch.object(kb, "run_cmd", fake), mock.patch.object(kb, "detect_os", return_value="Windows"):
+            self.assertEqual(self.run_main("schedule", "install", "--job", "backup", "--at", "04:15")[0], 0)
+            created.clear()
+            kb.reinstall_schedule(kb.load_config())
+        backup = [c for c in created if "llm-toolkit-kb-backup" in c]
+        self.assertEqual(backup[0][backup[0].index("/ST") + 1], "04:15")
 
     def test_backup_entry_needs_a_destination(self):
         with mock.patch.object(kb, "run_cmd", side_effect=AssertionError("must not run")), \

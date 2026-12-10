@@ -1360,6 +1360,11 @@ def reinstall_schedule(cfg) -> None:
     state = schedule_state("backup")
     if state is not None:
         hour, minute = parse_at(DEFAULT_BACKUP_AT)
+        try:
+            saved = json.loads((data_dir(cfg) / "state" / "backup-schedule.json").read_text(encoding="utf-8"))
+            hour, minute = parse_at(saved["at"])
+        except (OSError, ValueError, KeyError, TypeError, KBError):
+            pass
         if state["hours"] and state["hours"].isdigit():
             hour = int(state["hours"])
         if state["minute"] and state["minute"].isdigit():
@@ -1376,6 +1381,8 @@ def cmd_schedule(args) -> int:
             if not backup_configured(cfg):
                 raise KBError("set LLM_KB_BACKUP_DIR in kb.env before scheduling backups")
             hour, minute = parse_at(args.at)
+            (data_dir(cfg) / "state" / "backup-schedule.json").write_text(
+                json.dumps({"at": f"{hour:02d}:{minute:02d}"}), encoding="utf-8")  # read back on reinstall
             return schedule_install(cfg, str(hour), "0-6", "backup", minute)  # daily
         return schedule_install(cfg, args.hours, args.days)
     if args.action == "remove":
@@ -1803,6 +1810,7 @@ def run_backup(cfg, dest: Path, staging: Path, notes: list) -> str:
         return "skipped"
     backup_marker(cfg).write_text(json.dumps({"started": iso(utcnow()), "archive": name}), encoding="utf-8")
     copied = False
+    restarted = False
     try:
         stop = run_compose(cfg, "stop", "-t", str(TIMEOUT_STOP), "service", "chroma",
                            timeout=TIMEOUT_STOP * 2 + 60)
@@ -1819,9 +1827,9 @@ def run_backup(cfg, dest: Path, staging: Path, notes: list) -> str:
         members = json.loads(tar.stdout.strip().splitlines()[-1])
         copied = True
     finally:
-        stack_restart(cfg, notes)  # always, even after a failed stop or copy; a failure leaves the marker
-    if not copied:
-        return "error"
+        restarted = stack_restart(cfg, notes)  # always, even after a failed stop or copy; a failure leaves the marker
+    if not copied or not restarted:
+        return "error"  # a stack left stopped is an error even when the copy is good
 
     verify = docker_kb_python([(staging.as_posix(), "/backup", "ro")], VERIFY_SCRIPT,
                               f"/backup/{name}", cfg["LLM_KB_COLLECTION"])
