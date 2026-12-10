@@ -1766,13 +1766,13 @@ class ProjectModeTests(KBTestCase):
         for key in ("LLM_KB_ENV_FILE", "LLM_KB_DATA_DIR", "LLM_KB_CORPUS_DIR"):
             os.environ.pop(key)
         self.make_corpus()
-        self.pdata = self.home / ".llm-toolkit" / "projects" / "xtam" / "data"
+        self.pdata = self.home / ".llm-toolkit" / "projects" / "acme" / "data"
 
     def init(self, *extra):
-        return self.run_main("--project", "xtam", "init", "--corpus", str(self.corpus), *extra)
+        return self.run_main("--project", "acme", "init", "--corpus", str(self.corpus), *extra)
 
     def test_init_requires_port_and_corpus(self):
-        rc, _, err = self.run_main("--project", "xtam", "init", "--port", "8012")
+        rc, _, err = self.run_main("--project", "acme", "init", "--port", "8012")
         self.assertEqual(rc, 2)
         self.assertIn("needs a corpus", err)
         rc, _, err = self.init()
@@ -1782,26 +1782,26 @@ class ProjectModeTests(KBTestCase):
     def test_init_layout_env_and_compose_env(self):
         rc, out, _ = self.init("--port", "8012")
         self.assertEqual(rc, 0, out)
-        envf = self.home / ".llm-toolkit" / "projects" / "xtam" / "kb.env"
-        self.assertIn("LLM_KB_PROJECT=xtam", envf.read_text())
+        envf = self.home / ".llm-toolkit" / "projects" / "acme" / "kb.env"
+        self.assertIn("LLM_KB_PROJECT=acme", envf.read_text())
         self.assertFalse((self.home / ".llm-toolkit" / "kb.env").exists())
         for sub in kb.PROJECT_DATA_SUBDIRS:
             self.assertTrue((self.pdata / sub).is_dir())
         self.assertFalse((self.pdata / "chroma").exists())
         vals = dict(l.split("=", 1) for l in (self.pdata / "state" / "compose.env").read_text().splitlines()
                     if l and not l.startswith("#"))
-        self.assertEqual(vals["KB_COLLECTION"], "xtam")
+        self.assertEqual(vals["KB_COLLECTION"], "acme")
         self.assertEqual(vals["KB_PORT"], "8012")
-        self.assertEqual(vals["KB_STACK"], "llm-kb-xtam")
-        self.assertEqual(vals["KB_CHROMA_VOLUME"], "llm-kb-xtam-chroma")
+        self.assertEqual(vals["KB_STACK"], "llm-kb-acme")
+        self.assertEqual(vals["KB_CHROMA_VOLUME"], "llm-kb-acme-chroma")
 
     def test_env_var_selects_project_and_compose_uses_overlay(self):
         self.init("--port", "8012")
-        os.environ["LLM_KB_PROJECT"] = "xtam"
+        os.environ["LLM_KB_PROJECT"] = "acme"
         cfg = kb.load_config()
         cmd = kb.compose_command(cfg, "up", "-d")
         toolkit = Path(cfg["LLM_KB_TOOLKIT_DIR"])
-        self.assertEqual(cmd[:4], ["docker", "compose", "-p", "llm-kb-xtam"])
+        self.assertEqual(cmd[:4], ["docker", "compose", "-p", "llm-kb-acme"])
         self.assertIn((toolkit / "kb" / "docker-compose.project.yml").as_posix(), cmd)
         self.assertTrue((toolkit / "kb" / "docker-compose.project.yml").is_file())
 
@@ -1813,7 +1813,7 @@ class ProjectModeTests(KBTestCase):
     def test_toolkit_only_commands_refused(self):
         self.init("--port", "8012")
         for argv in (("schedule", "status"), ("hook", "status"), ("surfaces", "status")):
-            rc, _, err = self.run_main("--project", "xtam", *argv)
+            rc, _, err = self.run_main("--project", "acme", *argv)
             self.assertEqual(rc, 2, argv)
             self.assertIn("belongs to the toolkit KB", err)
 
@@ -1827,13 +1827,101 @@ class ProjectModeTests(KBTestCase):
             return subprocess.CompletedProcess(cmd, 1 if missing else 0, "", "")
 
         with mock.patch.object(kb, "run_cmd", fake):
-            rc, _, _ = self.run_main("--project", "xtam", "up")
+            rc, _, _ = self.run_main("--project", "acme", "up")
         self.assertEqual(rc, 0)
-        self.assertEqual(calls[0], ["docker", "volume", "inspect", "llm-kb-xtam-chroma"])
+        self.assertEqual(calls[0], ["docker", "volume", "inspect", "llm-kb-acme-chroma"])
         self.assertEqual(calls[1][:3], ["docker", "volume", "create"])
-        self.assertEqual(calls[1][-1], "llm-kb-xtam-chroma")
-        self.assertEqual(calls[2][:4], ["docker", "compose", "-p", "llm-kb-xtam"])
+        self.assertEqual(calls[1][-1], "llm-kb-acme-chroma")
+        self.assertEqual(calls[2][:4], ["docker", "compose", "-p", "llm-kb-acme"])
         self.assertFalse((self.pdata / "state" / "db-job.lock").exists())
+
+
+
+class MultiCorpusTests(KBTestCase):
+    """Several corpus folders in one database: each mounted read-only at /corpus/repo/<label>."""
+
+    LAYOUT = False
+
+    def setUp(self):
+        super().setUp()
+        for key in ("LLM_KB_DATA_DIR", "LLM_KB_CORPUS_DIR"):
+            os.environ.pop(key)
+        self.a = self.tmp / "work" / "acme"
+        self.b = self.tmp / "other" / "code"
+        for folder, text in ((self.a, "# roadmap\nnightly ingestion plan\n"), (self.b, "# app\npayments service\n")):
+            folder.mkdir(parents=True)
+            (folder / "notes.md").write_text(text)
+
+    def init_two(self):
+        return self.run_main("init", "--data-dir", str(self.data), "--corpus", str(self.a), "--corpus", str(self.b))
+
+    def test_init_writes_dirs_overlay_and_mount_points(self):
+        rc, _, err = self.init_two()
+        self.assertEqual(rc, 0, err)
+        env = (self.tmp / "kb.env").read_text()
+        self.assertIn(f"LLM_KB_CORPUS_DIRS={self.a.as_posix()}{os.pathsep}{self.b.as_posix()}", env)
+        cfg = kb.load_config()
+        self.assertEqual(cfg["LLM_KB_CORPUS_DIR"], (self.data / "corpus-root").as_posix())
+        self.assertTrue((self.data / "corpus-root" / "acme").is_dir())
+        self.assertTrue((self.data / "corpus-root" / "code").is_dir())
+        overlay = (self.data / "state" / "compose.corpora.yml").read_text()
+        self.assertIn(json.dumps(f"{self.a.as_posix()}:/corpus/repo/acme:ro"), overlay)
+        self.assertEqual(overlay.count("/corpus/repo/code:ro"), 2)  # service and ingest
+        cmd = kb.compose_command(cfg, "up")
+        self.assertIn((self.data / "state" / "compose.corpora.yml").as_posix(), cmd)
+        kb.ensure_ready(cfg)
+
+    def test_back_to_one_corpus_clears_dirs_and_overlay(self):
+        self.init_two()
+        rc, _, _ = self.run_main("init", "--corpus", str(self.a))
+        self.assertEqual(rc, 0)
+        cfg = kb.load_config()
+        self.assertEqual(cfg["LLM_KB_CORPUS_DIR"], self.a.as_posix())
+        self.assertFalse(kb.multi_corpus(cfg))
+        self.assertFalse((self.data / "state" / "compose.corpora.yml").exists())
+        self.assertNotIn("compose.corpora.yml", " ".join(kb.compose_command(cfg, "up")))
+
+    def test_separator_in_path_is_refused(self):
+        odd = self.tmp / f"a{os.pathsep}b"
+        odd.mkdir()
+        (odd / "n.md").write_text("# n\n")
+        rc, _, err = self.run_main("init", "--data-dir", str(self.data), "--corpus", str(self.a), "--corpus", str(odd))
+        self.assertEqual(rc, 2)
+        self.assertIn("separates LLM_KB_CORPUS_DIRS", err)
+
+    def test_labels_are_unique_and_safe(self):
+        taken = set()
+        self.assertEqual(kb.corpus_label("/x/code", taken), "code")
+        self.assertEqual(kb.corpus_label("/y/code", taken), "code-2")
+        self.assertEqual(kb.corpus_label("/z/my notes!", taken), "my-notes")
+
+    def test_empty_folder_is_refused(self):
+        self.init_two()
+        (self.b / "notes.md").unlink()
+        with self.assertRaises(kb.KBError):
+            kb.ensure_ready(kb.load_config())
+
+    def test_fallback_search_spans_folders_with_labels(self):
+        self.init_two()
+        os.environ["LLM_KB_PORT"] = "1"  # nothing listens: forces the plain-text fallback
+        rc, out, _ = self.run_main("search", "payments service")
+        self.assertEqual(rc, 3)
+        self.assertIn("code/notes.md", out)
+        self.assertNotIn("acme/notes.md", out)
+
+    def test_scheduled_run_skips_pull(self):
+        self.init_two()
+        calls = []
+
+        def fake(cmd, **kw):
+            calls.append(list(cmd))
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        with mock.patch.object(kb, "run_cmd", fake), mock.patch.object(kb, "docker_ready", return_value=(True, "docker ok")):
+            rc, out, _ = self.run_main("scheduled-run")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("pull skipped (several corpus folders)", out)
+        self.assertFalse(any(c and Path(str(c[0])).name == "git" for c in calls))
 
 
 if __name__ == "__main__":

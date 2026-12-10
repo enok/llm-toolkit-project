@@ -74,11 +74,11 @@ class BackupTests(KBTestCase):
     def setUp(self):
         super().setUp()
         self.make_corpus()
-        self.dest = self.tmp / "drive" / "kb-backups" / "xtam"
+        self.dest = self.tmp / "drive" / "kb-backups" / "acme"
         self.dest.mkdir(parents=True)
         self.staging = self.tmp / "staging"
         (self.tmp / "kb.env").write_text(
-            f"LLM_KB_BACKUP_DIR={self.dest}\nLLM_KB_BACKUP_NAME=xtam\nLLM_KB_BACKUP_STAGING={self.staging}\n",
+            f"LLM_KB_BACKUP_DIR={self.dest}\nLLM_KB_BACKUP_NAME=acme\nLLM_KB_BACKUP_STAGING={self.staging}\n",
             encoding="utf-8")
 
     def run_backup(self, docker, *extra):
@@ -94,7 +94,7 @@ class BackupTests(KBTestCase):
         names = sorted(p.name for p in self.dest.iterdir())
         self.assertEqual(len(names), 3)
         archive = next(n for n in names if n.endswith(".tar.gz"))
-        self.assertTrue(archive.startswith("xtam-"))
+        self.assertTrue(archive.startswith("acme-"))
         self.assertIn(archive + ".sha256", names)
         manifest = json.loads(next(self.dest.glob("*.manifest.json")).read_text(encoding="utf-8"))
         self.assertEqual(manifest["chunks"], 7)
@@ -253,32 +253,32 @@ class ProjectBackupTests(KBTestCase):
         for key in ("LLM_KB_ENV_FILE", "LLM_KB_DATA_DIR", "LLM_KB_CORPUS_DIR"):
             os.environ.pop(key)
         self.make_corpus()
-        self.dest = self.tmp / "drive" / "xtam"
+        self.dest = self.tmp / "drive" / "acme"
         self.dest.mkdir(parents=True)
         self.staging = self.tmp / "staging"
         with mock.patch.object(kb, "run_cmd", lambda cmd, **kw: proc(cmd)):
-            self.assertEqual(self.run_main("--project", "xtam", "init", "--corpus", str(self.corpus),
+            self.assertEqual(self.run_main("--project", "acme", "init", "--corpus", str(self.corpus),
                                            "--port", "8012")[0], 0)
-        envf = self.home / ".llm-toolkit" / "projects" / "xtam" / "kb.env"
+        envf = self.home / ".llm-toolkit" / "projects" / "acme" / "kb.env"
         envf.write_text(envf.read_text() + f"LLM_KB_BACKUP_DIR={self.dest}\nLLM_KB_BACKUP_STAGING={self.staging}\n")
 
     def test_project_backup_uses_volume_and_project_containers(self):
         docker = FakeDocker(self.staging)
         with FakeService() as svc:
-            envf = self.home / ".llm-toolkit" / "projects" / "xtam" / "kb.env"
+            envf = self.home / ".llm-toolkit" / "projects" / "acme" / "kb.env"
             envf.write_text(envf.read_text().replace("LLM_KB_PORT=8012", f"LLM_KB_PORT={svc.port}"))
             with mock.patch.object(kb, "run_cmd", docker):
-                rc, text, _ = self.run_main("--project", "xtam", "backup")
+                rc, text, _ = self.run_main("--project", "acme", "backup")
         self.assertEqual(rc, 0, text)
         tar = next(c for c in docker.calls if c[:2] == ["docker", "run"] and kb.TAR_SCRIPT in c)
-        self.assertIn("llm-kb-xtam-chroma:/chroma:ro", tar)
+        self.assertIn("llm-kb-acme-chroma:/chroma:ro", tar)
         self.assertIn("chroma=/chroma", tar)
         self.assertIn("inbox=/src/inbox", tar)
         inspect = next(c for c in docker.calls if c[:2] == ["docker", "inspect"])
-        self.assertEqual(inspect[-1], "llm-kb-xtam-chroma")
+        self.assertEqual(inspect[-1], "llm-kb-acme-chroma")
         ps = next(c for c in docker.calls if c[:2] == ["docker", "ps"])
-        self.assertIn("label=com.docker.compose.project=llm-kb-xtam", ps)
-        self.assertEqual(len(list(self.dest.glob("xtam-*.manifest.json"))), 1)
+        self.assertIn("label=com.docker.compose.project=llm-kb-acme", ps)
+        self.assertEqual(len(list(self.dest.glob("acme-*.manifest.json"))), 1)
 
     def test_project_backup_schedule_has_its_own_names(self):
         store = {"tab": ""}
@@ -291,28 +291,28 @@ class ProjectBackupTests(KBTestCase):
             return proc(cmd)
 
         with mock.patch.object(kb, "run_cmd", fake), mock.patch.object(kb, "detect_os", return_value="Linux"):
-            self.assertEqual(self.run_main("--project", "xtam", "schedule", "install", "--job", "backup")[0], 0)
+            self.assertEqual(self.run_main("--project", "acme", "schedule", "install", "--job", "backup")[0], 0)
             os.environ.pop("LLM_KB_PROJECT", None)
             (self.tmp / "toolkit.env").write_text(f"LLM_KB_BACKUP_DIR={self.dest}\n")
             os.environ["LLM_KB_ENV_FILE"] = str(self.tmp / "toolkit.env")
             self.assertEqual(self.run_main("schedule", "install", "--job", "backup")[0], 0)
             lines = store["tab"].splitlines()
             self.assertEqual(len(lines), 2)
-            self.assertTrue(any(l.endswith("# llm-toolkit-kb-backup:xtam") and "--project xtam backup" in l
+            self.assertTrue(any(l.endswith("# llm-toolkit-kb-backup:acme") and "--project acme backup" in l
                                 for l in lines))
             self.assertEqual(self.run_main("schedule", "remove", "--job", "backup")[0], 0)  # toolkit entry only
-            self.assertEqual(store["tab"].splitlines(), [l for l in lines if l.endswith(":xtam")])
-            rc, _, err = self.run_main("--project", "xtam", "schedule", "install")
+            self.assertEqual(store["tab"].splitlines(), [l for l in lines if l.endswith(":acme")])
+            rc, _, err = self.run_main("--project", "acme", "schedule", "install")
             self.assertEqual(rc, 2)
             self.assertIn("belongs to the toolkit KB", err)
         csv = '"\\llm-toolkit-kb-backup.foo","x"\n"\\llm-toolkit-kb-backup.foo-bar","x"\n"\\llm-toolkit-kb-sync-08","x"\n'
         self.assertEqual(kb.parse_win_tasks(csv, "llm-toolkit-kb-backup.foo"), ["llm-toolkit-kb-backup.foo"])
         self.assertEqual(kb.parse_win_tasks(csv), ["llm-toolkit-kb-sync-08"])
         self.assertEqual(kb.parse_win_tasks('"\\llm-toolkit-kb-backup.foo-12","x"\n', "llm-toolkit-kb-backup.foo"), [])
-        task = kb.make_schtasks_args("2", "0-6", ["x"], task="llm-toolkit-kb-backup.xtam")[0]
-        self.assertEqual(kb.parse_win_tasks('"\\llm-toolkit-kb-backup.xtam","x"\n'), [])
-        self.assertEqual(kb.parse_win_tasks('"\\llm-toolkit-kb-backup.xtam","x"\n', kb.BACKUP_WIN_TASK), [])
-        self.assertEqual(task[task.index("/TN") + 1], "llm-toolkit-kb-backup.xtam")
+        task = kb.make_schtasks_args("2", "0-6", ["x"], task="llm-toolkit-kb-backup.acme")[0]
+        self.assertEqual(kb.parse_win_tasks('"\\llm-toolkit-kb-backup.acme","x"\n'), [])
+        self.assertEqual(kb.parse_win_tasks('"\\llm-toolkit-kb-backup.acme","x"\n', kb.BACKUP_WIN_TASK), [])
+        self.assertEqual(task[task.index("/TN") + 1], "llm-toolkit-kb-backup.acme")
 
 
 class BackupScheduleTests(KBTestCase):
