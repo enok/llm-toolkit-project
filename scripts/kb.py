@@ -1366,7 +1366,8 @@ def parse_win_tasks(csv_text: str, task=WIN_TASK) -> list:
         if not row:
             continue
         name = row[0].lstrip("\\")
-        if (name == task or name.startswith(task + "-")) and name not in names:
+        # exact name, or the name plus an hour suffix (-HH); a project's name may itself contain "-"
+        if re.fullmatch(re.escape(task) + r"(-\d\d)?", name) and name not in names:
             names.append(name)
     return names
 
@@ -1904,6 +1905,13 @@ def stack_restart(cfg, notes) -> bool:
     return True
 
 
+def restop(cfg, notes, status: str) -> str:
+    """Stop again a stack that the backup started only to read the count."""
+    run_compose(cfg, "stop", "-t", str(TIMEOUT_STOP), "service", "chroma", timeout=TIMEOUT_STOP * 2 + 60)
+    notes.append("stack left stopped, as it was before the backup")
+    return status
+
+
 def run_backup(cfg, dest: Path, staging: Path, notes: list) -> str:
     """The backup steps, with the lock already held. Returns ok, skipped or error."""
     ready, note = docker_ready()
@@ -1939,19 +1947,19 @@ def run_backup(cfg, dest: Path, staging: Path, notes: list) -> str:
         if run_compose(cfg, "up", "-d", "chroma", "service", timeout=TIMEOUT_COMPOSE_UP).returncode or \
                 not wait_for_health(cfg):
             notes.append("service not reachable, cannot read the chunk count")
-            return "error"
+            return restop(cfg, notes, "error")
         health = http_json(cfg, "GET", "/health", timeout=10)
     expected = health.get("chunks")
     if not isinstance(expected, int):
         notes.append("service did not report a chunk count")
-        return "error"
+        return "error" if was_up else restop(cfg, notes, "error")
 
     stamp = utcnow().strftime("%Y%m%dT%H%M%SZ")
     name = f"{backup_name(cfg)}-{stamp}.tar.gz"
     archive = staging / name
     if ingest_running(cfg):  # re-check right before stopping
         notes.append("an ingest container is running")
-        return "skipped"
+        return "skipped" if was_up else restop(cfg, notes, "skipped")
     backup_marker(cfg).write_text(json.dumps({"started": iso(utcnow()), "archive": name}), encoding="utf-8")
     copied = False
     restarted = False

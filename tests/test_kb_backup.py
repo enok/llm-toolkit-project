@@ -162,6 +162,31 @@ class BackupTests(KBTestCase):
         self.assertEqual(len(ups), 1)  # started once to read the count, never restarted after the copy
         self.assertLess(docker.calls.index(ups[0]), stop)
 
+    def test_a_stack_started_only_for_the_count_is_stopped_on_skip(self):
+        docker = FakeDocker(self.staging)
+        original = docker.__call__
+        ps_calls = []
+
+        def ingest_appears(cmd, **kw):
+            if list(cmd)[:2] == ["docker", "ps"]:
+                ps_calls.append(cmd)
+                return proc(cmd, stdout="abc\n" if len(ps_calls) > 1 else "")
+            return original(cmd, **kw)
+
+        answers = iter([kb.ServiceUnavailable("down"), {"chunks": 7}, {"chunks": 7}])
+
+        def health(cfg, method, path, payload=None, timeout=10):
+            value = next(answers)
+            if isinstance(value, Exception):
+                raise value
+            return value
+
+        with mock.patch.object(kb, "run_cmd", ingest_appears), mock.patch.object(kb, "http_json", health):
+            rc, text, _ = self.run_main("backup")
+        self.assertEqual(rc, kb.EXIT_BUSY)
+        self.assertIn("left stopped", text)
+        self.assertTrue(any(c[:2] == ["docker", "compose"] and "stop" in c for c in docker.calls))
+
     def test_bad_integrity_publishes_nothing(self):
         rc, _, _ = self.run_backup(FakeDocker(self.staging, integrity="*** corrupt"))
         self.assertEqual(rc, 1)
@@ -280,6 +305,9 @@ class ProjectBackupTests(KBTestCase):
             rc, _, err = self.run_main("--project", "xtam", "schedule", "install")
             self.assertEqual(rc, 2)
             self.assertIn("belongs to the toolkit KB", err)
+        csv = '"\\llm-toolkit-kb-backup.foo","x"\n"\\llm-toolkit-kb-backup.foo-bar","x"\n"\\llm-toolkit-kb-sync-08","x"\n'
+        self.assertEqual(kb.parse_win_tasks(csv, "llm-toolkit-kb-backup.foo"), ["llm-toolkit-kb-backup.foo"])
+        self.assertEqual(kb.parse_win_tasks(csv), ["llm-toolkit-kb-sync-08"])
         task = kb.make_schtasks_args("2", "0-6", ["x"], task="llm-toolkit-kb-backup.xtam")[0]
         self.assertEqual(kb.parse_win_tasks('"\\llm-toolkit-kb-backup.xtam","x"\n'), [])
         self.assertEqual(kb.parse_win_tasks('"\\llm-toolkit-kb-backup.xtam","x"\n', kb.BACKUP_WIN_TASK), [])
