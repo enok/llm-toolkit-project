@@ -237,8 +237,10 @@ First run:
 - `schedule`, `hook` and `surfaces` belong to the toolkit KB and are refused
   with `--project`. Schedule a project's index and backup with the OS
   scheduler (below).
-- Moving an existing bind-mounted database into a volume:
-  `skills/knowledge-base/references/volume-migration.md`.
+- Moving an existing bind-mounted database into a volume: stop every
+  writer, copy from a read-only mount into the new volume, compare row counts,
+  integrity and file checksums on both sides before anything points at the
+  volume, and keep the old folder until the volume has a verified backup.
 
 ### Job gate
 
