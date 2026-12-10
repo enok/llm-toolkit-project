@@ -1755,5 +1755,189 @@ class NoRealWaitTests(KBTestCase):
         self.assertEqual(real_sleeps, [])
 
 
+
+class ProjectModeTests(KBTestCase):
+    """--project: own env file, data folder, compose project, named volume, refused toolkit-only commands."""
+
+    LAYOUT = False
+
+    def setUp(self):
+        super().setUp()
+        for key in ("LLM_KB_ENV_FILE", "LLM_KB_DATA_DIR", "LLM_KB_CORPUS_DIR"):
+            os.environ.pop(key)
+        self.make_corpus()
+        self.pdata = self.home / ".llm-toolkit" / "projects" / "xtam" / "data"
+
+    def init(self, *extra):
+        return self.run_main("--project", "xtam", "init", "--corpus", str(self.corpus), *extra)
+
+    def test_init_requires_port_and_corpus(self):
+        rc, _, err = self.run_main("--project", "xtam", "init", "--port", "8012")
+        self.assertEqual(rc, 2)
+        self.assertIn("needs a corpus", err)
+        rc, _, err = self.init()
+        self.assertEqual(rc, 2)
+        self.assertIn("needs its own port", err)
+
+    def test_init_layout_env_and_compose_env(self):
+        rc, out, _ = self.init("--port", "8012")
+        self.assertEqual(rc, 0, out)
+        envf = self.home / ".llm-toolkit" / "projects" / "xtam" / "kb.env"
+        self.assertIn("LLM_KB_PROJECT=xtam", envf.read_text())
+        self.assertFalse((self.home / ".llm-toolkit" / "kb.env").exists())
+        for sub in kb.PROJECT_DATA_SUBDIRS:
+            self.assertTrue((self.pdata / sub).is_dir())
+        self.assertFalse((self.pdata / "chroma").exists())
+        vals = dict(l.split("=", 1) for l in (self.pdata / "state" / "compose.env").read_text().splitlines()
+                    if l and not l.startswith("#"))
+        self.assertEqual(vals["KB_COLLECTION"], "xtam")
+        self.assertEqual(vals["KB_PORT"], "8012")
+        self.assertEqual(vals["KB_STACK"], "llm-kb-xtam")
+        self.assertEqual(vals["KB_CHROMA_VOLUME"], "llm-kb-xtam-chroma")
+
+    def test_env_var_selects_project_and_compose_uses_overlay(self):
+        self.init("--port", "8012")
+        os.environ["LLM_KB_PROJECT"] = "xtam"
+        cfg = kb.load_config()
+        cmd = kb.compose_command(cfg, "up", "-d")
+        toolkit = Path(cfg["LLM_KB_TOOLKIT_DIR"])
+        self.assertEqual(cmd[:4], ["docker", "compose", "-p", "llm-kb-xtam"])
+        self.assertIn((toolkit / "kb" / "docker-compose.project.yml").as_posix(), cmd)
+        self.assertTrue((toolkit / "kb" / "docker-compose.project.yml").is_file())
+
+    def test_invalid_project_name(self):
+        rc, _, err = self.run_main("--project", "Bad_Name", "status")
+        self.assertEqual(rc, 2)
+        self.assertIn("invalid project name", err)
+
+    def test_toolkit_only_commands_refused(self):
+        self.init("--port", "8012")
+        for argv in (("schedule", "status"), ("hook", "status"), ("surfaces", "status")):
+            rc, _, err = self.run_main("--project", "xtam", *argv)
+            self.assertEqual(rc, 2, argv)
+            self.assertIn("belongs to the toolkit KB", err)
+
+    def test_up_creates_volume_then_starts(self):
+        self.init("--port", "8012")
+        calls = []
+
+        def fake(cmd, **kw):
+            calls.append(list(cmd))
+            missing = cmd[:3] == ["docker", "volume", "inspect"]
+            return subprocess.CompletedProcess(cmd, 1 if missing else 0, "", "")
+
+        with mock.patch.object(kb, "run_cmd", fake):
+            rc, _, _ = self.run_main("--project", "xtam", "up")
+        self.assertEqual(rc, 0)
+        self.assertEqual(calls[0], ["docker", "volume", "inspect", "llm-kb-xtam-chroma"])
+        self.assertEqual(calls[1][:3], ["docker", "volume", "create"])
+        self.assertEqual(calls[1][-1], "llm-kb-xtam-chroma")
+        self.assertEqual(calls[2][:4], ["docker", "compose", "-p", "llm-kb-xtam"])
+        self.assertFalse((self.pdata / "state" / "job.lock").exists())
+
+
+class JobGateTests(KBTestCase):
+    def test_busy_gate_exits_7_and_keeps_lock(self):
+        self.make_corpus()
+        lock = self.data / "state" / "job.lock"
+        held = json.dumps({"job": "index", "pid": os.getpid(), "host": kb.platform.node(), "started": "t"})
+        lock.write_text(held)
+        with mock.patch.object(kb, "run_cmd", side_effect=AssertionError("must not run while busy")):
+            for argv in (("index",), ("up",), ("down",), ("scheduled-run",)):
+                rc, _, err = self.run_main(*argv)
+                self.assertEqual(rc, kb.EXIT_BUSY, argv)
+                self.assertIn("database busy: index", err)
+                self.assertIn("wait for it to finish", err)
+        self.assertEqual(lock.read_text(), held)
+
+    def test_dead_holder_is_reported_not_removed(self):
+        if os.name == "nt":
+            self.skipTest("POSIX pid probe")
+        lock = self.data / "state" / "job.lock"
+        lock.write_text(json.dumps({"job": "index", "pid": 2 ** 22 + 7, "host": kb.platform.node()}))
+        rc, _, err = self.run_main("down")
+        self.assertEqual(rc, kb.EXIT_BUSY)
+        self.assertIn("remove", err)
+        self.assertTrue(lock.exists())
+
+    def test_lock_released_after_job_even_on_failure(self):
+        self.make_corpus()
+        fail = lambda cmd, **kw: subprocess.CompletedProcess(cmd, 1, "", "boom")
+        with mock.patch.object(kb, "run_cmd", fail):
+            rc, _, _ = self.run_main("index")
+        self.assertEqual(rc, 1)
+        self.assertFalse((self.data / "state" / "job.lock").exists())
+
+
+class BackupTests(KBTestCase):
+    def fake_docker(self, live, copy, running="chroma\nservice\n", tar_rc=0):
+        calls = []
+
+        def fake(cmd, **kw):
+            calls.append(list(cmd))
+            if cmd[:3] == ["docker", "run", "--rm"] and "tar" in cmd:
+                dest = [c for c in cmd if c.endswith(":/backup")][0].rsplit(":/backup", 1)[0]
+                name = cmd[cmd.index("-czf") + 1].split("/")[-1]
+                if tar_rc == 0:
+                    Path(dest, name).write_bytes(b"archive")
+                return subprocess.CompletedProcess(cmd, tar_rc, "", "")
+            if cmd[:3] == ["docker", "run", "--rm"]:
+                payload = live if "live" in cmd else copy
+                return subprocess.CompletedProcess(cmd, 0, json.dumps(payload) + "\n", "")
+            if "ps" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, running, "")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        return fake, calls
+
+    def test_backup_stops_archives_verifies_restarts(self):
+        dest = self.tmp / "backups"
+        good = {"ok": True, "integrity": "ok", "collections": 1, "embeddings": 3}
+        fake, calls = self.fake_docker(good, good)
+        with mock.patch.object(kb, "run_cmd", fake):
+            rc, out, err = self.run_main("backup", "--dest", str(dest))
+        self.assertEqual(rc, 0, err)
+        archives = sorted(dest.glob("llm-toolkit-kb-*.tar.gz"))
+        self.assertEqual(len(archives), 1)
+        self.assertFalse(list(dest.glob("*.partial")))
+        self.assertIn(archives[0].name, Path(str(archives[0]) + ".sha256").read_text())
+        joined = [" ".join(c) for c in calls]
+        stop = next(i for i, c in enumerate(joined) if c.endswith("stop service chroma"))
+        tar = next(i for i, c in enumerate(joined) if " tar " in f" {c} ")
+        start = next(i for i, c in enumerate(joined) if c.endswith("start chroma service"))
+        self.assertLess(stop, tar)
+        self.assertLess(tar, start)
+        tar_cmd = calls[tar]
+        self.assertIn(f"{(self.data / 'chroma').as_posix()}:/data:ro", tar_cmd)
+        self.assertIn("--network", tar_cmd)
+        self.assertIn("embeddings=3", out)
+        self.assertFalse((self.data / "state" / "job.lock").exists())
+
+    def test_count_mismatch_fails_and_keeps_partial(self):
+        dest = self.tmp / "backups"
+        fake, _ = self.fake_docker({"ok": True, "collections": 1, "embeddings": 3},
+                                   {"ok": True, "collections": 1, "embeddings": 2})
+        with mock.patch.object(kb, "run_cmd", fake):
+            rc, _, err = self.run_main("backup", "--dest", str(dest))
+        self.assertEqual(rc, 2)
+        self.assertIn("backup check failed", err)
+        self.assertFalse(list(dest.glob("*.tar.gz")))
+        self.assertEqual(len(list(dest.glob("*.partial"))), 1)
+
+    def test_backup_needs_destination(self):
+        rc, _, err = self.run_main("backup")
+        self.assertEqual(rc, 2)
+        self.assertIn("LLM_KB_BACKUP_DIR", err)
+
+    def test_stopped_stack_is_not_started(self):
+        good = {"ok": True, "collections": 1, "embeddings": 0}
+        fake, calls = self.fake_docker(good, good, running="")
+        with mock.patch.object(kb, "run_cmd", fake):
+            rc, _, _ = self.run_main("backup", "--dest", str(self.tmp / "b"))
+        self.assertEqual(rc, 0)
+        self.assertFalse(any(c[-3:] == ["start", "chroma", "service"] or c[-3:] == ["stop", "service", "chroma"]
+                             for c in calls))
+
+
 if __name__ == "__main__":
     unittest.main()
