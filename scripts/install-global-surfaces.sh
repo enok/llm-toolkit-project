@@ -11,6 +11,7 @@
 # Usage:
 #   ./scripts/install-global-surfaces.sh [--apply] [--tools <list>]
 #       [--force] [--toolkit-root <path>] [--home <path>]
+#       [--claude-skill-budget <chars>]
 #
 # Default mode is a dry-run: it prints the plan and changes nothing on
 # disk. Pass --apply to create/update the links and managed blocks.
@@ -24,6 +25,11 @@
 #                     contains this script).
 #   --home           Home directory to install into (default: $HOME).
 #                     Use this to test against a scratch directory.
+#   --claude-skill-budget <chars>
+#                     Opt-in: set env.SLASH_COMMAND_TOOL_CHAR_BUDGET in
+#                     ~/.claude/settings.json so Claude Code lists every
+#                     skill with its description (backed up first; needs
+#                     python3). Without it settings.json is never touched.
 #
 # Exit status: non-zero only when --apply hits at least one blocked path
 # (an existing non-link path with --force not given). A dry-run always
@@ -43,6 +49,7 @@ FORCE=0
 TOOLS_ARG="auto"
 TOOLKIT_ROOT=""
 HOME_DIR="${HOME:-}"
+SKILL_BUDGET=""
 BACKUP_TS="$(date +%Y%m%d%H%M%S)"
 
 usage() {
@@ -55,6 +62,8 @@ Usage: ./scripts/install-global-surfaces.sh [--apply] [--tools <list>] [--force]
   --force            Replace a blocking non-link path (backed up first).
   --toolkit-root     Toolkit repository root (default: this script's repo root).
   --home             Home directory to install into (default: $HOME).
+  --claude-skill-budget <chars>
+                     Opt-in: set SLASH_COMMAND_TOOL_CHAR_BUDGET in ~/.claude/settings.json (needs python3).
   -h, --help         Show this help.
 USAGE
 }
@@ -69,6 +78,8 @@ while [[ $# -gt 0 ]]; do
     --toolkit-root=*) TOOLKIT_ROOT="${1#*=}"; shift ;;
     --home) HOME_DIR="${2:?--home requires a value}"; shift 2 ;;
     --home=*) HOME_DIR="${1#*=}"; shift ;;
+    --claude-skill-budget) SKILL_BUDGET="${2:?--claude-skill-budget requires a value}"; shift 2 ;;
+    --claude-skill-budget=*) SKILL_BUDGET="${1#*=}"; shift ;;
     -h|--help) usage; exit 0 ;;
     *)
       echo "Error: unknown argument: $1" >&2
@@ -77,6 +88,11 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [[ -n "$SKILL_BUDGET" && ! "$SKILL_BUDGET" =~ ^[1-9][0-9]*$ ]]; then
+  echo "Error: --claude-skill-budget must be a positive integer: $SKILL_BUDGET" >&2
+  exit 2
+fi
 
 if [[ -z "$TOOLKIT_ROOT" ]]; then
   TOOLKIT_ROOT="$DEFAULT_TOOLKIT_ROOT"
@@ -455,6 +471,53 @@ install_claude() {
   install_skill_dir "claude" "$base/skills" ""
   plan_link_surface "claude" "agents" "$base/agents" "$TOOLKIT_ROOT/tool-subagents"
   managed_block_apply "claude" "CLAUDE.md" "$base/CLAUDE.md"
+  [[ -n "$SKILL_BUDGET" ]] && claude_skill_budget "$base/settings.json"
+  return 0
+}
+
+# Claude Code trims skill descriptions to a shared listing budget; with many
+# skills the toolkit's lose their descriptions and stop auto-triggering.
+claude_skill_budget() {
+  local file="$1" action
+  if ! command -v python3 >/dev/null 2>&1; then
+    add_row "claude" "settings.json" "skipped" "python3 not found; set env.SLASH_COMMAND_TOOL_CHAR_BUDGET by hand"
+    return 0
+  fi
+  if ! action="$(python3 - "$file" "$SKILL_BUDGET" "$APPLY" "$BACKUP_TS" <<'PY'
+import json, os, shutil, sys
+path, budget, apply, stamp = sys.argv[1], sys.argv[2], sys.argv[3] == "1", sys.argv[4]
+data = {}
+if os.path.exists(path):
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    try:
+        data = json.loads(text) if text.strip() else {}
+    except ValueError:
+        raise SystemExit(1)
+    if not isinstance(data, dict) or not isinstance(data.get("env", {}), dict):
+        raise SystemExit("settings.json is not a JSON object with an env object")
+env = data.setdefault("env", {})
+if env.get("SLASH_COMMAND_TOOL_CHAR_BUDGET") == budget:
+    print("unchanged")
+    raise SystemExit(0)
+action = "updated" if os.path.exists(path) else "created"
+if apply:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if os.path.exists(path):
+        shutil.copy2(path, f"{path}.bak-{stamp}")
+    env["SLASH_COMMAND_TOOL_CHAR_BUDGET"] = budget
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=2)
+        fh.write("\n")
+    os.replace(tmp, path)
+print(action)
+PY
+)"; then
+    add_row "claude" "settings.json" "blocked" "could not read $file as JSON; left unchanged"
+    return 0
+  fi
+  add_row "claude" "settings.json" "$action" "env.SLASH_COMMAND_TOOL_CHAR_BUDGET=$SKILL_BUDGET"
 }
 
 install_codex() {
