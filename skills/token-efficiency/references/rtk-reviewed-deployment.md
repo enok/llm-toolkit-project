@@ -76,16 +76,16 @@ RTK 1.0.0 and later link the `rtk-engine` crate under BUSL-1.1 (change date 2030
 
 `rtk mvn` silently runs a repository-local `mvnw.cmd` when one exists, and that wrapper may download a Maven distribution from the URL in `.mvn/wrapper/maven-wrapper.properties`. Treat `rtk mvn` in an untrusted repository as running that repository's code; use the raw `mvn` there.
 
-## macOS variant (smoke-tested with the Homebrew build of 1.2.1)
+## macOS variant (Homebrew build of 1.3.0, reviewed 2026-12-10; 1.2.1 before that)
 
-Version 1.2.1 and the privacy controls are the same. The Homebrew core formula `rtk` builds that version, and with the settings below the smoke test was clean on a Mac (only `config.toml` and the empty parent file exist afterwards; exit codes equal to plain git; telemetry reported as blocked, with no endpoint in that build). `NUL` does not exist on macOS and `/dev/null` is not a usable SQLite parent, so point the DB paths at a plain file used as a directory parent:
+The privacy controls are the same as on Windows. Review of 1.3.0: the 1.2.1 to 1.3.0 diff of `src/core/telemetry.rs` and `src/core/config.rs` was read (the telemetry change only moves when the daily marker is written; the disable check is unchanged), and the smoke test below was run on a Mac with the Homebrew bottle: telemetry reported off, exit codes 0, 0 and 128 equal to plain git, no new files. The tracking and recall changes were checked by the smoke test only, not read line by line. Windows stays on 1.2.1 until 1.3.0 is reviewed there. The Homebrew core formula `rtk` builds that version, and with the settings below the smoke test was clean on a Mac (only `config.toml` and the empty parent file exist afterwards; exit codes equal to plain git; telemetry reported as blocked, with no endpoint in that build). `NUL` does not exist on macOS and `/dev/null` is not a usable SQLite parent, so point the DB paths at a plain file used as a directory parent:
 
 ```bash
-brew install rtk && brew pin rtk   # `rtk --version` must print 1.2.1, otherwise stop and remove it
+brew install rtk && brew pin rtk   # `rtk --version` must print 1.3.0, otherwise stop and remove it
 touch "$HOME/.rtk-off"        # a regular file: paths below can never be created beneath it
 export RTK_DB_PATH="$HOME/.rtk-off/history.db"
 export RTK_RECALL_DB="$HOME/.rtk-off/recall.db"
 export RTK_TELEMETRY_DISABLED=1 RTK_TEE=0 RTK_RECALL=0 RTK_SUPPRESS_HOOK_WARNING=1
 ```
 
-The config file lives at `~/Library/Application Support/rtk/config.toml`. Run the smoke test equivalent (`~/Library/Application Support/rtk` and `~/.config/rtk` instead of the Windows folders) on each new machine. `scripts/bootstrap-dev.sh --rtk` refuses to continue unless `rtk --version` reports 1.2.1.
+The config file lives at `~/Library/Application Support/rtk/config.toml`. Run the smoke test equivalent (`~/Library/Application Support/rtk` and `~/.config/rtk` instead of the Windows folders) on each new machine. `scripts/bootstrap-dev.sh --rtk` refuses to continue unless `rtk --version` reports the reviewed version for the platform.

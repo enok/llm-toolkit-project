@@ -21,9 +21,9 @@
 #                        on Linux the tools without a package are listed under manual
 #                        actions. PSScriptAnalyzer needs PowerShell and is listed as manual. pip tools install in user
 #                        scope (semgrep, yamllint, pip-audit, checkov, skillspector==2.13.7).
-#   --rtk                Opt-in (off by default): install only the reviewed RTK 1.2.1
+#   --rtk                Opt-in (off by default): install only the reviewed RTK (1.3.0 on macOS, 1.2.1 on Windows)
 #                        (winget --exact plus pin under Git Bash; brew on macOS, and the
-#                        script stops unless `rtk --version` reports 1.2.1). See
+#                        script stops unless `rtk --version` reports that version). See
 #                        skills/token-efficiency/references/rtk-reviewed-deployment.md.
 #   --dry-run            Print what would be installed without changing anything
 #
@@ -47,6 +47,8 @@ NO_KB=""
 SECURITY_TOOLS=""
 RTK_INSTALL=""
 RTK_REVIEWED_VERSION="1.2.1"
+# macOS: the Homebrew build of 1.3.0 was reviewed on 2026-12-10; Windows (winget) stays on 1.2.1.
+if [[ "$(uname -s)" == "Darwin" ]]; then RTK_REVIEWED_VERSION="1.3.0"; fi
 KB_DATA_DIR=""
 
 while [[ $# -gt 0 ]]; do
