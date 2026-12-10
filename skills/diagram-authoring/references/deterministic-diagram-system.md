@@ -39,6 +39,9 @@ layout, export path, and rejection gates.
   If an existing script hand-draws diagram boxes, arrows, or text, replace it
   with compiled declarative sources instead of patching coordinates; manual
   layout math breaks neighboring elements every time content changes.
+  The only hand-placed sources are the committed plain-markup SVG cases of
+  `publication-diagram-style.md` (sections 6 and 10): publication figures on a
+  fixed grid, never the architecture views of this file.
 - Keep labels short. Node labels are 1-4 words, about 28 characters per line,
   and at most 2 lines. Relationship labels are verb-first and about 4 words.
 - Keep icon-macro arguments single-line (for example the AWS macro technology
