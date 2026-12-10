@@ -138,3 +138,14 @@ non-null or transformed as expected.
 - At least one sample log line supports each grouped conclusion.
 - Cross-service conclusions use a join key, not only timestamp proximity.
 - Sensitive values are redacted or summarized.
+
+## CI job logs with a timestamp per line
+
+When a CI system stamps every log line (GitLab does), a small parser over the raw job log gives, without re-running anything: the runner phases (prepare, clone, cache restore, script, cache save, artifact upload), the time of each script command (from its echoed command line to the next one), and the time of each build-tool goal (from its banner line to the next banner). Use it to split a job into setup and real work before proposing any caching.
+
+Caveats that changed numbers in practice:
+
+- The runner flushes log lines in batches of about half a second, so every figure is within about a second.
+- The log has a size cap (4 MiB on GitLab). A long job's log is cut, so only the phases at its start can be read; take the job's total duration from the jobs API instead, and check the file size before trusting a log's last timestamp.
+- Bound the last script command by the end of the script section, not by the end of the log, or it absorbs the cache and artifact uploads.
+- Attribute build-goal time only inside the job's own build commands, not inside helper builds the setup runs first.

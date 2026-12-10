@@ -164,6 +164,7 @@ actual level, and also record the higher level you land.
 ## Known pitfalls
 
 - When changing `references/promotion-ladder.md`, `scripts/run_retro.py`, or both, write the CLI contract first (inputs, outputs, exit codes, candidate and ineffective-prevention semantics) and run every documented example and rule against the script, adding each as a case in `tests/test_run_retro.py`, before handoff. (sig: validation-gap/governance-doc-script-drift)
+- Keep run-record `task_shape` to 120 characters and `notes` to 500, each mistake `summary` and `fix` to 200 and each `signature` to 80, because the `append` help lists no limits and an over-length record is rejected with nothing written; check the draft against a scratch log (`append --log <scratch file> --record <file>`) before appending to the real log. (sig: tool-misuse/run-record-fields-over-length-limit)
 
 ## References
 

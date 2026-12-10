@@ -115,6 +115,7 @@ An intake file is migrated into its owner (step 3) and deleted, together with it
 ## Known pitfalls
 
 - Cite only facts recorded in the session and label untested guidance as such (for example "General guidance, not observed in this session"); never present untested behaviour as observed, and when the record states no failed approach, write "None recorded beyond the first attempt described in Problem." instead of inventing one. (sig: quality-defect/unobserved-claims-presented-as-fact)
+- When a captured lesson is rewritten as a bullet in its owning skill, rule or workflow, have a reviewer that did not do the migration compare the new text against the original and list every technical detail not carried over, requiring each omission to be declared deliberately. Specifics disappear at this step (several places to re-check become one; the reason something fails is dropped while its effect is kept) and the result reads as clean prose, so byte-level comparison and index validators pass either way and give no protection.
 
 ---
 

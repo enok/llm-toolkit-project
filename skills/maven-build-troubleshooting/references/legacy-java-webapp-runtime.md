@@ -318,3 +318,44 @@ Log4j, or Quartz fixes:
 - When the local container runtime will not start, verify the build on GitHub
   Actions and report the CI run as evidence; "it should build" is a claim, a CI
   result is evidence.
+
+## Floating Snapshot Dependencies and Known-Failure Baselines
+
+When a project depends on a floating snapshot or nightly version of a sibling
+component that is built locally, a known-failures baseline is only meaningful
+together with the state of that installed artefact.
+
+- In one case, two sessions on the same mainline revision of one repository
+  recorded different failure counts on the same tests (one in the morning,
+  three in the afternoon): in between, the sibling dependency had been
+  reinstalled from its own newer mainline, which added data the first
+  repository's fixtures did not know about. Neither baseline was wrong; they
+  described different dependency states under one version string.
+- Before trusting a baseline, compare the installed artefact's modification
+  time with the last commit date of the clone it was built from: an artefact
+  older than its source hides failures that continuous integration or another
+  engineer will hit.
+- Record the dependency state next to any known-failures list. Treat a floating
+  version as a reproducibility hazard in its own right: a failure set that
+  cannot be reproduced on another machine is not evidence, so say so when
+  reporting it.
+- Expect a window when one repository's fixtures mirror data vendored from
+  another: from the moment the data lands until the fixtures catch up, the
+  first mainline is broken against the second, and nobody owns that window
+  unless a ticket is raised for it. If the test jobs that would catch it are
+  manual or disabled, the pipeline stays green while the mainline is broken.
+  (This window is expected, not observed.)
+- Before calling a local failure set unreproducible, check whether the project
+  pins that dependency for continuous integration. A repository can look
+  dependency-unstable locally and be deterministic in its pipeline, because the
+  pipeline pins the sibling component by commit and builds against an isolated
+  dependency cache, while a plain local build resolves a floating version from
+  the developer's shared cache; two sessions then disagree about the same
+  revision and both are right about different questions.
+- Say which dependency resolution a run used whenever reporting local results,
+  and treat the pinned run as the pipeline-faithful one.
+- If the fixtures of one repository lag data vendored from another but the
+  pipeline is pinned to the older data, the breakage is not happening now: it is
+  scheduled for the moment someone bumps the pin. Report it as that dated
+  obligation rather than as "broken and nobody owns it", which is easier to get
+  prioritised.
