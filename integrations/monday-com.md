@@ -4,7 +4,7 @@ How to work with monday.com boards and items from an LLM agent.
 
 ## Access options
 
-1. **MCP connector**: the usual route, which exposes the GraphQL API as tools. There is no official local CLI, so `rules/cli-over-mcp.md` leaves the connector as the first choice.
+1. **MCP connector**: the usual route, which exposes the GraphQL API as tools. monday.com's official CLI is for building apps, not for board and item work, so `rules/cli-over-mcp.md` leaves the connector as the first choice.
 2. **GraphQL API directly**: with a personal API token kept in an environment variable, never on the command line or in a file under version control.
 3. **User paste**: last resort, when neither is available.
 
