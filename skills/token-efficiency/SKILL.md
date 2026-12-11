@@ -4,7 +4,7 @@ description: "Reduce LLM token consumption during agent work: command-output com
 license: MIT
 metadata:
   author: dev-tools
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Token Efficiency
@@ -20,6 +20,7 @@ stays raw (`rules/command-safety.md`).
 - **repomix**: local repos only (`npx repomix@latest --include "<glob>" --compress`); no remote-repo or hosted mode; keep Secretlint on and treat packed output as possibly holding secrets.
 - **Code navigation** (language-server plugins for exact definitions and references, plus a local code graph MCP server for callers, outlines and architecture): pinned versions, install steps, limits and measured savings are in `references/code-navigation-and-caching.md`.
 - **Response caching**: use what is built in (prompt cache, fetched-page cache, MCP discovery cache) and `scripts/task_cache.py`; no MCP call cache or model-path proxy is approved. Reasons: same reference.
+- **Response length**: set Claude Code's built-in Concise output style at user level (`"outputStyle": "Concise"` in the user-level Claude Code settings file, or `/output-style concise`). No plugin, hook or proxy is needed. What it saves and what saves more: `references/code-navigation-and-caching.md` ("Response length").
 - `jq -e empty` exits 4 on valid JSON: validate with `jq empty FILE` and assert shape with `jq -e 'type == "object"'`.
 
 ## Rejected (do not adopt without a new review)
