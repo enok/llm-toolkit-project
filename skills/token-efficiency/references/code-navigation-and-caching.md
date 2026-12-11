@@ -68,7 +68,7 @@ Nothing to install.
 
 Reviewed 2026-12-10. Nothing to install.
 
-- Claude Code ships a **Concise** output style: the first sentence states the result, and the lead-in, step narration and closing recap are left out. Errors, failing test output, security warnings and confirmations keep their full content. Set it once at user level so every new session uses it: `"outputStyle": "Concise"` in `~/.claude/settings.json` (match the letter case), or `/output-style concise` for one project. Running sessions keep the style they started with.
+- Claude Code ships a **Concise** output style: the first sentence states the result, and the lead-in, step narration and closing recap are left out. Errors, failing test output, security warnings and confirmations keep their full content. Set it once at user level so every new session uses it: `"outputStyle": "Concise"` in the user-level Claude Code settings file (match the letter case), or `/output-style concise` for one project. Running sessions keep the style they started with.
 - An output style is an instruction, not a guarantee, and standing instructions still apply: a rule that demands a restatement, a full table or a trace on every reply produces that text in any style. Trim those rules first if replies are too long.
 - Other agent CLIs have no such setting; ask for brevity in their instruction file.
 - Do not cap answers with `CLAUDE_CODE_MAX_OUTPUT_TOKENS`: it cuts a response off mid-answer instead of making it shorter.
