@@ -1134,6 +1134,9 @@ Progress notification (opt-in, gated):
 - A specialist frontmatter `model: inherit` and a generic agent type dispatched without `model` both run on the session model; this is how a whole table ended up on the root model. (sig: routing/child-inherits-session-model)
 - When a consumer's own tasks-table rule allows `-` or `—` for unknown `Tokens` on a completed row, `scripts/check_tasks_table.py` still rejects that row and demands a figure or a `~` estimate: report the checker failure as a known deviation instead of writing an estimate that looks measured.
 - Read the clock (for example `date -u`) in the step that writes each tasks-table print and stamp the header from that value; never type or estimate the time, because the header carries a timestamp and timezone on every print. (sig: quality-defect/print-timestamp-typed-without-reading-clock)
+- In a fan-out, make querying the knowledge base an explicit acceptance criterion of each lane, or assign the knowledge-base pass to the global or synthesis lane; lanes skip optional lookups under time pressure. (observed once)
+- When briefing documentation writer lanes, tell them to take versions, CI triggers and schema facts from lock files, CI configuration and DDL, not from README prose; independent reviewers mostly catch this kind of small factual drift (stale contract versions, jobs that are manual on merge requests, wrong counts). (observed once)
+- Give a synthesis lane all the per-unit docs to read so it can find cross-doc contradictions (for example a principal attributed to the wrong component); route each finding back to the per-unit doc that owns the fact and re-validate both docs. (observed once)
 
 ## Related Specialists
 
