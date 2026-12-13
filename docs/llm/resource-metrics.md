@@ -10,7 +10,7 @@ Source: the latest row per resource in `docs/llm/value-checks.csv` (blind with-v
 | Measure | With the resource | Plain model | Difference |
 | --- | --- | --- | --- |
 | Expectations passed (current resources) | 96.1% (95% CI 94.9% to 97.1%) | 85.3% (95% CI 83.2% to 87.2%) | +10.8 pp, +12.7% relative |
-| Races won (current resources) | 134 of 153 (87.6%) | 8 of 153 (5.2%) | 11 ties; sign test p = < 0.001 |
+| Races won (current resources) | 134 of 153 (87.6%) | 8 of 153 (5.2%) | 11 ties; sign test p < 0.001 |
 | Expectations passed (every resource ever raced) | 95.6% | 89.8% | +5.8 pp, +6.5% relative |
 
 How to read it:

@@ -245,7 +245,7 @@ def _pp(value: Optional[float]) -> str:
 def _p(value: Optional[float]) -> str:
     if value is None:
         return "-"
-    return "< 0.001" if value < 0.001 else "%.3f" % value
+    return "< 0.001" if value < 0.001 else "= %.3f" % value
 
 
 def build_metrics(repo: Path, rows: List[Row], model: str, today: str, stale_days: int,
@@ -288,7 +288,7 @@ def build_metrics(repo: Path, rows: List[Row], model: str, today: str, stale_day
         _pct(overall["plain_rate"]), _pct(overall["plain_ci"][0]), _pct(overall["plain_ci"][1]),
         _pp(overall["lift_pp"]), _pct(overall["relative_lift"], signed=True)))
     decided = overall["wins"] + overall["losses"] + overall["ties"]
-    add("| Races won (current resources) | %d of %d (%s) | %d of %d (%s) | %d ties; sign test p = %s |" % (
+    add("| Races won (current resources) | %d of %d (%s) | %d of %d (%s) | %d ties; sign test p %s |" % (
         overall["wins"], decided, _pct(overall["wins"] / decided if decided else None),
         overall["losses"], decided, _pct(overall["losses"] / decided if decided else None),
         overall["ties"], _p(overall["sign_p"])))
