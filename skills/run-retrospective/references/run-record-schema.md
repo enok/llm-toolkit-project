@@ -48,6 +48,7 @@ explains the fields and how to fill them honestly.
 | `agent` | no | the coordinating agent, e.g. `agent-orchestrator` |
 | `task_shape` | no | <= 120 chars, generic description of the work |
 | `notes` | no | <= 500 chars |
+| `resources` | no | list of at most 40 unique repo-relative paths of the toolkit resources the run loaded (skill `SKILL.md`, workflow, rule, agent, integration guide, rubric); feeds `run_retro.py resources` and the weekly resource audit |
 
 Unknown top-level keys are rejected.
 
@@ -73,6 +74,7 @@ Unknown top-level keys are rejected.
 | `summary` | <= 200 chars: what went wrong, generic |
 | `fix` | <= 200 chars: what fixed it in this run; empty string when unfixed |
 | `prevented_by` | repo-relative path of the asset that prevents recurrence (existing, or created by this run's promotion), or `null` |
+| `resource` | optional: repo-relative path of the resource whose guidance was in play, or missing, when the mistake happened; `null` or absent when no resource applies. A mistake's `resource` also counts as used by the run |
 
 One entry per distinct root cause in the run: list each signature at most
 once per record and merge its symptoms into that entry. A duplicate signature

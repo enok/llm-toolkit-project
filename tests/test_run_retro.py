@@ -1870,5 +1870,64 @@ class ParseJsonDepthTests(RetroCase):
         self.assertEqual(retro.parse_json(json.dumps({"a": deep_text})), {"a": deep_text})
 
 
+class ResourceAttributionTests(RetroCase):
+    SKILL = "skills/example/SKILL.md"
+    RULE = "rules/example.md"
+
+    def test_resources_field_and_mistake_resource_are_optional_and_valid(self):
+        mistake = dict(make_mistake(), resource=self.SKILL)
+        record = make_record(resources=[self.SKILL, self.RULE], mistakes=[mistake])
+        self.assertEqual(retro.validate_record(record), [])
+        self.assertEqual(retro.validate_record(make_record()), [])
+
+    def test_resources_must_be_unique_repo_relative_paths(self):
+        self.assertHasError(retro.validate_record(make_record(resources="rules/x.md")), "resources: must be a list")
+        self.assertHasError(retro.validate_record(make_record(resources=["/abs/x.md"])), "resources[0]: must be repo-relative")
+        self.assertHasError(retro.validate_record(make_record(resources=["a/../b.md"])), "resources[0]: must not contain '..'")
+        self.assertHasError(retro.validate_record(make_record(resources=[self.RULE, self.RULE])), "resources[1]: duplicate path")
+        too_many = ["rules/r%d.md" % i for i in range(retro.MAX_RESOURCES + 1)]
+        self.assertHasError(retro.validate_record(make_record(resources=too_many)), "at most %d paths" % retro.MAX_RESOURCES)
+
+    def test_mistake_resource_must_be_a_path_or_null(self):
+        ok = dict(make_mistake(), resource=None)
+        self.assertEqual(retro.validate_record(make_record(mistakes=[ok])), [])
+        bad = dict(make_mistake(), resource="C:/x.md")
+        self.assertHasError(retro.validate_record(make_record(mistakes=[bad])), "mistakes[0].resource: must be repo-relative")
+
+    def test_resource_stats_aggregates_usage_and_attributed_mistakes(self):
+        m1 = dict(make_mistake(sig="tool-misuse/one", severity="high"), resource=self.SKILL)
+        m2 = dict(make_mistake(sig="spec-gap/two"), resource=self.RULE)
+        records = [
+            make_record(date="2026-10-01", resources=[self.SKILL], mistakes=[m1], metrics={"tasks": 4, "first_pass": 2}),
+            make_record(date="2026-10-05", resources=[self.SKILL, self.RULE], mistakes=[m2]),
+            make_record(date="2026-10-09", mistakes=[dict(m1)]),
+        ]
+        stats = {item["resource"]: item for item in retro.resource_stats(records)}
+        skill = stats[self.SKILL]
+        self.assertEqual((skill["runs"], skill["mistakes"], skill["severe"]), (3, 2, 2))
+        self.assertEqual(skill["signatures"], [{"signature": "tool-misuse/one", "count": 2}])
+        self.assertEqual(skill["last_seen"], "2026-10-09")
+        self.assertAlmostEqual(skill["fpy"], 10 / 12, places=4)
+        self.assertEqual((stats[self.RULE]["runs"], stats[self.RULE]["mistakes"]), (1, 1))
+        self.assertEqual([i["resource"] for i in retro.resource_stats(records)], [self.SKILL, self.RULE])
+        since = retro.resource_stats(records, since="2026-10-05", resource=self.SKILL)
+        self.assertEqual(len(since), 1)
+        self.assertEqual((since[0]["runs"], since[0]["mistakes"]), (2, 1))
+
+    def test_resources_cli_text_and_json(self):
+        m1 = dict(make_mistake(), resource=self.SKILL)
+        self.write_log([make_record(resources=[self.SKILL], mistakes=[m1])])
+        code, out, _err = self.run_cli("resources", "--log", str(self.log))
+        self.assertEqual(code, 0)
+        self.assertIn(self.SKILL, out)
+        self.assertIn("mistakes 1", out)
+        code, out, _err = self.run_cli("resources", "--json", "--log", str(self.log))
+        self.assertEqual(json.loads(out)["resources"][0]["resource"], self.SKILL)
+        code, _out, err = self.run_cli("resources", "--since", "bad", "--log", str(self.log))
+        self.assertEqual(code, 2)
+        code, out, _err = self.run_cli("resources", "--log", str(self.tmp / "none.jsonl"))
+        self.assertIn("no resource usage recorded", out)
+
+
 if __name__ == "__main__":
     unittest.main()

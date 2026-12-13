@@ -59,6 +59,7 @@ workflows/commit-and-push.md
 workflows/environment-diagnose.md
 workflows/third-party-installer-vetting.md
 workflows/resource-value-check.md
+workflows/weekly-resource-audit.md
 
 # Tickets, PRs, CI, releases
 workflows/ticket-implementation.md

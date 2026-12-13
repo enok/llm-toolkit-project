@@ -22,6 +22,7 @@ Specialist agents ship as a **validation** workflow (run the specialist) plus an
 | `run-retrospective.md` | End-of-run retrospective: capture signals, classify mistakes by signature, append the run record, promote recurring mistakes up the ladder, verify, and report trend metrics |
 | `knowledge-base-sync.md` | Scheduled knowledge-base sync: gather new knowledge, run the intake gate, promote it on one rolling pull request, archive inbox items after the merge |
 | `resource-value-check.md` | Mandatory gate before adding a skill, workflow, agent or rule: blind race against the plain model, CSV record, `scripts/check_value_checks.py` |
+| `weekly-resource-audit.md` | Scheduled weekly pass: race a prioritised batch of resources against the plain model, improve them from usage mistakes and current sources, propose removals, regenerate `docs/llm/resource-metrics.md`, one draft pull request |
 | `assistant-workspace-cleanup.md` | Inventory, classify, approve, execute, and verify a cleanup of an AI-assistant workspace (chats, agent sessions, projects, scheduled tasks, artifacts, orchestration ledgers) with a reversibility-grouped approval gate, ID allow-listed lanes, and live-state verification |
 | `conversation-monitoring.md` | Watch named conversations (inbox, chat, messaging threads) on a fixed interval until a stop time, alert the user only on new external messages, never reply, and pause or stop safely |
 | `workspace-hygiene-auditor-validation.md` | Run the Workspace Hygiene Auditor specialist validation workflow |

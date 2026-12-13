@@ -66,6 +66,10 @@ python3 $S candidates [--threshold 2] [--json]
 # rework, top recurring signatures with promoted level and ineffective flag
 python3 $S summary [--workflow <name>] [--window 5] [--json]
 
+# Per resource: runs that loaded it, first-pass yield, attributed mistakes
+# (records with `resources` and per-mistake `resource`); input of the weekly audit
+python3 $S resources [--resource <path>] [--since YYYY-MM-DD] [--json]
+
 # Check every stored line; prints "ok: N records" or "line N: <error>"
 python3 $S validate
 ```
