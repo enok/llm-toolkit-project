@@ -32,6 +32,7 @@ Present a concise summary:
 - Highest-risk step
 - Proposed implementation order
 - Estimated scope (small / medium / large)
+- Diagrams of the proposed solution: structure of what changes, and sequence diagrams of the same request before and after (`skills/git-conventions/SKILL.md § Solution Diagrams`)
 
 **Do not start coding until the user approves.**
 
@@ -148,6 +149,9 @@ Before creating the PR, build the mandatory **File changes** table from the
 live base-to-head diff and place one file-specific row in the PR body for every
 added, modified, deleted, or renamed path. Follow
 `rules/git-conventions.md § PR File Change Table`; do not aggregate paths.
+Add the mandatory `## Diagrams` section (structure diagram plus before and after
+sequence diagrams, rendered once and checked against the code) per
+`skills/git-conventions/SKILL.md § Solution Diagrams`.
 
 ```bash
 git diff --name-status --find-renames origin/<base-branch>...HEAD

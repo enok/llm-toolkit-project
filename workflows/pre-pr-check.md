@@ -28,6 +28,8 @@ Use when the user is ready for a PR, wants a full branch check, or wants a revie
    `git diff --name-status --find-renames origin/<base>...HEAD`. Require exact
    path coverage and file-specific purposes as defined by
    `rules/git-conventions.md § PR File Change Table`.
+   Require the `## Diagrams` section with before and after sequence diagrams
+   that match the final diff (`skills/git-conventions/SKILL.md § Solution Diagrams`).
 8. If the branch adds a skill, workflow, rule, or agent, run the value gate
    (blocking; see `workflows/resource-value-check.md`):
    ```bash
