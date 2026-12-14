@@ -111,6 +111,7 @@ Plain-English prompts map to the shared rules, workflows, skills, and subagents 
 | remove unnecessary plugins / prune plugins | `docs/plugins.md` | script | `rules/plugin-governance.md`, `llm-toolchain-provisioning`, `scripts/plugins.py` |
 | audit installed plugins / are my plugins safe | `docs/plugins.md` | script | `llm-toolchain-provisioning`, `scripts/plugins.py` |
 | add a new skill, workflow, agent or rule / does this resource beat the plain model / value-check a toolkit resource | `resource-value-check` | workflow | `docs/llm/value-checks.csv`, `scripts/check_value_checks.py` |
+| weekly resource audit / re-check every resource against the plain model / improve resources from their mistakes / how much does the toolkit beat a plain agent | `weekly-resource-audit` | workflow | `resource-value-check`, `run-retrospective`, `scripts/resource_audit.py`, `docs/llm/resource-metrics.md` |
 | which plugin, skill or agent is best for this task | `rules/plugin-governance.md` | rule | `agent-orchestrator`, `knowledge-base`, `scripts/plugins.py` |
 | understand this project / onboard me | `project-discovery` | workflow + skill | `onboarding` |
 | set up dev-tools in this repo / get started | `onboarding` | skill | `scripts/setup-repo.sh`, `docs/repo-setup-prompt.md` |

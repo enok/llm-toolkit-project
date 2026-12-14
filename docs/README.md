@@ -14,6 +14,6 @@ Guides for setting up and running the toolkit. Catalogs of rules, workflows, ski
 | [`jira-setup.md`](jira-setup.md) | Connecting the ticket workflows to Jira |
 | [`catalog/workflows.md`](catalog/workflows.md) | Finding a workflow by area; the one catalog of all workflows |
 | [`diagrams/README.md`](diagrams/README.md) | Viewing or re-rendering the architecture figures |
-| [`llm/README.md`](llm/README.md) | This repository's own repo-local LLM configuration (`toolkit-selection.txt`, value-check register, tasks-table example) |
+| [`llm/README.md`](llm/README.md) | This repository's own repo-local LLM configuration (`toolkit-selection.txt`, value-check register, resource metrics, tasks-table example) |
 
 Elsewhere: [`INTENTS.md`](../INTENTS.md) maps plain-English asks to capabilities, [`rules/README.md`](../rules/README.md), [`skills/README.md`](../skills/README.md) and [`tool-subagents/README.md`](../tool-subagents/README.md) are the other catalogs, and [`integrations/README.md`](../integrations/README.md) indexes the Jira, Confluence, AWS CLI, Slack CLI and monday.com guides.

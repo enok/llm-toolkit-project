@@ -11,6 +11,7 @@ Usage:
   run_retro.py candidates [--threshold N=2] [--json] [--log PATH]
   run_retro.py preflight  --workflow NAME [--limit N=5] [--include-global] [--log PATH]
   run_retro.py signatures [--workflow NAME] [--json] [--log PATH]
+  run_retro.py resources  [--resource PATH] [--since YYYY-MM-DD] [--json] [--log PATH]
 
 Log location: --log PATH, else env LLM_RUN_LOG, else ~/.llm-toolkit/run-log.jsonl.
 Exit codes: 0 ok, 1 validation/check failed, 2 usage or IO error. Invalid input
@@ -19,7 +20,7 @@ Exit codes: 0 ok, 1 validation/check failed, 2 usage or IO error. Invalid input
 under-reporting (exit code unchanged); see underreporting_warnings.
 
 Pure functions for reuse and tests: validate_record, load_records, summarize,
-find_candidates, preflight, list_signatures (plus generate_run_id, resolve_log_path,
+find_candidates, preflight, list_signatures, resource_stats (plus generate_run_id, resolve_log_path,
 append_record, underreporting_warnings).
 """
 
@@ -69,8 +70,10 @@ LEVEL_RANK = {level: rank for rank, level in enumerate(LEVELS, start=1)}
 
 METRIC_KEYS = ("tasks", "first_pass", "iterations", "user_corrections", "escaped_defects", "tool_errors")
 REQUIRED_KEYS = ("schema", "date", "workflow", "outcome", "metrics", "mistakes", "promotions")
-OPTIONAL_KEYS = ("run_id", "agent", "task_shape", "notes")
+OPTIONAL_KEYS = ("run_id", "agent", "task_shape", "notes", "resources")
 MISTAKE_KEYS = ("signature", "category", "severity", "source", "summary", "fix", "prevented_by")
+MISTAKE_OPTIONAL_KEYS = ("resource",)
+MAX_RESOURCES = 40
 PROMOTION_KEYS = ("signature", "level", "asset")
 
 MAX_SIGNATURE = 80
@@ -175,7 +178,7 @@ def _validate_mistake(item: Any, path: str, errors: List[str]) -> None:
     if not isinstance(item, dict):
         errors.append("%s: must be an object" % path)
         return
-    _check_keys(item, MISTAKE_KEYS, (), path, errors)
+    _check_keys(item, MISTAKE_KEYS, MISTAKE_OPTIONAL_KEYS, path, errors)
     signature_ok = "signature" in item and _check_signature(errors, path + ".signature", item["signature"])
     if "category" in item:
         category = item["category"]
@@ -195,6 +198,28 @@ def _validate_mistake(item: Any, path: str, errors: List[str]) -> None:
         problem = asset_path_error(item["prevented_by"])
         if problem:
             errors.append("%s.prevented_by: %s (or null)" % (path, problem))
+    if "resource" in item and item["resource"] is not None:
+        problem = asset_path_error(item["resource"])
+        if problem:
+            errors.append("%s.resource: %s (or null)" % (path, problem))
+
+
+def _validate_resources(value: Any, errors: List[str]) -> None:
+    """Optional list of toolkit assets (repo-relative paths) the run loaded."""
+    if not isinstance(value, list):
+        errors.append("resources: must be a list of repo-relative paths")
+        return
+    if len(value) > MAX_RESOURCES:
+        errors.append("resources: must list at most %d paths (got %d)" % (MAX_RESOURCES, len(value)))
+    seen: Set[str] = set()
+    for index, item in enumerate(value):
+        problem = asset_path_error(item)
+        if problem:
+            errors.append("resources[%d]: %s" % (index, problem))
+        elif item in seen:
+            errors.append("resources[%d]: duplicate path '%s'" % (index, _safe(item)))
+        else:
+            seen.add(item)
 
 
 def _validate_promotion(item: Any, path: str, errors: List[str]) -> None:
@@ -311,6 +336,8 @@ def validate_record(record: Any, existing_run_ids: Optional[Iterable[str]] = Non
         _check_text(errors, "notes", record["notes"], MAX_NOTES)
     if "metrics" in record:
         _validate_metrics(record["metrics"], errors)
+    if "resources" in record:
+        _validate_resources(record["resources"], errors)
     for key, validator in (("mistakes", _validate_mistake), ("promotions", _validate_promotion)):
         if key not in record:
             continue
@@ -858,6 +885,83 @@ def list_signatures(records: List[Record], workflow: Optional[str] = None) -> Li
 # --------------------------------------------------------------------------- formatting
 
 
+def resource_stats(records: List[Record], resource: Optional[str] = None, since: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Per-resource usage and mistake facts, the input of the weekly resource audit.
+
+    A resource is counted for a run when it is listed in the run's `resources`
+    or named by one of its mistakes (`resource`). Per resource: runs that used
+    it, their first-pass yield, the mistakes attributed to it (by severity and
+    signature) and the latest date. Sorted by attributed mistakes, then severe
+    ones, then runs (all descending), then path.
+    """
+    table: Dict[str, Dict[str, Any]] = {}
+
+    def entry(path: str) -> Dict[str, Any]:
+        info = table.get(path)
+        if info is None:
+            info = table[path] = {
+                "resource": path, "runs": 0, "tasks": 0, "first_pass": 0, "mistakes": 0,
+                "severe": 0, "signatures": {}, "last_seen": None,
+            }
+        return info
+
+    for record in records:
+        if since is not None and record["date"] < since:
+            continue
+        used = list(record.get("resources") or [])
+        for mistake in record["mistakes"]:
+            path = mistake.get("resource")
+            if path and path not in used:
+                used.append(path)
+        for path in used:
+            if resource is not None and path != resource:
+                continue
+            info = entry(path)
+            info["runs"] += 1
+            info["tasks"] += record["metrics"]["tasks"]
+            info["first_pass"] += record["metrics"]["first_pass"]
+            if info["last_seen"] is None or record["date"] > info["last_seen"]:
+                info["last_seen"] = record["date"]
+        for mistake in record["mistakes"]:
+            path = mistake.get("resource")
+            if not path or (resource is not None and path != resource):
+                continue
+            info = entry(path)
+            info["mistakes"] += 1
+            if mistake["severity"] in SEVERE_SEVERITIES or mistake["category"] == "safety-near-miss":
+                info["severe"] += 1
+            sig = mistake["signature"]
+            info["signatures"][sig] = info["signatures"].get(sig, 0) + 1
+    items: List[Dict[str, Any]] = []
+    for info in table.values():
+        sigs = sorted(info["signatures"].items(), key=lambda pair: (-pair[1], pair[0]))
+        items.append({
+            "resource": info["resource"],
+            "runs": info["runs"],
+            "fpy": _round(_ratio(info["first_pass"], info["tasks"])),
+            "mistakes": info["mistakes"],
+            "severe": info["severe"],
+            "signatures": [{"signature": sig, "count": count} for sig, count in sigs],
+            "last_seen": info["last_seen"],
+        })
+    items.sort(key=lambda i: (-i["mistakes"], -i["severe"], -i["runs"], i["resource"]))
+    return items
+
+
+def format_resources(items: List[Dict[str, Any]]) -> str:
+    if not items:
+        return "no resource usage recorded"
+    lines = []
+    for item in items:
+        fpy = "-" if item["fpy"] is None else "%.0f%%" % (item["fpy"] * 100)
+        top = ", ".join("%s x%d" % (s["signature"], s["count"]) for s in item["signatures"][:3]) or "-"
+        lines.append(
+            "%s  runs %d  fpy %s  mistakes %d (severe %d)  last %s  top: %s"
+            % (_safe(item["resource"]), item["runs"], fpy, item["mistakes"], item["severe"], item["last_seen"] or "-", _safe(top))
+        )
+    return "\n".join(lines)
+
+
 def _num(value: Optional[float], signed: bool = False) -> str:
     if value is None:
         return "n/a"
@@ -1041,6 +1145,18 @@ def cmd_signatures(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_resources(args: argparse.Namespace) -> int:
+    if args.since is not None and not DATE_RE.fullmatch(args.since):
+        print("error: --since must be YYYY-MM-DD", file=sys.stderr)
+        return 2
+    items = resource_stats(_load_for_analysis(args), resource=args.resource, since=args.since)
+    if args.json:
+        _print_json({"resources": items})
+    else:
+        print(format_resources(items))
+    return 0
+
+
 def cmd_preflight(args: argparse.Namespace) -> int:
     data = preflight(_load_for_analysis(args), args.workflow, limit=args.limit, include_global=args.include_global)
     print(format_preflight(data))
@@ -1052,7 +1168,7 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--log", metavar="PATH", help="run log (default: $%s or ~/.llm-toolkit/run-log.jsonl)" % ENV_LOG)
 
     parser = argparse.ArgumentParser(prog="run_retro.py", description="Validate, append to and analyse the workflow run log.")
-    sub = parser.add_subparsers(dest="command", required=True, metavar="{validate,append,summary,candidates,preflight,signatures}")
+    sub = parser.add_subparsers(dest="command", required=True, metavar="{validate,append,summary,candidates,preflight,signatures,resources}")
 
     p = sub.add_parser("validate", parents=[common], help="validate every line of the log")
     p.set_defaults(func=cmd_validate)
@@ -1082,6 +1198,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--workflow", help="limit to one workflow")
     p.add_argument("--json", action="store_true", help="machine-readable output")
     p.set_defaults(func=cmd_signatures)
+
+    p = sub.add_parser("resources", parents=[common], help="per-resource usage, first-pass yield and attributed mistakes")
+    p.add_argument("--resource", metavar="PATH", help="limit to one repo-relative resource path")
+    p.add_argument("--since", metavar="YYYY-MM-DD", help="only runs on or after this date")
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+    p.set_defaults(func=cmd_resources)
     return parser
 
 
