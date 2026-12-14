@@ -65,6 +65,10 @@ git ls-files | grep -E ' \([0-9]+\)\.' && echo "BLOCKED: remove duplicate files"
 - Preparing to push changes
 - Managing PR lifecycle
 
+## Solution Diagrams (Mandatory)
+
+Every proposed solution to a ticket, in the plan shown to the user and in the PR body, has a `## Diagrams` section: one structure diagram of what changed with the changed parts marked, and detailed sequence diagrams of the same request before and after the change, so a reader sees how and where the fix was made. Prove every participant, message and "unchanged" label from the source (`skills/diagram-authoring/SKILL.md`), render each diagram once before publishing, and have the independent reviewer check the diagrams against the code. In Mermaid sequence text write a literal `#` as `#35;`; a bare `#` cuts the message there.
+
 ## Known pitfalls
 
 - Pass an ABSOLUTE path to `git -C <repo> worktree add <path> <ref>`: `-C` makes git resolve relative paths against the repository, so a relative path silently creates the worktree inside the project root. `cd` out of a worktree before `git worktree remove`.
