@@ -12,6 +12,7 @@ Lessons for designing, speeding up and wiring CI pipelines, gathered from real r
 - [GitHub Actions events](#github-actions-events)
 - [Branches that must be up to date before merging](#branches-that-must-be-up-to-date-before-merging)
 - [The first run of the real scanners](#the-first-run-of-the-real-scanners)
+- [Before-and-after comparisons](#before-and-after-comparisons)
 
 ## Measure repeated work before designing a cache
 
@@ -74,3 +75,12 @@ The first run of a security check with real scanners on a machine, after runs wh
 - New linter rules: a scanner upgrade can fail code that passed before, with no code change. Example: shellcheck 0.12 added SC2337 (`grep -q`, `-m` or `-L` at the end of a pipe under `pipefail` can fail the pipeline through SIGPIPE on the writer, a false negative; feed the input with `< <(cmd)` or `<<<` instead) and SC2336 (`cp -r` is implementation-defined; use `cp -R`). Record scanner versions with the results.
 - Missing optional dependencies: unit tests that skip on one machine and run on another usually lack optional packages or command-line tools. Group the skip reasons from a verbose test run before suspecting anything deeper.
 - A scanner that could not install: a scanner whose native dependency fails to build (seen with a YARA binding against a newer OpenSSL on macOS) turns its check into a skip, not a failure. Read the skip list, not only the exit status.
+
+## Before-and-after comparisons
+
+Credit each measured change to everything that produced it.
+
+- Credit a number measured after several merges to all of them, not to one: list the merges between the two runs you compare.
+- Credit a change by its author and description, not by its branch name.
+- Reconcile every delta: when the known contributors sum to the whole difference, say so instead of "most".
+- In one case an independent review caught a pipeline time credited to one change when two others had merged before the run, and a test-count growth of 846 called "mostly" other work when three other merges (+37, +8, +801) explained all of it.
