@@ -32,6 +32,8 @@ Confirm:
 
 If sample size is small, be explicit about the limits of inference and the stability of metrics.
 
+Ordering: split train/validation/test first, then fit scalers, encoders, and imputers on the training portion only and apply them to the rest; fitting before splitting silently inflates metrics. Use chronological splits for time-ordered data, and aggregate or group by entity when rows from one entity could straddle splits. Record the split and fit order in the notebook narrative. Also count and inspect rows that make no sense or lack a target before dropping them; prefer imputing or adding a missing-indicator over dropping; reuse existing numeric encodings before re-encoding; cap high-cardinality one-hot features; and explain each missing-value decision. (external guidance, untested here)
+
 ---
 
 ## Step 3: Choose notebook versus source-code placement
@@ -55,6 +57,15 @@ Run the narrowest useful validation for the change:
 - Metric review with confidence or uncertainty caveats when appropriate
 
 Do not present a model improvement without showing the baseline, metric definition, and evaluation slice.
+
+Model comparison protocol:
+
+- Score every candidate against a trivial predictor (the most frequent class, or the mean) and one simple model, so a gain has a floor to beat.
+- Give all candidates the same seeded splits; with time-ordered data the folds respect time.
+- Choose the headline metric from what a wrong prediction costs in each direction, not from habit.
+- A claim that model A beats model B carries a confidence interval (for example from resampling the test set); overlapping intervals mean "no clear winner".
+- Break errors down by meaningful subgroups, because an average can hide a group the model fails; also inspect the error structure that fits the task (class confusions, residual patterns, probability calibration), and add attribution-based explanations when stakeholders need them.
+- The recommendation weighs quality together with serving cost: latency, training time and model size. (external guidance, untested here)
 
 ---
 
