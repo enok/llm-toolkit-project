@@ -163,6 +163,9 @@ Reconcile the body table against the same diff after creation. The PR creation
 step is incomplete if any path is missing, duplicated, or described only with a
 generic placeholder.
 
+The PR creation step is also incomplete if the Diagrams section is missing or
+unrendered; follow `skills/diagram-authoring/SKILL.md` for diagram style.
+
 ---
 
 ## Phase 7 — Post-Implementation

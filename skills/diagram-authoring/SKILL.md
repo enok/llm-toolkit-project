@@ -59,6 +59,7 @@ metadata:
 - Use stable IDs without spaces or reserved words. Never use `default` as a node id (keyword clash); avoid `x`/`X` as a sequence participant id (`->>-X` is lexed as a cross arrow).
 - Quote labels with punctuation, parentheses, colons, pipes, slashes, commas, apostrophes, or question marks (`: ( ) / , ' ?`).
 - Exception to the quoting rule above: in a `sequenceDiagram`, write `participant X as Label` with the alias unquoted, because quotes around the alias are rendered literally. (observed once)
+- In `sequenceDiagram` message and note text, a literal `#` cuts the text at that point. Write it as `#35;`. (observed once)
 - Avoid hard-coded colors unless the repo has a diagram theme standard.
 - Keep diagrams readable: split if labels or edges become dense.
 - Include a short legend only when it reduces ambiguity.
