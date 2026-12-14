@@ -231,6 +231,7 @@ if __name__ == "__main__":
 - When the longest side is under the 2000 px floor of the image-quality gate, render at `-s 3` (and pad 72). Legibility does not change with scale, because text and image width grow together; only sharpness improves.
 - Edge labels in Mermaid 11 flowcharts get a half-transparent background so lines show through the text: pass `--cssFile` to `mmdc` with an opaque label background; the `.mmd` source stays unchanged.
 - In a container or as root, pass a puppeteer config through `extra` (`-p puppeteer.json` with `--no-sandbox` and, if the bundled browser is missing, `executablePath`).
+- mermaid-cli drives headless Chrome, which an OS-level sandbox around the agent's shell may block; in that case run the render outside that sandbox using a puppeteer config with `--no-sandbox`, and only for diagram sources you wrote or trust. (observed once)
 - Render all publication PNGs in one environment and commit those files; hand them to an independent validator before use.
 
 ## 9. Carousel pages (HTML to PDF and PNG)
