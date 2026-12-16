@@ -506,7 +506,7 @@ pip_audit_requirements() {
   fi
   if grep -q -- '--hash=' "${req}"; then
     mode_args=(--disable-pip --require-hashes)
-  elif ! grep -Ev '^[[:space:]]*(#|$)' "${req}" | grep -qv '=='; then
+  elif ! grep -qv '==' < <(grep -Ev '^[[:space:]]*(#|$)' "${req}"); then
     mode_args=(--disable-pip --no-deps)
   fi
   echo "pip-audit: ${req#"${REPO_ROOT}"/}"
@@ -520,7 +520,7 @@ run_kb_image_audit() {
 
 # Every other tracked Python requirements file: the CI tool locks and the script requirements.
 python_requirement_files() {
-  git -C "${REPO_ROOT}" ls-files -z -- '*requirements*.txt' '.github/requirements/*.lock' \
+  git -C "${REPO_ROOT}" ls-files -z -- ':(glob)**/*requirements*.txt' ':(glob).github/requirements/*.lock' \
     | while IFS= read -r -d '' file; do
         [ -f "${REPO_ROOT}/${file}" ] && printf '%s\0' "${REPO_ROOT}/${file}"
       done

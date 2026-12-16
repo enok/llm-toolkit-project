@@ -9,4 +9,5 @@ CVE-2026-116685 mcp 1.29.0 client redirect header leak, MCP client unused by sem
 CVE-2026-116684 mcp 1.29.0 server bearer-token audience check, MCP server unused by semgrep scan; review by 2027-01-31
 CVE-2026-116686 mcp 1.29.0 client $ref fetch, MCP client unused by semgrep scan; review by 2027-01-31
 CVE-2026-115563 mcp 1.29.0 OAuth client credential leak, MCP client unused by semgrep scan; review by 2027-01-31
+CVE-2026-59951 mcp 1.29.0 StreamableHTTP session exhaustion, MCP server unused by semgrep scan; review by 2027-01-31
 CVE-2026-132276 wcmatch 8.5.2 ReDoS on untrusted names, fix 11.2 is outside semgrep's ~=8.3 pin; review by 2027-01-31
