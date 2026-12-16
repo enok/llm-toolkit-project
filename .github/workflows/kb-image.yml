@@ -46,5 +46,16 @@ jobs:
           import chromadb, kb_core, service, store, ingest, job_lock  # noqa: F401
           print("non-root smoke ok, chromadb", chromadb.__version__)
           '
+      # /health and doctor's basic checks pass even when search is broken: embed for real.
+      # Downloads Chroma's default ONNX model (about 80 MB) into the non-root HOME cache.
+      - name: Embed a query as that uid (the path every /search takes)
+        run: |
+          set -euo pipefail
+          docker run --rm --user 4242:4242 llm-toolkit-kb:ci -c '
+          from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
+          vectors = DefaultEmbeddingFunction()(["security gate required checks"])
+          assert len(vectors) == 1 and len(vectors[0]) == 384, [len(v) for v in vectors]
+          print("embedding ok, dim", len(vectors[0]))
+          '
       - name: Default user is not root
         run: test "$(docker run --rm --entrypoint id llm-toolkit-kb:ci -u)" = "10001"

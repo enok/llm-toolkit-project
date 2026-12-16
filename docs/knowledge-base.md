@@ -33,7 +33,9 @@ The runtime lives in `kb/` (Docker stack and service) and `scripts/kb.py`
 - Embeddings use Chroma's default model, cached in `<data-folder>/models`.
 - The service image installs from `kb/service/requirements.lock`, a hash-locked
   file whose header names the direct dependency and the command that
-  regenerates it. The security gate audits that file with pip-audit; advisories
+  regenerates it. Its versions come from an image whose search was verified;
+  a fresh resolve can break search (tokenizers 1.0 does with chromadb 1.0.15),
+  so move one package at a time and let the `kb-image` workflow embed a query. The security gate audits that file with pip-audit; advisories
   accepted because no fix exists are listed, with a reason and a review date,
   in `kb/service/audit-ignore.txt`. Keep `chromadb` at the same version as the
   `chromadb/chroma` server image.

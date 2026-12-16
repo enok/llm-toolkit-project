@@ -1290,6 +1290,8 @@ class ModuleContractTests(unittest.TestCase):
         reqs = (SERVICE_DIR / "requirements.lock").read_text(encoding="utf-8")
         self.assertRegex(reqs, r"(?m)^chromadb==1\.0\.15 \\$")  # matches the chromadb/chroma:1.0.15 server
         self.assertNotRegex(reqs, r"(?m)^pypdf==")  # the service reads no PDFs
+        # tokenizers 1.x removed Tokenizer.enable_truncation, which chromadb 1.0.15 embeds with
+        self.assertRegex(reqs, r"(?m)^tokenizers==0\.")
         pinned = [l for l in reqs.splitlines() if l and not l.startswith((" ", "#"))]
         self.assertTrue(pinned and all("==" in l for l in pinned))
         self.assertGreaterEqual(reqs.count("--hash=sha256:"), len(pinned))
