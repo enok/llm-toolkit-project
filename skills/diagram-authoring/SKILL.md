@@ -120,6 +120,7 @@ metadata:
 - When the user rejects the look of automatically laid-out publication figures, do not keep tuning
   the engine's options: lay the figures out by hand as SVG on a fixed grid
   (`references/publication-diagram-style.md`, section 10), pilots first. (sig: quality-defect/diagram-style-below-user-bar)
+- GitLab descriptions cannot zoom a Mermaid block and strip `target="_blank"` from Markdown links; add full-size PNG links as raw HTML anchors and edit shared descriptions only additively (`references/diagram-export-quality.md`, "GitLab merge request and issue descriptions").
 - Do not label a diagram as built when it shows a target design: check each drawn control against the sources, retitle, name the gaps in the text and in the diagram, then re-validate. (sig: validation-gap/target-design-drawn-as-built)
 
 ## Related

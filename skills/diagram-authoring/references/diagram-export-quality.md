@@ -66,6 +66,16 @@ mmdc -i diagram.mmd -o diagram.svg
 - Re-open the final PDF/wiki page and inspect the embedded diagram, not just the intermediate file.
 - When the destination enforces content gates (for example forbidden identifier patterns or stale run/version labels), read the published page or attachment back after publishing and fail the publish step on any gate violation instead of trusting the upload response.
 
+## GitLab merge request and issue descriptions (full-size links)
+
+GitLab renders a Mermaid block in a description but cannot zoom it. To give readers a full-size view, add a link under each diagram to an uploaded high-resolution PNG:
+
+- Render each diagram at 3x scale locally, once per theme: dark `mmdc -i d.mmd -o d-dark.png -t dark -b '#1f1f1f' -s 3`, light `mmdc -i d.mmd -o d-light.png -b white -s 3`.
+- Upload with `POST /projects/:id/uploads` as multipart, authenticated with an `Authorization: Bearer <token>` header (observed once: `glab api -F` answered 400 and a `PRIVATE-TOKEN` header answered 401 on this call). Build the link as `https://gitlab.com` + the response's `full_path`. A token request to that URL answers 302, because uploads need a signed-in browser session: that is not a failure. Uploads sometimes fail with a non-JSON body; retry only the failed diagram.
+- GitLab strips `target="_blank"` from Markdown links in descriptions. To open in a new tab, write a raw HTML `<a href="..." target="_blank" rel="noopener noreferrer">`, then check the rendered result with `GET .../merge_requests/:iid?render_html=true`.
+- Bulk edits across many descriptions: save the "before" copy only on the first run and never overwrite it on a rerun; insert only the new lines and check that the diff is additions only; re-read the description just before the write and abort if `updated_at` changed; skip blocks that already have their links so a rerun is idempotent.
+- Do not edit a description that another agent or person is editing from a local copy: their next full write drops your lines. Hand that item to its owner with the rerun command instead.
+
 ## Completion gate
 
 Before reporting completion:
