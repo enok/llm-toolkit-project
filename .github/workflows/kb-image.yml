@@ -1,0 +1,61 @@
+---
+# Builds the KB service image when it changes and proves an arbitrary non-root uid can use it:
+# compose runs the container as the host user (KB_UID/KB_GID), not the image's own uid 10001.
+name: kb-image
+
+"on":
+  pull_request:
+    branches: [main]
+    paths:
+      - "kb/**"
+      - ".github/workflows/kb-image.yml"
+  push:
+    branches: [main]
+    paths:
+      - "kb/**"
+      - ".github/workflows/kb-image.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kb-image-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  non-root-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build the KB service image
+        run: docker build -t llm-toolkit-kb:ci kb/service
+      - name: Run as an unrelated uid and use HOME, the model cache and /state
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --user 4242:4242 llm-toolkit-kb:ci -c '
+          import os, pathlib
+          assert os.getuid() == 4242, os.getuid()
+          for d in (pathlib.Path.home(), pathlib.Path.home() / ".cache" / "chroma", pathlib.Path("/state")):
+              probe = d / "probe"
+              probe.write_text("ok")
+              probe.unlink()
+          import chromadb, kb_core, service, store, ingest, job_lock  # noqa: F401
+          print("non-root smoke ok, chromadb", chromadb.__version__)
+          '
+      # /health and doctor's basic checks pass even when search is broken: embed for real.
+      # Downloads Chroma's default ONNX model (about 80 MB) into the non-root HOME cache.
+      - name: Embed a query as that uid (the path every /search takes)
+        run: |
+          set -euo pipefail
+          docker run --rm --user 4242:4242 llm-toolkit-kb:ci -c '
+          from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
+          vectors = DefaultEmbeddingFunction()(["security gate required checks"])
+          assert len(vectors) == 1 and len(vectors[0]) == 384, [len(v) for v in vectors]
+          print("embedding ok, dim", len(vectors[0]))
+          '
+      - name: Default user is not root
+        run: test "$(docker run --rm --entrypoint id llm-toolkit-kb:ci -u)" = "10001"
