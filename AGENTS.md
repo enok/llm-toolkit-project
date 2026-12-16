@@ -205,7 +205,7 @@ PowerShell:
 npm run validate
 ```
 
-`security-check-toolkit` runs every installed scanner (gitleaks, trufflehog, semgrep, shellcheck, PSScriptAnalyzer, yamllint, actionlint, zizmor, hadolint, pip-audit, syft/grype/trivy, SkillSpector) plus the dependency-free LLM-surface prompt-injection scan; missing scanners are skipped with a reason. `npm run validate` runs the node validators (skill index, rules redirects, workflow sizes, subagent parity), the always-on size check (`scripts/measure-always-on.py --check --rules-budget 50000`: this file stays <= 24,576 bytes and the always-on rules <= 50,000 bytes together) and the Python unit tests. Also run the duplicate-file gate before push:
+`security-check-toolkit` runs every installed scanner (gitleaks, trufflehog, semgrep, shellcheck, PSScriptAnalyzer, yamllint, actionlint, zizmor, hadolint, pip-audit, osv-scanner, bandit, syft/grype/trivy (including trivy misconfiguration), SkillSpector) plus the dependency-free LLM-surface prompt-injection scan; missing scanners are skipped with a reason. `npm run validate` runs the node validators (skill index, rules redirects, workflow sizes, subagent parity), the always-on size check (`scripts/measure-always-on.py --check --rules-budget 50000`: this file stays <= 24,576 bytes and the always-on rules <= 50,000 bytes together) and the Python unit tests. Also run the duplicate-file gate before push:
 
 ```bash
 git ls-files | grep -E ' \([0-9]+\)\.' && echo "BLOCKED: remove duplicate files" && exit 1
