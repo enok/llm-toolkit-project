@@ -1273,8 +1273,18 @@ class ModuleContractTests(unittest.TestCase):
             if line.strip().startswith('- "') and line.count(":") >= 2 and "${KB_" in line and "PORT" in line:
                 self.assertIn("127.0.0.1:", line)
         docker = (SERVICE_DIR / "Dockerfile").read_text(encoding="utf-8").splitlines()
-        self.assertEqual(docker[0], "FROM python:3.12-slim")
-        self.assertEqual(docker[1], "RUN pip install --no-cache-dir chromadb==1.0.15 pypdf==5.4.0")
+        self.assertRegex(next(l for l in docker if l.startswith("FROM ")),
+                         r"^FROM python:3\.12-slim@sha256:[0-9a-f]{64}$")
+        self.assertIn("RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements.lock "
+                      "&& rm /tmp/requirements.lock", docker)
+        self.assertFalse([l for l in docker if l.startswith("RUN pip install") and "==" in l],
+                         "pin packages in requirements.lock, not inline in RUN")
+        reqs = (SERVICE_DIR / "requirements.lock").read_text(encoding="utf-8")
+        self.assertRegex(reqs, r"(?m)^chromadb==1\.0\.15 \\$")  # matches the chromadb/chroma:1.0.15 server
+        self.assertNotRegex(reqs, r"(?m)^pypdf==")  # the service reads no PDFs
+        pinned = [l for l in reqs.splitlines() if l and not l.startswith((" ", "#"))]
+        self.assertTrue(pinned and all("==" in l for l in pinned))
+        self.assertGreaterEqual(reqs.count("--hash=sha256:"), len(pinned))
         self.assertIn('ENTRYPOINT ["python"]', docker)
         self.assertIn('CMD ["service.py"]', docker)
 
