@@ -1275,6 +1275,10 @@ class ModuleContractTests(unittest.TestCase):
         self.assertEqual(compose.count('user: "${KB_UID:-10001}:${KB_GID:-10001}"'), 2)  # service and ingest
         docker = (SERVICE_DIR / "Dockerfile").read_text(encoding="utf-8").splitlines()
         self.assertEqual([l for l in docker if l.startswith("USER ")], ["USER 10001:10001"])
+        # compose runs as the host uid, so HOME and the model cache must not be private to 10001
+        text = "\n".join(docker)
+        self.assertNotIn("--create-home", text)
+        self.assertRegex(text, r"chmod 1777 /home/kb /home/kb/\.cache /home/kb/\.cache/chroma /state")
         self.assertLess(max(i for i, l in enumerate(docker) if l.startswith(("RUN ", "COPY "))),
                         docker.index("USER 10001:10001"))
         self.assertRegex(next(l for l in docker if l.startswith("FROM ")),

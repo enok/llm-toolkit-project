@@ -11,9 +11,12 @@ COPY kb_core.py job_lock.py store.py ingest.py service.py /app/
 
 # Unprivileged runtime user. Compose and kb.py run the container as the host user
 # (KB_UID/KB_GID) on Linux and macOS so bind-mounted data stays writable; 10001 is the fallback.
-RUN useradd --system --uid 10001 --user-group --create-home --home-dir /home/kb kb \
+# HOME and its cache must work for any of those uids, not only 10001 (a 0700 home made every
+# search fail with PermissionError on the embedding-model cache), hence sticky world-writable dirs.
+RUN useradd --system --uid 10001 --user-group --no-create-home --home-dir /home/kb kb \
     && mkdir -p /home/kb/.cache/chroma /state \
-    && chown -R kb:kb /home/kb /state
+    && chown -R 10001:10001 /home/kb /state \
+    && chmod 1777 /home/kb /home/kb/.cache /home/kb/.cache/chroma /state
 
 ENV HOME=/home/kb \
     PYTHONUNBUFFERED=1 \

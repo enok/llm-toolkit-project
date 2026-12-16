@@ -206,6 +206,7 @@ The gate checks skill frontmatter, referenced paths, the 12,000-character workfl
 - It runs the resource value-check gate, the duplicate-file gate, the node validators and the always-on size check, then the unit tests once, one process per test module (`scripts/run-unit-tests-parallel.py`).
 - It caches pip downloads (7 days), scanner archives (30 days, SHA-256 re-checked every run) and the trivy and grype databases (1 day).
 - `.github/workflows/changed-code-quality-gate.yml` runs semgrep on the lines a pull request adds or changes.
+- `.github/workflows/kb-image.yml` runs when `kb/` changes: it builds the KB service image and checks that an unrelated non-root uid can write its home, model cache and `/state`.
 
 ## Safety
 

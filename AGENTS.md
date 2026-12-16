@@ -82,7 +82,7 @@ llm-toolkit-project/
 ├── docs/                      # Guides indexed in docs/README.md; workflow catalog in docs/catalog/; docs/llm/ is this repo's own LLM config
 ├── scripts/                   # Setup, sync, validation, security gate, quality gate, PDF export, plugin catalog (plugins.py, guide docs/plugins.md), token accounting (token_usage.py), task result cache (task_cache.py)
 ├── tests/                     # Unit tests for the validators and bootstrap contracts
-├── .github/workflows/         # CI: validate.yml, changed-code-quality-gate.yml
+├── .github/workflows/         # CI: validate.yml, changed-code-quality-gate.yml, kb-image.yml
 └── .agents .claude .codex .cursor .windsurf (.agent .gemini .opencode)   # Thin provider links
 ```
 
