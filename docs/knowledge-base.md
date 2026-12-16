@@ -37,6 +37,11 @@ The runtime lives in `kb/` (Docker stack and service) and `scripts/kb.py`
   accepted because no fix exists are listed, with a reason and a review date,
   in `kb/service/audit-ignore.txt`. Keep `chromadb` at the same version as the
   `chromadb/chroma` server image.
+- The service and ingest containers never run as root. On Linux and macOS
+  `kb.py` writes `KB_UID`/`KB_GID` (your user) into `compose.env`, so they can
+  write `<data-folder>/state` and `models`; elsewhere they run as the image's
+  `kb` user (uid 10001). On a Linux host that ran the older root image, give the
+  folders back once: `sudo chown -R "$(id -u):$(id -g)" <data-folder>/state <data-folder>/models`.
 
 ## Prerequisites
 
@@ -299,7 +304,7 @@ extract the archive's `chroma/` into the volume from a container (the
 volume must be empty; keep a copy of what it held):
 
 ```bash
-docker run --rm -v llm-kb-NAME-chroma:/data -v <dest>:/b:ro llm-toolkit-kb:local -c "import tarfile; t = tarfile.open('/b/<archive>'); t.extractall('/tmp/x', filter='data'); import shutil; shutil.copytree('/tmp/x/chroma', '/data', dirs_exist_ok=True)"
+docker run --rm --user 0:0 -v llm-kb-NAME-chroma:/data -v <dest>:/b:ro llm-toolkit-kb:local -c "import tarfile; t = tarfile.open('/b/<archive>'); t.extractall('/tmp/x', filter='data'); import shutil; shutil.copytree('/tmp/x/chroma', '/data', dirs_exist_ok=True)"
 ```
 
 then `up` and compare `status` with the manifest's `chunks`.

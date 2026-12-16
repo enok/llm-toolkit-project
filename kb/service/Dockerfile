@@ -9,9 +9,18 @@ RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements.lock && rm 
 WORKDIR /app
 COPY kb_core.py job_lock.py store.py ingest.py service.py /app/
 
-ENV PYTHONUNBUFFERED=1 \
+# Unprivileged runtime user. Compose and kb.py run the container as the host user
+# (KB_UID/KB_GID) on Linux and macOS so bind-mounted data stays writable; 10001 is the fallback.
+RUN useradd --system --uid 10001 --user-group --create-home --home-dir /home/kb kb \
+    && mkdir -p /home/kb/.cache/chroma /state \
+    && chown -R kb:kb /home/kb /state
+
+ENV HOME=/home/kb \
+    PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     ANONYMIZED_TELEMETRY=False
+
+USER kb
 
 EXPOSE 8011
 ENTRYPOINT ["python"]
