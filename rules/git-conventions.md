@@ -45,7 +45,11 @@ Cloud-sync tools create `file (1).ext` copies with stale content. Before every p
 - On an authorized ticket branch: `git fetch origin`, `git rebase origin/<base>`, resolve, re-run the full tests, run the duplicate-file gate, then push (`--force-with-lease` only when the rebase replaced remote history). Never `git merge` upstream changes.
 - The final pre-push build never skips tests or checks (`-DskipTests`, `-Dmaven.test.skip=true`, `-Ddependency-check.skip=true` or similar) unless the user approves and the risk is recorded.
 - A PR behind its base under strict checks is caught up with `gh pr update-branch <pr> --rebase`, then its state is read back.
+- Never report a PR/MR as ready to merge while its branch is behind its base, even when the new base commits touch none of its files: rebase, re-run the tests, push, and re-check "commits behind" right before saying it is ready. Every refresh of an owned PR checks this.
+- When your PR merges, tell the owners of the other open branches on that base (other threads, agents or people) that the base moved, so they rebase.
 
 ## Environment Branches
+
+- A CI deploy job that fails with `failed_outdated_deployment_job` (GitLab) was overtaken by a newer deployment of the same environment. Do not retry it: a retry deploys the older commit over the newer one. Verify the environment runs the newer commit instead.
 
 Promote a reviewed ticket branch to an environment branch (e.g. `stage`) only where that remote branch exists and the user asked for that environment; never create it to match sibling repos, and never push the shared tooling repo as part of an application release. Do not rebase a ticket branch just to deploy. First check patch identity (`git log --oneline --right-only --cherry-pick origin/<ticket>...origin/<env>`) for unique deployment fixes and declare the multi-repo scope, advance by fast-forward, cherry-pick or non-force merge, verify the remote SHA, and return to the ticket branch.

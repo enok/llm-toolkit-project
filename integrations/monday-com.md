@@ -19,4 +19,6 @@ To add text safely:
 3. Write it.
 4. Read the blocks again and compare the original part (text, bold, links) with the saved copy.
 
+Its result type is `DocBlocksFromMarkdownResult` with `success`, `block_ids` and `error`; asking for `id` fails ("Cannot query field id"). Select `{ success error }`.
+
 Tell the owner the side effects before writing: every block then shows the API user as its author, including blocks someone else wrote, and a Markdown table is drawn with equal column widths.
