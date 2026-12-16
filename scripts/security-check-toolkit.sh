@@ -503,7 +503,7 @@ run_kb_image_audit() {
     done < "${ignore_file}"
   fi
   pip-audit --progress-spinner off --disable-pip --require-hashes \
-    -r "${REPO_ROOT}/kb/service/requirements.lock" "${ignore_args[@]}"
+    -r "${REPO_ROOT}/kb/service/requirements.lock" ${ignore_args[@]+"${ignore_args[@]}"}
 }
 
 if have_executable_command pip-audit && [ -f "${REPO_ROOT}/kb/service/requirements.lock" ]; then
