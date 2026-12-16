@@ -49,7 +49,11 @@ env:
     SBOM generation with syft,
     Vulnerability match with grype,
     Filesystem scan with trivy,
-    KB image dependency audit with pip-audit
+    KB image dependency audit with pip-audit,
+    Python requirements audit with pip-audit,
+    GitHub Actions security audit with zizmor,
+    Commit secrets scan with gitleaks,
+    Commit secrets scan with trufflehog
 
 jobs:
   validate:
@@ -170,6 +174,15 @@ jobs:
           "$HOME/.venvs/pip-audit/bin/pip" install --require-hashes -r .github/requirements/pip-audit.lock
           sudo ln -sf "$HOME/.venvs/pip-audit/bin/pip-audit" /usr/local/bin/pip-audit
           pip-audit --version
+      # zizmor (workflow security audit) and uv (runs the pinned Snyk Agent Scan), hash-locked.
+      - name: Install CI tools (hash-locked)
+        run: |
+          python3 -m venv "$HOME/.venvs/ci-tools"
+          "$HOME/.venvs/ci-tools/bin/pip" install --require-hashes -r .github/requirements/ci-tools.lock
+          for tool in zizmor uv uvx; do
+            sudo ln -sf "$HOME/.venvs/ci-tools/bin/$tool" "/usr/local/bin/$tool"
+          done
+          zizmor --version && uv --version
       # SkillSpector reports of skills that passed (1-day TTL). The script keys each report by
       # the skill's file contents, the scanner version and the scan mode, re-applies the
       # allowlist and severity gate to it, and rescans any skill without a fresh entry.
@@ -186,7 +199,22 @@ jobs:
       - name: Toolkit index and genericity validation
         run: ./scripts/validate-toolkit-indexes.sh
       - name: Toolkit security check (required scanners must pass)
-        run: ./scripts/security-check-toolkit.sh
+        env:
+          # Commit secrets scans and the new-skill scan cover base..HEAD: the pull request base,
+          # or the previous main head on a push.
+          SECURITY_GIT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          SECURITY_NEW_SKILL_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          # Snyk Agent Scan of new or changed skills: blocking once the SNYK_TOKEN repository
+          # secret exists, informational (with a warning) until then and on fork pull requests.
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${SNYK_TOKEN:-}" ]; then
+            export SECURITY_REQUIRE_AGENT_SKILL_SCAN=1
+          else
+            echo "::warning::SNYK_TOKEN secret is not set: the Snyk Agent Scan of changed skills only reports, SkillSpector still blocks."
+          fi
+          ./scripts/security-check-toolkit.sh
       # Every skill is checked on every run: unchanged skills reuse today's cached report,
       # the rest are scanned in parallel (one per CPU). Keep it before any step that runs
       # skill scripts: a __pycache__ folder left inside a skill is a blocker for the scanner.

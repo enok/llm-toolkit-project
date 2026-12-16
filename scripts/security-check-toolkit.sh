@@ -490,26 +490,60 @@ else
   skip_check "Python dependency audit with pip-audit" "no supported Python dependency manifest or tool missing"
 fi
 
-# The KB service image installs from a hash-locked requirements file; audit exactly that lock
-# (no resolution, no install). Accepted advisories live in kb/service/audit-ignore.txt, one ID
-# per line with the reason and a review date; any other advisory fails the check.
-run_kb_image_audit() {
-  local ignore_file="${REPO_ROOT}/kb/service/audit-ignore.txt" id
-  local -a ignore_args=()
+# Audit one requirements file without installing it. A hash lock is audited exactly as locked;
+# a file with only "==" pins is audited pin by pin; anything else is resolved by pip-audit.
+# Accepted advisories come from an audit-ignore.txt next to the file, one ID per line with the
+# reason and a review date; any other advisory fails the check.
+pip_audit_requirements() {
+  local req="$1" ignore_file id
+  local -a ignore_args=() mode_args=()
+  ignore_file="$(dirname "${req}")/audit-ignore.txt"
   if [ -f "${ignore_file}" ]; then
     while read -r id _; do
       case "${id}" in ''|'#'*) continue ;; esac
       ignore_args+=(--ignore-vuln "${id}")
     done < "${ignore_file}"
   fi
-  pip-audit --progress-spinner off --disable-pip --require-hashes \
-    -r "${REPO_ROOT}/kb/service/requirements.lock" ${ignore_args[@]+"${ignore_args[@]}"}
+  if grep -q -- '--hash=' "${req}"; then
+    mode_args=(--disable-pip --require-hashes)
+  elif ! grep -qv '==' < <(grep -Ev '^[[:space:]]*(#|$)' "${req}"); then
+    mode_args=(--disable-pip --no-deps)
+  fi
+  echo "pip-audit: ${req#"${REPO_ROOT}"/}"
+  pip-audit --progress-spinner off ${mode_args[@]+"${mode_args[@]}"} -r "${req}" ${ignore_args[@]+"${ignore_args[@]}"}
+}
+
+# The KB service image installs from a hash-locked requirements file (kb/service/requirements.lock).
+run_kb_image_audit() {
+  pip_audit_requirements "${REPO_ROOT}/kb/service/requirements.lock"
+}
+
+# Every other tracked Python requirements file: the CI tool locks and the script requirements.
+python_requirement_files() {
+  git -C "${REPO_ROOT}" ls-files -z -- ':(glob)**/*requirements*.txt' ':(glob).github/requirements/*.lock' \
+    | while IFS= read -r -d '' file; do
+        [ -f "${REPO_ROOT}/${file}" ] && printf '%s\0' "${REPO_ROOT}/${file}"
+      done
+}
+
+run_python_requirements_audit() {
+  local file status=0
+  while IFS= read -r -d '' file; do
+    pip_audit_requirements "${file}" || status=1
+  done < <(python_requirement_files)
+  return "${status}"
 }
 
 if have_executable_command pip-audit && [ -f "${REPO_ROOT}/kb/service/requirements.lock" ]; then
   run_security_check "KB image dependency audit with pip-audit" run_kb_image_audit
 else
   skip_check "KB image dependency audit with pip-audit" "kb/service/requirements.lock missing or pip-audit is not installed"
+fi
+
+if have_executable_command pip-audit && grep -q . < <(python_requirement_files | tr '\0' '\n'); then
+  run_security_check "Python requirements audit with pip-audit" run_python_requirements_audit
+else
+  skip_check "Python requirements audit with pip-audit" "no tracked requirements files or pip-audit is not installed"
 fi
 
 if [ "${SEMGREP_AVAILABLE}" -eq 1 ]; then
@@ -596,6 +630,49 @@ if have_executable_command actionlint && [ -d "${REPO_ROOT}/.github/workflows" ]
   run_security_check "GitHub Actions lint with actionlint" actionlint
 else
   skip_check "GitHub Actions lint with actionlint" ".github/workflows missing or actionlint is not installed"
+fi
+
+# zizmor audits the workflows for security defects actionlint does not cover: template injection,
+# credential persistence, excessive permissions, unpinned actions, cache poisoning.
+if have_executable_command zizmor && [ -d "${REPO_ROOT}/.github/workflows" ]; then
+  run_security_check "GitHub Actions security audit with zizmor" zizmor --offline --no-progress "${REPO_ROOT}/.github/workflows"
+else
+  skip_check "GitHub Actions security audit with zizmor" ".github/workflows missing or zizmor is not installed"
+fi
+
+# Secrets in the commits of a change (SECURITY_GIT_BASE..HEAD), not only in the files that remain:
+# a secret added in one commit and deleted in the next is still published with the branch.
+# CI sets SECURITY_GIT_BASE to the pull request base, or to the previous main head on a push.
+git_base_commit() {
+  [ -n "${SECURITY_GIT_BASE:-}" ] && git -C "${REPO_ROOT}" rev-parse --verify --quiet "${SECURITY_GIT_BASE}^{commit}"
+}
+
+run_gitleaks_commits() {
+  local base
+  base="$(git_base_commit)"
+  gitleaks git --log-opts="${base}..HEAD" --redact --no-banner "${REPO_ROOT}"
+}
+
+run_trufflehog_commits() {
+  local base
+  base="$(git_base_commit)"
+  trufflehog git "file://${REPO_ROOT}" --since-commit "${base}" --branch HEAD --no-update --fail
+}
+
+if ! git_base_commit >/dev/null; then
+  skip_check "Commit secrets scan with gitleaks" "SECURITY_GIT_BASE is unset or not a commit in this clone"
+  skip_check "Commit secrets scan with trufflehog" "SECURITY_GIT_BASE is unset or not a commit in this clone"
+else
+  if have_executable_command gitleaks; then
+    run_security_check "Commit secrets scan with gitleaks" run_gitleaks_commits
+  else
+    skip_check "Commit secrets scan with gitleaks" "gitleaks is not installed"
+  fi
+  if have_executable_command trufflehog; then
+    run_security_check "Commit secrets scan with trufflehog" run_trufflehog_commits
+  else
+    skip_check "Commit secrets scan with trufflehog" "trufflehog is not installed"
+  fi
 fi
 
 if have_executable_command hadolint && grep -q . < <(find "${REPO_ROOT}" -type f \( -name 'Dockerfile' -o -name '*.Dockerfile' \) -print -quit); then
