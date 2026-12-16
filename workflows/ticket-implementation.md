@@ -197,6 +197,16 @@ If the implementation deviated from the original plan (different files, differen
 - If a step turns out to be more complex than the research estimated, pause and inform the user before proceeding.
 - For multi-repo changes, implement and test in dependency order (upstream first).
 
+## Known pitfalls
+
+- Before designing a feature that projects upstream data, confirm the data type is present in the feed the service consumes: the subscribed catalogue or contract, the consumer's list of read types, any "no source writes it" notes. A type can exist in a schema or architecture diagram with no producer; bring the scope change to the owner as a decision before writing the design.
+- A script that plays a chain of manual CI jobs must poll each job and play it whenever its status turns `manual`: jobs often show `created` first, and a script that checks once and then waits for success hangs.
+- Before playing deploy jobs, list the environment's recent deployments (GitLab: `glab api "projects/:id/deployments?environment=<env>&order_by=created_at&sort=desc"`). If someone else's newer deployment is running, stop and let it finish, and do not retry the old jobs: they fail with `failed_outdated_deployment_job` (GitLab: a newer deployment of the same environment overtook them), and a retry would deploy the older commit over the newer one. Verify that the environment runs the newer commit instead.
+- When the Git host has an issue-tracker integration, every bare `KEY-123` in an MR description autolinks to that tracker, even when the ticket lives elsewhere. Write ticket keys as explicit Markdown links to the real tracker, give look-alike words (`ADR-071`, `SOW-20`, `SHA-256`) a non-breaking hyphen (U+2011) so they stay plain text, and check the rendered HTML (GitLab: `?render_html=true`) for wrong links. Titles cannot hold links.
+- Editing MR descriptions in bulk or near the platform's size limit: dry-run first, back up each description once, build the new text from the stored copy (skip code spans, fenced blocks, existing links and URLs), measure the bytes, write it from a file, then read it back and compare. The GitLab full-size diagram-link case is in `skills/diagram-authoring/references/diagram-export-quality.md`.
+- Exit code 0 is not a pass when the test command ignores failures: report the run, failure, error and skip counts as the evidence. To clear suspected emulator timeouts, re-run only the failing classes with the job's own setup lines (a trimmed copy of the job definition), not the whole suite.
+- When an acceptance criterion names an environment that no longer exists (for example a removed CI stage), keep its text verbatim and tick it only with an evidence row that says where it was proven instead and what still fails.
+
 ---
 
 ## Final Step — Self-improvement

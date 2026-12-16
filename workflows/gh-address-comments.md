@@ -33,6 +33,14 @@ current base-to-head diff before and after the edit.
 
 See `rules/multi-agent-orchestration.md`.
 
+## Known pitfalls
+
+- When monitoring a PR/MR for review activity, read every note created since the last check (page by `created_at`, or list discussions), not only the latest few, and compare the count of resolvable discussions with the previous poll: a diff note posted between two polls was once missed and only found by chance.
+- Before replying to a reviewer's point about another component's behaviour, verify it at that component's source on its current default branch, and word the fix precisely: what the component does today and what the new reader must do, without implying it already does it.
+- Open each reply with the answer itself, not a stock opener such as "Good catch", and put one idea per short paragraph with blank lines between them.
+- A docs-only fix goes through the same steps as a code fix: rerun the affected checks, an independent review of the wording, approval of fix and reply together, then push, green pipeline, reply, description update.
+- A PR/MR description update can answer HTTP 500 on a large body (about 20 KB) and still apply. Read the description and its updated-at time back before retrying, so a block is never added twice; keep a before copy of every description you rewrite, taken from the live text just before the write.
+
 ---
 
 ## Final Step — Self-improvement

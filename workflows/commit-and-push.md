@@ -206,6 +206,9 @@ For each addressed PR comment (S2 fixes), reply with what changed and where.
 - Probe push access with `git push --dry-run` and the pull-request tool's auth status at the start of the run, not with `git ls-remote`: a successful anonymous read of a public repository proves no write credential, and when none exists ask the owner to sign in before planning on a push. (sig: wrong-assumption/anonymous-read-taken-as-push-credentials)
 - When committing on a device a change prepared in a sandbox with no connected folder, send a `git diff --cached -U0` patch via the remote file-write tool, run `git apply --unidiff-zero --check`, then `git apply --unidiff-zero --index`, and compare per-file SHA-256 prefixes with the sandbox values (on mismatch do not commit). See `skills/environment-diagnose/references/device-bridge.md` › "Zero-context patch".
 - If a personal skills folder is one directory link into the checkout, run `git status --short -- skills` (untested) before syncing or committing; avoid stage-everything commands (reasoned). (sig: env-constraint/foreign-files-written-through-user-level-skills-link)
+- Never report a PR/MR as ready to merge while its branch is behind its base, even when the new base commits touch none of its files: rebase, re-run the tests, push, and re-check "commits behind" right before saying it is ready. Every refresh of an owned PR checks this.
+- When a merge conflict comes from the base adding an asset that overlaps yours (same lesson, another file), do not keep both: point to the base's asset and keep only your extra items, so each lesson lives in one place; then re-run the validators before pushing.
+- When your PR merges, tell the owners of the other open branches on that base (other threads, agents or people) that the base moved, so they rebase.
 
 ---
 

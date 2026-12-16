@@ -1267,14 +1267,34 @@ class ModuleContractTests(unittest.TestCase):
                        "/chroma:/data", "image: llm-toolkit-kb:local",
                        "container_name: llm-toolkit-kb-service", '"127.0.0.1:${KB_PORT:-8011}:8011"',
                        "restart: unless-stopped", 'profiles: ["tools"]', 'command: ["ingest.py"]',
-                       ":/corpus/repo:ro", "/inbox:/corpus/inbox:ro", "/models:/root/.cache/chroma", "/state:/state"):
+                       ":/corpus/repo:ro", "/inbox:/corpus/inbox:ro", "/models:/home/kb/.cache/chroma", "/state:/state"):
             self.assertIn(needle, compose)
         for line in compose.splitlines():
             if line.strip().startswith('- "') and line.count(":") >= 2 and "${KB_" in line and "PORT" in line:
                 self.assertIn("127.0.0.1:", line)
+        self.assertEqual(compose.count('user: "${KB_UID:-10001}:${KB_GID:-10001}"'), 2)  # service and ingest
         docker = (SERVICE_DIR / "Dockerfile").read_text(encoding="utf-8").splitlines()
-        self.assertEqual(docker[0], "FROM python:3.12-slim")
-        self.assertEqual(docker[1], "RUN pip install --no-cache-dir chromadb==1.0.15 pypdf==5.4.0")
+        self.assertEqual([l for l in docker if l.startswith("USER ")], ["USER 10001:10001"])
+        # compose runs as the host uid, so HOME and the model cache must not be private to 10001
+        text = "\n".join(docker)
+        self.assertNotIn("--create-home", text)
+        self.assertRegex(text, r"chmod 1777 /home/kb /home/kb/\.cache /home/kb/\.cache/chroma /state")
+        self.assertLess(max(i for i, l in enumerate(docker) if l.startswith(("RUN ", "COPY "))),
+                        docker.index("USER 10001:10001"))
+        self.assertRegex(next(l for l in docker if l.startswith("FROM ")),
+                         r"^FROM python:3\.12-slim@sha256:[0-9a-f]{64}$")
+        self.assertIn("RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements.lock "
+                      "&& rm /tmp/requirements.lock", docker)
+        self.assertFalse([l for l in docker if l.startswith("RUN pip install") and "==" in l],
+                         "pin packages in requirements.lock, not inline in RUN")
+        reqs = (SERVICE_DIR / "requirements.lock").read_text(encoding="utf-8")
+        self.assertRegex(reqs, r"(?m)^chromadb==1\.0\.15 \\$")  # matches the chromadb/chroma:1.0.15 server
+        self.assertNotRegex(reqs, r"(?m)^pypdf==")  # the service reads no PDFs
+        # tokenizers 1.x removed Tokenizer.enable_truncation, which chromadb 1.0.15 embeds with
+        self.assertRegex(reqs, r"(?m)^tokenizers==0\.")
+        pinned = [l for l in reqs.splitlines() if l and not l.startswith((" ", "#"))]
+        self.assertTrue(pinned and all("==" in l for l in pinned))
+        self.assertGreaterEqual(reqs.count("--hash=sha256:"), len(pinned))
         self.assertIn('ENTRYPOINT ["python"]', docker)
         self.assertIn('CMD ["service.py"]', docker)
 

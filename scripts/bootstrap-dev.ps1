@@ -210,10 +210,11 @@ if ($SecurityTools) {
     Install-WingetTool 'trivy' 'Trivy' 'AquaSecurity.Trivy'
     Install-WingetTool 'gitleaks' 'Gitleaks' 'Gitleaks.Gitleaks'
     Install-WingetTool 'osv-scanner' 'OSV-Scanner' 'Google.OSVScanner'
-    Install-PipTool 'semgrep' 'semgrep' 'semgrep'
-    Install-PipTool 'yamllint' 'yamllint' 'yamllint'
-    Install-PipTool 'pip-audit' 'pip-audit' 'pip-audit'
-    Install-PipTool 'checkov' 'checkov' 'checkov'
+    Install-PipTool 'semgrep' 'semgrep' 'semgrep==1.189.0'
+    Install-PipTool 'yamllint' 'yamllint' 'yamllint==1.38.0'
+    Install-PipTool 'pip-audit' 'pip-audit' 'pip-audit==2.10.1'
+    Install-PipTool 'zizmor' 'zizmor' 'zizmor==1.33.1'
+    Install-PipTool 'checkov' 'checkov' 'checkov==3.4.15'
     Install-PipTool 'skillspector' 'skillspector' 'skillspector==2.13.7'
     if (Get-Module -ListAvailable -Name PSScriptAnalyzer) {
         $skipped.Add('PSScriptAnalyzer (already installed)')

@@ -257,6 +257,38 @@ class InitTests(KBTestCase):
         self.assertEqual(envf.read_text().count("LLM_KB_PORT="), 1)
 
     def test_compose_env_rendering(self):
+        with mock.patch.object(kb, "host_uid_gid", return_value=None):
+            self._compose_env_rendering()
+
+    def test_compose_env_runs_containers_as_host_user(self):
+        with mock.patch.object(kb, "host_uid_gid", return_value=(501, 20)):
+            self.run_main("init", "--data-dir", str(self.data), "--corpus", str(self.corpus), "--port", "9011")
+        text = (self.data / "state" / "compose.env").read_text()
+        self.assertIn("KB_UID=501\nKB_GID=20\n", text)
+
+    def test_host_uid_gid_never_root(self):
+        if not hasattr(os, "getuid"):
+            self.skipTest("POSIX only")
+        with mock.patch.object(kb.os, "getuid", return_value=0), mock.patch.object(kb.os, "getgid", return_value=0):
+            self.assertIsNone(kb.host_uid_gid())
+        with mock.patch.object(kb.os, "getuid", return_value=1000), mock.patch.object(kb.os, "getgid", return_value=1000):
+            self.assertEqual(kb.host_uid_gid(), (1000, 1000))
+
+    def test_docker_kb_python_runs_as_host_user(self):
+        seen = {}
+
+        def fake(cmd, **kw):
+            seen["cmd"] = cmd
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        with mock.patch.object(kb, "run_cmd", fake), mock.patch.object(kb, "host_uid_gid", return_value=(501, 20)):
+            kb.docker_kb_python([("/src", "/src", "ro")], "print(1)")
+        self.assertEqual(seen["cmd"][:7], ["docker", "run", "--rm", "--network", "none", "--user", "501:20"])
+        with mock.patch.object(kb, "run_cmd", fake), mock.patch.object(kb, "host_uid_gid", return_value=None):
+            kb.docker_kb_python([("/src", "/src", "ro")], "print(1)")
+        self.assertNotIn("--user", seen["cmd"])
+
+    def _compose_env_rendering(self):
         self.run_main("init", "--data-dir", str(self.data), "--corpus", str(self.corpus), "--port", "9011")
         text = (self.data / "state" / "compose.env").read_text()
         keys = [l.split("=", 1)[0] for l in text.splitlines() if l and not l.startswith("#")]
@@ -711,6 +743,16 @@ class HookTests(KBTestCase):
         rc, _, err = self.run_main("hook", "install", "--settings", str(path))
         self.assertEqual(rc, 2)
         self.assertEqual(path.read_text(), "{not json")
+
+    def test_install_refuses_non_numeric_port_and_leaves_settings_untouched(self):
+        path, original = self.settings()
+        for bad in ("8011; touch /tmp/pwned", "0", "70000", "80 11"):
+            os.environ["LLM_KB_PORT"] = bad
+            rc, _, err = self.run_main("hook", "install", "--settings", str(path))
+            self.assertEqual(rc, 2, bad)
+            self.assertIn("LLM_KB_PORT must be a port number", err)
+            self.assertEqual(json.loads(path.read_text()), original)
+        self.assertFalse(list(path.parent.glob("*.bak-*")))
 
     def test_remove_when_absent_leaves_no_stray_backup(self):
         path, original = self.settings()

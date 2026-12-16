@@ -1,0 +1,24 @@
+---
+name: dependency-review
+
+# Blocks a pull request that adds or upgrades to a dependency with a known vulnerability
+# (moderate or worse), as listed in GitHub's advisory database, across every manifest the
+# dependency graph reads (requirements files, locks, package.json, workflow actions).
+"on":
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  dependency-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # actions/dependency-review-action v5.0.1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec
+        with:
+          fail-on-severity: moderate
+          show-openssf-scorecard: true
