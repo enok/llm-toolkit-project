@@ -206,6 +206,7 @@ If the implementation deviated from the original plan (different files, differen
 - Editing MR descriptions in bulk or near the platform's size limit: dry-run first, back up each description once, build the new text from the stored copy (skip code spans, fenced blocks, existing links and URLs), measure the bytes, write it from a file, then read it back and compare. The GitLab full-size diagram-link case is in `skills/diagram-authoring/references/diagram-export-quality.md`.
 - Exit code 0 is not a pass when the test command ignores failures: report the run, failure, error and skip counts as the evidence. To clear suspected emulator timeouts, re-run only the failing classes with the job's own setup lines (a trimmed copy of the job definition), not the whole suite.
 - When an acceptance criterion names an environment that no longer exists (for example a removed CI stage), keep its text verbatim and tick it only with an evidence row that says where it was proven instead and what still fails.
+- Before drafting a question to the team about a gap (for example from an audit), check who owns the ticket and re-read the latest status document and the ticket itself: ask only about the user's own tickets unless they say otherwise, and report gaps on others' or unowned tickets to the user instead. Observed once: an audit from the morning had two stale premises by evening (one gap already fixed, another's blocker already decided on the ticket).
 
 ---
 

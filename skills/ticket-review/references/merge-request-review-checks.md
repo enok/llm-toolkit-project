@@ -34,3 +34,4 @@ The API answers "Line code can't be blank" when a diff note's line number is out
 ## Reading chat for context
 
 - When a web chat (Discord) shows a terms modal over the page, read the DOM (`li[id^="chat-messages-"]`) with page JavaScript; never click through terms on the user's behalf.
+- Long scroll-up loops in page JavaScript can freeze a web chat tab: read only the messages already loaded, and open a fresh tab for older history instead of looping.
