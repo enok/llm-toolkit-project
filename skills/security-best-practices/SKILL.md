@@ -75,6 +75,14 @@ When assigning an ID for a resource exposed to the internet, avoid small auto-in
 
 While TLS is important for production, most development work will be with TLS disabled or provided by a proxy. Be careful about reporting lack of TLS as a security issue. Also be careful with "secure" cookies — they should only be set if the application will actually be over TLS. Provide an env flag to override when needed. Avoid recommending HSTS without understanding the lasting impacts.
 
+## Known pitfalls
+
+- semgrep CLI broken, or a security gate reporting semgrep as a skipped scanner in CI: install semgrep in its own virtualenv. semgrep pins click and opentelemetry tightly, and installing another tool into the same environment can move them and leave the semgrep CLI broken, which a gate then reports as a skipped scanner.
+- Python lock files not vulnerability-checked by syft, grype or `trivy fs`: these only recognise Python dependency files named `requirements.txt`, so hash-locked lock files with another name (`*.lock`, `requirements.lock`) are never checked by them. Scan those with osv-scanner, naming each file and its format: `osv-scanner scan source --no-resolve -L requirements.txt:<path>`.
+- osv-scanner `[[IgnoredVulns]]` also matches an advisory's aliases (a CVE id ignores the matching GHSA/PYSEC): keep one accepted-advisory list and let it serve both pip-audit and osv-scanner.
+- GitHub dependency-review action fails with HTTP 403 Forbidden: enable the repository's dependency graph in its settings first; the action cannot run until then.
+- `RUN pip install pkg==x` in a Dockerfile is invisible to osv-scanner, grype, `trivy fs` and pip-audit: pin the image's Python packages in a hash-locked requirements file and audit that file.
+
 ## Related Skills
 
 - **python-best-practices**, **js-ts-best-practices** — language-specific patterns
