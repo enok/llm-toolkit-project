@@ -6,6 +6,7 @@ Checks and posting conventions for a review that a human reviewer will act on, f
 
 - **Hidden manual gates, version guards, comment placement and pinned approval** are in `reviewing-for-a-human-reviewer.md`; apply it first. The items below add to it.
 - **Map a stack of dependent MRs first.** Write down the merge order, which MR targets another MR's branch (it needs a retarget once its base merges) and which commit pins point at branch heads (they need a re-pin to the merge commit). Put this in the review as numbered steps in merge order.
+- **Vendored copies of a file from another open MR.** When one MR copies a file byte for byte from another still-open MR (for example a schema pinned to that MR's head), every later change to the source must also reach the copy: re-pinning to the source MR's merge commit is not enough, the copied bytes must be refreshed too. Write this into the review as a merge-time step.
 - **Ask about rollback for each cross-service change.** For example: if the client starts refusing what an older server sends, what happens when the server is rolled back?
 
 ## Change-specific checks
@@ -24,6 +25,7 @@ Placement, wording and approval rules are in `reviewing-for-a-human-reviewer.md`
 - One finding per diff note (GitLab diff note / line comment; error "Line code can't be blank" means a wrong line number). Count the line number from line 1 of the file at the MR head and keep it inside the diff: a line counted by eye was off by one and the API answered "Line code can't be blank".
 - No "Good catch" or "Non-blocking:" openers; problem first, then why it matters, then one concrete ask, in short paragraphs.
 - On a stack, approve the MRs with no blocking point and hold only the one whose question is open.
+- After the author pushes answers, re-check the approval state of every MR in the stack one by one: repositories differ (observed once: one cleared the approval on a docs-only push, three kept it). Re-approve only where it was cleared, pinned to the new head, and resolve your own threads when the answers cover them.
 
 ## Reading chat for context
 
