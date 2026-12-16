@@ -197,6 +197,12 @@ If the implementation deviated from the original plan (different files, differen
 - If a step turns out to be more complex than the research estimated, pause and inform the user before proceeding.
 - For multi-repo changes, implement and test in dependency order (upstream first).
 
+## Known pitfalls
+
+- Before designing a feature that projects upstream data, confirm the data type is present in the feed the service consumes: the subscribed catalogue or contract, the consumer's list of read types, any "no source writes it" notes. A type can exist in a schema or architecture diagram with no producer; bring the scope change to the owner as a decision before writing the design.
+- A script that plays a chain of manual CI jobs must poll each job and play it whenever its status turns `manual`: jobs often show `created` first, and a script that checks once and then waits for success hangs.
+- Before playing deploy jobs, list the environment's recent deployments (GitLab: `glab api "projects/:id/deployments?environment=<env>&order_by=created_at&sort=desc"`). If someone else's newer deployment is running, stop and let it finish, and do not retry the old jobs: they fail with `failed_outdated_deployment_job`, and a retry would deploy older code (`rules/git-conventions.md`).
+
 ---
 
 ## Final Step — Self-improvement
