@@ -244,6 +244,16 @@ run_trivy() {
   trivy fs "${skip_args[@]}" .
 }
 
+# Misconfiguration scan (Dockerfiles, Kubernetes, Terraform, CloudFormation, Helm); `trivy fs`
+# leaves this scanner off by default. Medium or higher fails.
+run_trivy_config() {
+  local skip_args=() parent
+  for parent in "${session_worktree_parents[@]}"; do
+    skip_args+=(--skip-dirs "${parent}/worktrees")
+  done
+  trivy config --quiet --exit-code 1 --severity MEDIUM,HIGH,CRITICAL ${skip_args[@]+"${skip_args[@]}"} .
+}
+
 run_gitleaks() {
   local source
   local status=0
@@ -478,11 +488,6 @@ else
   skip_check "Secrets scan with trufflehog" "trufflehog is not installed"
 fi
 
-if have_executable_command osv-scanner && has_node_manifest; then
-  run_security_check "Dependency scan with osv-scanner" osv-scanner scan source -r .
-else
-  skip_check "Dependency scan with osv-scanner" "no Node manifest found or osv-scanner is not installed"
-fi
 
 if have_executable_command pip-audit && has_python_manifest; then
   run_security_check "Python dependency audit with pip-audit" pip-audit
@@ -533,6 +538,73 @@ run_python_requirements_audit() {
   done < <(python_requirement_files)
   return "${status}"
 }
+
+# osv-scanner over every Python lock or requirements file and every Node manifest, without
+# resolving transitive dependencies (the locks already pin them). It matches GHSA and PYSEC
+# advisories, which pip-audit's PyPI source can miss. Advisories accepted in an audit-ignore.txt
+# (kb/service, .github/requirements) are ignored, by ID or alias, until their review-by date;
+# any other advisory fails the check.
+osv_lock_files() {
+  python_requirement_files
+  if [ -f "${REPO_ROOT}/kb/service/requirements.lock" ]; then
+    printf '%s\0' "${REPO_ROOT}/kb/service/requirements.lock"
+  fi
+}
+
+run_osv_scanner() {
+  local config ignore_file id rest until reason path status=0
+  local -a lock_args=()
+  config="$(mktemp "${TMPDIR:-/tmp}/osv-scanner.XXXXXX")" || return 1
+  for ignore_file in "${REPO_ROOT}/kb/service/audit-ignore.txt" "${REPO_ROOT}/.github/requirements/audit-ignore.txt"; do
+    [ -f "${ignore_file}" ] || continue
+    while read -r id rest; do
+      case "${id}" in ''|'#'*) continue ;; esac
+      until="$(printf '%s' "${rest}" | sed -n 's/.*review by \([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\).*/\1/p')"
+      reason="${rest//\"/}"
+      reason="${reason//\\/}"
+      printf '[[IgnoredVulns]]\nid = "%s"\nreason = "%s"\n' "${id}" "${reason}" >> "${config}"
+      if [ -n "${until}" ]; then
+        printf 'effectiveUntil = %sT00:00:00Z\n' "${until}" >> "${config}"
+      fi
+      printf '\n' >> "${config}"
+    done < "${ignore_file}"
+  done
+  while IFS= read -r -d '' path; do
+    lock_args+=(-L "requirements.txt:${path}")
+  done < <(osv_lock_files)
+  if has_node_manifest; then
+    lock_args+=(-r .)
+  fi
+  osv-scanner scan source --no-resolve --config "${config}" ${lock_args[@]+"${lock_args[@]}"} || status=$?
+  rm -f "${config}"
+  return "${status}"
+}
+
+if have_executable_command osv-scanner && { has_node_manifest || grep -q . < <(osv_lock_files | tr '\0' '\n'); }; then
+  run_security_check "Dependency scan with osv-scanner" run_osv_scanner
+else
+  skip_check "Dependency scan with osv-scanner" "no Node manifest or Python lock file found, or osv-scanner is not installed"
+fi
+
+# Python SAST over the tracked Python files outside tests/ (test fixtures build insecure
+# permissions and temp paths on purpose): medium or higher severity and confidence blocks.
+# A false positive in product code is marked inline with `# nosec BXXX` and the reason.
+run_bandit() {
+  local -a files=()
+  local path
+  while IFS= read -r -d '' path; do
+    case "${path}" in tests/*|*/tests/*) continue ;; esac
+    files+=("${path}")
+  done < <(find_scoped_files_by_extension py)
+  [ "${#files[@]}" -eq 0 ] && return 0
+  bandit -q --severity-level medium --confidence-level medium "${files[@]}"
+}
+
+if have_executable_command bandit && grep -q . < <(find_scoped_files_by_extension py | tr '\0' '\n'); then
+  run_security_check "Python SAST with bandit" run_bandit
+else
+  skip_check "Python SAST with bandit" "no Python files found or bandit is not installed"
+fi
 
 if have_executable_command pip-audit && [ -f "${REPO_ROOT}/kb/service/requirements.lock" ]; then
   run_security_check "KB image dependency audit with pip-audit" run_kb_image_audit
@@ -752,6 +824,14 @@ elif have_executable_command trivy; then
   skip_check "Filesystem scan with trivy" "trivy vulnerability database is unavailable (offline or restricted egress)"
 else
   skip_check "Filesystem scan with trivy" "trivy is not installed"
+fi
+
+if have_executable_command trivy && trivy_db_available; then
+  run_security_check "Misconfiguration scan with trivy" run_trivy_config
+elif have_executable_command trivy; then
+  skip_check "Misconfiguration scan with trivy" "trivy database is unavailable (offline or restricted egress)"
+else
+  skip_check "Misconfiguration scan with trivy" "trivy is not installed"
 fi
 
 echo

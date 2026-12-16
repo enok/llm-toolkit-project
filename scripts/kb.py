@@ -614,7 +614,7 @@ def http_json(cfg, method, path, payload=None, timeout=10):
     try:
         # The URL is always http://127.0.0.1:<integer port><path from this module> (service_url).
         # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310 - fixed http://127.0.0.1 URL
             return json.loads(resp.read().decode("utf-8") or "{}")
     except urllib.error.HTTPError as exc:
         raise ServiceUnavailable(f"HTTP {exc.code} from {path}") from exc

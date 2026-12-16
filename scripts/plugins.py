@@ -74,7 +74,7 @@ MD_EXT = {".md", ".markdown", ".mdx"}
 CONFIG_EXT = {".json", ".jsonc", ".yml", ".yaml", ".toml", ".ini", ".cfg", ".conf"}
 SURFACE_DIRS = {"skills", "commands", "agents"}
 SHELLS_AND_INTERPRETERS = ("/bin/", "/usr/bin/", "/usr/local/bin/", "/opt/homebrew/bin/", "/dev/null", "/dev/stdin",
-                           "/dev/stdout", "/dev/stderr", "/tmp/")
+                           "/dev/stdout", "/dev/stderr", "/tmp/")  # nosec B108 - path prefixes to recognise, not a temp file
 
 
 class PluginError(Exception):
@@ -635,7 +635,7 @@ class PluginScan:
         host = str(host or "").strip("[]").lower().rstrip(".")
         if not re.fullmatch(r"[a-z0-9.:-]{1,253}", host):
             return
-        if not host or host in ("localhost", "127.0.0.1", "::1", "0.0.0.0"):
+        if not host or host in ("localhost", "127.0.0.1", "::1", "0.0.0.0"):  # nosec B104 - hosts to skip, not a bind
             return
         if host.endswith((".example", ".test", ".invalid", ".local")) or host.split(".")[-2:-1] == ["example"]:
             return
