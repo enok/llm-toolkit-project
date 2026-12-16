@@ -100,7 +100,12 @@ jobs:
             sudo apt-get install -y shellcheck
           fi
           pip install --upgrade pip
-          pip install --require-hashes -r .github/requirements/semgrep.lock
+          # semgrep pins its dependencies tightly (click, opentelemetry); its own virtualenv keeps
+          # the SkillSpector install below from moving them and breaking the semgrep CLI.
+          python3 -m venv "$HOME/.venvs/semgrep"
+          "$HOME/.venvs/semgrep/bin/pip" install --require-hashes -r .github/requirements/semgrep.lock
+          sudo ln -sf "$HOME/.venvs/semgrep/bin/semgrep" /usr/local/bin/semgrep
+          semgrep --version
           pip install yamllint==1.38.0
       # Downloaded scanner archives (30-day TTL). The cache only saves the download: every run
       # re-checks each file's SHA-256 below and downloads it again on a mismatch.
