@@ -21,7 +21,7 @@ Checks and posting conventions for a review that a human reviewer will act on, f
 
 Placement, wording and approval rules are in `reviewing-for-a-human-reviewer.md`. Extra details:
 
-- One finding per diff note. Count the line number from line 1 of the file at the MR head and keep it inside the diff: a line counted by eye was off by one and the API answered "Line code can't be blank".
+- One finding per diff note (GitLab diff note / line comment; error "Line code can't be blank" means a wrong line number). Count the line number from line 1 of the file at the MR head and keep it inside the diff: a line counted by eye was off by one and the API answered "Line code can't be blank".
 - No "Good catch" or "Non-blocking:" openers; problem first, then why it matters, then one concrete ask, in short paragraphs.
 - On a stack, approve the MRs with no blocking point and hold only the one whose question is open.
 
