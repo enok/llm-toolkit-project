@@ -48,7 +48,8 @@ env:
     Sync tool link safety regression test,
     SBOM generation with syft,
     Vulnerability match with grype,
-    Filesystem scan with trivy
+    Filesystem scan with trivy,
+    KB image dependency audit with pip-audit
 
 jobs:
   validate:
@@ -85,7 +86,7 @@ jobs:
           path: ~/.cache/pip
           key: >-
             pip-v1-${{ runner.os }}-${{ steps.cache-date.outputs.week }}-${{
-            hashFiles('.github/requirements/semgrep.lock', '.github/workflows/validate.yml') }}
+            hashFiles('.github/requirements/*.lock', '.github/workflows/validate.yml') }}
           restore-keys: pip-v1-${{ runner.os }}-${{ steps.cache-date.outputs.week }}-
       # actions/setup-node v7.0.0
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
@@ -99,7 +100,12 @@ jobs:
             sudo apt-get install -y shellcheck
           fi
           pip install --upgrade pip
-          pip install --require-hashes -r .github/requirements/semgrep.lock
+          # semgrep pins its dependencies tightly (click, opentelemetry); its own virtualenv keeps
+          # the SkillSpector install below from moving them and breaking the semgrep CLI.
+          python3 -m venv "$HOME/.venvs/semgrep"
+          "$HOME/.venvs/semgrep/bin/pip" install --require-hashes -r .github/requirements/semgrep.lock
+          sudo ln -sf "$HOME/.venvs/semgrep/bin/semgrep" /usr/local/bin/semgrep
+          semgrep --version
           pip install yamllint==1.38.0
       # Downloaded scanner archives (30-day TTL). The cache only saves the download: every run
       # re-checks each file's SHA-256 below and downloads it again on a mismatch.
@@ -152,11 +158,18 @@ jobs:
           trivy --version && trufflehog --version && hadolint --version
       - name: Install PSScriptAnalyzer
         shell: pwsh
-        run: Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+        run: Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force
       - name: Install SkillSpector (required)
         run: |
-          pip install skillspector==2.13.7
+          pip install --require-hashes -r .github/requirements/skillspector.lock
           python3 -c "import skillspector"
+      # Own virtualenv, so its hash-locked dependencies never move semgrep's or SkillSpector's.
+      - name: Install pip-audit (hash-locked)
+        run: |
+          python3 -m venv "$HOME/.venvs/pip-audit"
+          "$HOME/.venvs/pip-audit/bin/pip" install --require-hashes -r .github/requirements/pip-audit.lock
+          sudo ln -sf "$HOME/.venvs/pip-audit/bin/pip-audit" /usr/local/bin/pip-audit
+          pip-audit --version
       # SkillSpector reports of skills that passed (1-day TTL). The script keys each report by
       # the skill's file contents, the scanner version and the scan mode, re-applies the
       # allowlist and severity gate to it, and rescans any skill without a fresh entry.

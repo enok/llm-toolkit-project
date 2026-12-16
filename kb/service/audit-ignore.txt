@@ -1,0 +1,16 @@
+# Advisories accepted for the KB service image (kb/service/requirements.lock), read by
+# scripts/security-check-toolkit.sh. Format: <advisory ID> <reason; review-by date>.
+# Add an ID only when no fixed release exists or the code path is unreachable, and say why.
+#
+# chromadb 1.0.15: no fixed release on PyPI (latest 1.5.9 is listed as affected too). The KB
+# keeps chromadb in step with the chromadb/chroma:1.0.15 server image. Chroma publishes no host
+# port and the service binds 127.0.0.1 only (kb/docker-compose.yml). Review by 2027-01-31.
+PYSEC-2026-311 chromadb CVE-2026-45829 pre-auth code injection, no fix released; review by 2027-01-31
+PYSEC-2026-3813 chromadb CVE-2026-45830 missing authorization, no fix released; review by 2027-01-31
+PYSEC-2026-3814 chromadb CVE-2026-45833 authenticated code injection, no fix released; review by 2027-01-31
+PYSEC-2026-3815 chromadb CVE-2026-45831 RBAC bypass, no fix released; review by 2027-01-31
+# orjson 3.13.0 (via chromadb): no fixed release on PyPI yet; serializes trusted service data. Review by 2027-01-31.
+PYSEC-2026-4403 orjson CVE-2026-111182 hash-collision key reuse, no fix released; review by 2027-01-31
+PYSEC-2026-4404 orjson CVE-2026-111186 compact list serialization overflow, no fix released; review by 2027-01-31
+PYSEC-2026-4405 orjson CVE-2026-111189 released memoryview read, no fix released; review by 2027-01-31
+PYSEC-2026-4406 orjson CVE-2026-120506 nested array serialization overflow, no fix released; review by 2027-01-31
