@@ -466,7 +466,7 @@ def iter_corpus_files(root) -> Iterator[tuple[str, str]]:
 
 
 def chunk_id(source: str, path: str, n: int) -> str:
-    return hashlib.sha1(f"{source}:{path}#{n}".encode("utf-8")).hexdigest()
+    return hashlib.sha1(f"{source}:{path}#{n}".encode("utf-8"), usedforsecurity=False).hexdigest()
 
 
 def file_sha(data: bytes) -> str:

@@ -27,4 +27,4 @@ A change to code, scripts, `rules/`, `workflows/`, `skills/`, `tool-subagents/`,
 
 ## Windows setup
 
-`winget install Gitleaks.Gitleaks koalaman.shellcheck rhysd.actionlint AquaSecurity.Trivy Google.OSVScanner Anchore.Grype Anchore.Syft hadolint.hadolint Microsoft.PowerShell`; `pip install --user yamllint semgrep checkov cfn-lint pip-audit` plus SkillSpector from its NVIDIA GitHub repository (or `SKILLSPECTOR_BIN`); PSScriptAnalyzer via `Install-Module -Scope CurrentUser`. Restart the shell afterwards. grype and trivy need about 90 MB each of database space.
+`winget install Gitleaks.Gitleaks koalaman.shellcheck rhysd.actionlint AquaSecurity.Trivy Google.OSVScanner Anchore.Grype Anchore.Syft hadolint.hadolint Microsoft.PowerShell`; `pip install --user yamllint semgrep checkov cfn-lint pip-audit bandit` plus SkillSpector from its NVIDIA GitHub repository (or `SKILLSPECTOR_BIN`); PSScriptAnalyzer via `Install-Module -Scope CurrentUser`. Restart the shell afterwards. grype and trivy need about 90 MB each of database space.
