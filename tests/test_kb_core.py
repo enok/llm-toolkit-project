@@ -1278,7 +1278,7 @@ class ModuleContractTests(unittest.TestCase):
         self.assertIn("RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements.lock "
                       "&& rm /tmp/requirements.lock", docker)
         self.assertFalse([l for l in docker if l.startswith("RUN pip install") and "==" in l],
-                         "pin packages in requirements.in/requirements.lock, not inline in RUN")
+                         "pin packages in requirements.lock, not inline in RUN")
         reqs = (SERVICE_DIR / "requirements.lock").read_text(encoding="utf-8")
         self.assertRegex(reqs, r"(?m)^chromadb==1\.0\.15 \\$")  # matches the chromadb/chroma:1.0.15 server
         self.assertNotRegex(reqs, r"(?m)^pypdf==")  # the service reads no PDFs

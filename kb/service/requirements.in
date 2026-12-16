@@ -1,4 +1,0 @@
-# Direct dependency of the KB service image; compile requirements.lock from this file:
-#   uv pip compile kb/service/requirements.in --universal --python-version 3.12 --generate-hashes --output-file kb/service/requirements.lock
-# chromadb stays on 1.0.15 to match the chromadb/chroma:1.0.15 server image (see kb/service/audit-ignore.txt).
-chromadb==1.0.15
