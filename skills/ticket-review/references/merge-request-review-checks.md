@@ -1,0 +1,30 @@
+# Reviewing other people's merge requests
+
+Checks and posting conventions for a review that a human reviewer will act on, from reviews done in 2026-12. They add to the S1/S2/S3 procedure in `../SKILL.md`; nothing here is posted without the approval gate in `rules/human-comment-reply-gate.md`.
+
+## Before any verdict
+
+- **Hidden manual gates, version guards, comment placement and pinned approval** are in `reviewing-for-a-human-reviewer.md`; apply it first. The items below add to it.
+- **Map a stack of dependent MRs first.** Write down the merge order, which MR targets another MR's branch (it needs a retarget once its base merges) and which commit pins point at branch heads (they need a re-pin to the merge commit). Put this in the review as numbered steps in merge order.
+- **Ask about rollback for each cross-service change.** For example: if the client starts refusing what an older server sends, what happens when the server is rolled back?
+
+## Change-specific checks
+
+- **Keyed reads instead of query checks.** When a change replaces query-based conflict checks with reads by primary key or unique index, or relies on a commit-time "already exists" error: open the schema/DDL on the main branch and confirm every index it reads by exists and is UNIQUE (a non-unique index turns the conflict check into a partial one); check that the commit-time error maps to the API's conflict code and that a test pins "no write, one refusal audit row, no extra event".
+- **Database tests CI does not run.** Ask the author for local test counts of the database integration classes at the reviewed head SHA. A mock test that pins the read calls is not proof of database behaviour.
+- **Routes behind a feature switch.** Check whether the route can do anything with the switch on: default off plus an allowlist or catalogue that ships empty means every call is refused. Ask what turns it on in the first environment and which ticket does it, before counting the related acceptance criterion as covered.
+- **Endpoint admission order.** Check that a new endpoint verifies the workload credential and the transaction token before it reads the request body, and that the body read obeys the request deadline. A size cap alone does not bound time: a slow or large body from an unauthenticated caller can hold a worker.
+- **Test scope of a feature MR.** Expect focused tests (HTTP tests for the new route, database checks run locally with their counts posted on the MR). Expanding a shared regression suite or route matrix inside a feature MR needs a separate agreement; ask for it to move out rather than review it as part of the feature.
+- **Contract bounds.** Compare request header and size bounds and the declared status codes (for example 429 versus 503 on a full admission pool) with the API contract. A timeout answer that can follow a commit should say that a retry with the same idempotency key is safe.
+
+## Posting the findings
+
+Placement, wording and approval rules are in `reviewing-for-a-human-reviewer.md`. Extra details:
+
+- One finding per diff note. Count the line number from line 1 of the file at the MR head and keep it inside the diff: a line counted by eye was off by one and the API answered "Line code can't be blank".
+- No "Good catch" or "Non-blocking:" openers; problem first, then why it matters, then one concrete ask, in short paragraphs.
+- On a stack, approve the MRs with no blocking point and hold only the one whose question is open.
+
+## Reading chat for context
+
+- When a web chat (Discord) shows a terms modal over the page, read the DOM (`li[id^="chat-messages-"]`) with page JavaScript; never click through terms on the user's behalf.
