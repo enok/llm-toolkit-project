@@ -1274,9 +1274,9 @@ class ModuleContractTests(unittest.TestCase):
                 self.assertIn("127.0.0.1:", line)
         self.assertEqual(compose.count('user: "${KB_UID:-10001}:${KB_GID:-10001}"'), 2)  # service and ingest
         docker = (SERVICE_DIR / "Dockerfile").read_text(encoding="utf-8").splitlines()
-        self.assertEqual([l for l in docker if l.startswith("USER ")], ["USER kb"])
+        self.assertEqual([l for l in docker if l.startswith("USER ")], ["USER 10001:10001"])
         self.assertLess(max(i for i, l in enumerate(docker) if l.startswith(("RUN ", "COPY "))),
-                        docker.index("USER kb"))
+                        docker.index("USER 10001:10001"))
         self.assertRegex(next(l for l in docker if l.startswith("FROM ")),
                          r"^FROM python:3\.12-slim@sha256:[0-9a-f]{64}$")
         self.assertIn("RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements.lock "
