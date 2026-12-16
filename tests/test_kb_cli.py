@@ -712,6 +712,16 @@ class HookTests(KBTestCase):
         self.assertEqual(rc, 2)
         self.assertEqual(path.read_text(), "{not json")
 
+    def test_install_refuses_non_numeric_port_and_leaves_settings_untouched(self):
+        path, original = self.settings()
+        for bad in ("8011; touch /tmp/pwned", "0", "70000", "80 11"):
+            os.environ["LLM_KB_PORT"] = bad
+            rc, _, err = self.run_main("hook", "install", "--settings", str(path))
+            self.assertEqual(rc, 2, bad)
+            self.assertIn("LLM_KB_PORT must be a port number", err)
+            self.assertEqual(json.loads(path.read_text()), original)
+        self.assertFalse(list(path.parent.glob("*.bak-*")))
+
     def test_remove_when_absent_leaves_no_stray_backup(self):
         path, original = self.settings()
         self.run_main("hook", "remove", "--settings", str(path))

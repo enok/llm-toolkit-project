@@ -5,6 +5,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "$REPO_ROOT"
 
+# Exact reviewed release: the scanner runs with SNYK_TOKEN in its environment, so never "@latest".
+SNYK_AGENT_SCAN_VERSION="0.7.4"
+
 have_command() {
   command -v "$1" >/dev/null 2>&1
 }
@@ -83,10 +86,10 @@ run_snyk_agent_scan() {
   if have_command snyk-agent-scan; then
     snyk-agent-scan scan --no-bootstrap "$skill_file"
   elif have_command uvx; then
-    uvx snyk-agent-scan@latest scan --no-bootstrap "$skill_file"
+    uvx snyk-agent-scan@"${SNYK_AGENT_SCAN_VERSION}" scan --no-bootstrap "$skill_file"
   elif python_uv="$(find_python_uv)" && [ -n "$python_uv" ]; then
     read -r -a python_uv_cmd <<< "$python_uv"
-    "${python_uv_cmd[@]}" -m uv tool run snyk-agent-scan@latest scan --no-bootstrap "$skill_file"
+    "${python_uv_cmd[@]}" -m uv tool run snyk-agent-scan@"${SNYK_AGENT_SCAN_VERSION}" scan --no-bootstrap "$skill_file"
   else
     echo "Install uv/uvx or snyk-agent-scan before adding or modifying skills." >&2
     return 1

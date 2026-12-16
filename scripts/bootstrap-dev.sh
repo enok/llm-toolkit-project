@@ -258,10 +258,10 @@ if [[ -n "$SECURITY_TOOLS" ]]; then
   else
     command -v trufflehog >/dev/null 2>&1 || MISSING_SUMMARY+=("trufflehog — no package for this platform; install from its GitHub release if needed")
   fi
-  pip_install_user semgrep "semgrep" semgrep
-  pip_install_user yamllint "yamllint" yamllint
-  pip_install_user pip-audit "pip-audit" pip-audit
-  pip_install_user checkov "checkov" checkov
+  pip_install_user semgrep "semgrep" "semgrep==1.176.1"
+  pip_install_user yamllint "yamllint" "yamllint==1.38.0"
+  pip_install_user pip-audit "pip-audit" "pip-audit==2.10.1"
+  pip_install_user checkov "checkov" "checkov==3.4.15"
   pip_install_user skillspector "skillspector" "skillspector==2.13.7"
   command -v pwsh >/dev/null 2>&1 || MISSING_SUMMARY+=("PSScriptAnalyzer — needs PowerShell: Install-Module PSScriptAnalyzer -Scope CurrentUser")
 fi

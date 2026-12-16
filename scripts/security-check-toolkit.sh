@@ -490,6 +490,28 @@ else
   skip_check "Python dependency audit with pip-audit" "no supported Python dependency manifest or tool missing"
 fi
 
+# The KB service image installs from a hash-locked requirements file; audit exactly that lock
+# (no resolution, no install). Accepted advisories live in kb/service/audit-ignore.txt, one ID
+# per line with the reason and a review date; any other advisory fails the check.
+run_kb_image_audit() {
+  local ignore_file="${REPO_ROOT}/kb/service/audit-ignore.txt" id
+  local -a ignore_args=()
+  if [ -f "${ignore_file}" ]; then
+    while read -r id _; do
+      case "${id}" in ''|'#'*) continue ;; esac
+      ignore_args+=(--ignore-vuln "${id}")
+    done < "${ignore_file}"
+  fi
+  pip-audit --progress-spinner off --disable-pip --require-hashes \
+    -r "${REPO_ROOT}/kb/service/requirements.lock" "${ignore_args[@]}"
+}
+
+if have_executable_command pip-audit && [ -f "${REPO_ROOT}/kb/service/requirements.lock" ]; then
+  run_security_check "KB image dependency audit with pip-audit" run_kb_image_audit
+else
+  skip_check "KB image dependency audit with pip-audit" "kb/service/requirements.lock missing or pip-audit is not installed"
+fi
+
 if [ "${SEMGREP_AVAILABLE}" -eq 1 ]; then
   run_security_check "Semgrep auto scan" run_semgrep
 else
@@ -695,7 +717,8 @@ if [ -n "${SECURITY_REQUIRED_CHECKS:-}" ]; then
   for required_check in "${required_checks[@]}"; do
     required_check="$(printf '%s' "${required_check}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
     [ -n "${required_check}" ] || continue
-    if ! printf '%s' "${PASSED_CHECK_NAMES}" | grep -Fxq -- "${required_check}"; then
+    # Here-string, not a pipe: under pipefail an early-exiting grep -q could SIGPIPE printf (SC2337).
+    if ! grep -Fxq -- "${required_check}" <<< "${PASSED_CHECK_NAMES}"; then
       echo "FAIL: required check did not pass (skipped, failed, or unknown name): ${required_check}"
       missing_required=$((missing_required + 1))
     fi

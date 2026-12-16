@@ -2148,7 +2148,11 @@ def cmd_lock(args) -> int:
 # --------------------------------------------------------------------------- hook
 
 def hook_command(port) -> str:
-    return f"{HOOK_PREFIX}{port}{HOOK_SUFFIX}"
+    # The result is a shell command that runs on every prompt: accept only a plain port number.
+    text = str(port).strip()
+    if not text.isdigit() or not 1 <= int(text) <= 65535:
+        raise KBError(f"LLM_KB_PORT must be a port number (1-65535), got {port!r}")
+    return f"{HOOK_PREFIX}{int(text)}{HOOK_SUFFIX}"
 
 
 def is_own_hook(entry) -> bool:
@@ -2226,9 +2230,10 @@ def cmd_hook(args) -> int:
         out(f"hook: {'installed' if present else 'not installed'} ({path})")
         return 0 if present else 1
     if args.action == "install":
+        command = hook_command(cfg["LLM_KB_PORT"])  # validate before any backup or write
         if path.exists():
             out(f"backup: {backup_file(path)}")
-        hook_install(settings, hook_command(cfg["LLM_KB_PORT"]))
+        hook_install(settings, command)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         out(f"hook installed in {path}")

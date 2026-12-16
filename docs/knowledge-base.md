@@ -31,6 +31,12 @@ The runtime lives in `kb/` (Docker stack and service) and `scripts/kb.py`
   `ingest`, runs only on demand (profile `tools`) for a full re-index.
 - The data folder is outside the containers and outside the repository.
 - Embeddings use Chroma's default model, cached in `<data-folder>/models`.
+- The service image installs from `kb/service/requirements.lock`, a hash-locked
+  file compiled from `kb/service/requirements.in` (the command is in its
+  header). The security gate audits that file with pip-audit; advisories
+  accepted because no fix exists are listed, with a reason and a review date,
+  in `kb/service/audit-ignore.txt`. Keep `chromadb` at the same version as the
+  `chromadb/chroma` server image.
 
 ## Prerequisites
 
