@@ -82,7 +82,7 @@ llm-toolkit-project/
 ├── docs/                      # Guides indexed in docs/README.md; workflow catalog in docs/catalog/; docs/llm/ is this repo's own LLM config
 ├── scripts/                   # Setup, sync, validation, security gate, quality gate, PDF export, plugin catalog (plugins.py, guide docs/plugins.md), token accounting (token_usage.py), task result cache (task_cache.py)
 ├── tests/                     # Unit tests for the validators and bootstrap contracts
-├── .github/workflows/         # CI: validate.yml, changed-code-quality-gate.yml, kb-image.yml
+├── .github/workflows/         # CI: validate.yml, changed-code-quality-gate.yml, codeql.yml, dependency-review.yml, kb-image.yml
 └── .agents .claude .codex .cursor .windsurf (.agent .gemini .opencode)   # Thin provider links
 ```
 
@@ -205,7 +205,7 @@ PowerShell:
 npm run validate
 ```
 
-`security-check-toolkit` runs every installed scanner (gitleaks, semgrep, shellcheck, PSScriptAnalyzer, yamllint, actionlint, hadolint, syft/grype/trivy, SkillSpector) plus the dependency-free LLM-surface prompt-injection scan; missing scanners are skipped with a reason. `npm run validate` runs the node validators (skill index, rules redirects, workflow sizes, subagent parity), the always-on size check (`scripts/measure-always-on.py --check --rules-budget 50000`: this file stays <= 24,576 bytes and the always-on rules <= 50,000 bytes together) and the Python unit tests. Also run the duplicate-file gate before push:
+`security-check-toolkit` runs every installed scanner (gitleaks, trufflehog, semgrep, shellcheck, PSScriptAnalyzer, yamllint, actionlint, zizmor, hadolint, pip-audit, syft/grype/trivy, SkillSpector) plus the dependency-free LLM-surface prompt-injection scan; missing scanners are skipped with a reason. `npm run validate` runs the node validators (skill index, rules redirects, workflow sizes, subagent parity), the always-on size check (`scripts/measure-always-on.py --check --rules-budget 50000`: this file stays <= 24,576 bytes and the always-on rules <= 50,000 bytes together) and the Python unit tests. Also run the duplicate-file gate before push:
 
 ```bash
 git ls-files | grep -E ' \([0-9]+\)\.' && echo "BLOCKED: remove duplicate files" && exit 1

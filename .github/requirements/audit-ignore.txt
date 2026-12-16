@@ -1,0 +1,12 @@
+# Advisories accepted for the hash-locked CI tool requirements in this folder, read by
+# scripts/security-check-toolkit.sh. Format: <advisory ID> <reason; review-by date>.
+# Add an ID only when no fixed release fits the tool's own pins or the code path is unreachable, and say why.
+#
+# semgrep 1.189.0 pins mcp==1.29.0 and wcmatch~=8.3. CI runs only `semgrep scan` on the repository's
+# own files: the MCP server and client code is never started, and wcmatch matches repository paths
+# against semgrep's own patterns. Review by 2027-01-31, or sooner when semgrep moves its pins.
+CVE-2026-116685 mcp 1.29.0 client redirect header leak, MCP client unused by semgrep scan; review by 2027-01-31
+CVE-2026-116684 mcp 1.29.0 server bearer-token audience check, MCP server unused by semgrep scan; review by 2027-01-31
+CVE-2026-116686 mcp 1.29.0 client $ref fetch, MCP client unused by semgrep scan; review by 2027-01-31
+CVE-2026-115563 mcp 1.29.0 OAuth client credential leak, MCP client unused by semgrep scan; review by 2027-01-31
+CVE-2026-132276 wcmatch 8.5.2 ReDoS on untrusted names, fix 11.2 is outside semgrep's ~=8.3 pin; review by 2027-01-31
