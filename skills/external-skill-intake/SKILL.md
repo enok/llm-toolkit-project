@@ -114,7 +114,11 @@ Evaluated and rejected; do not re-import without the listed re-evaluation condit
 
 - When a scanner's allowlist accepts a line number as well as a file, pin the reviewed entry to the line: a file-wide entry suppresses that rule for everything in the file, now and in future, while a pinned entry stops matching as soon as the text moves, which turns the check red and forces a fresh review. Verify the pin against the file before trusting it, since a pin on the wrong line hides an unrelated line and leaves the real finding blocking.
 - Write the allowlist reason as a description of what the line does, say plainly when a finding is a true positive that is nonetheless appropriate rather than recording it as a false positive, and record what the entry stops catching: position-based suppression still passes whatever later occupies those lines.
-- Install third-party skill packs outside the toolkit clone: a pack unpacked into the clone's `skills/` folder stays untracked, the toolkit knowledge base indexes it as toolkit content, and a clean of the clone would delete it. Before moving such a pack out, list the links that install it (for example `~/.claude/skills/<name>`, `~/.agents/skills/<name>`): moving the files without re-pointing those links uninstalls the skills. Save the old link list first, move, re-point only the links that pointed into the clone, check each resolves to a `SKILL.md`, then run the full knowledge-base index.
+- Install third-party skill packs outside the toolkit clone: a pack unpacked into the clone's `skills/` folder gets indexed as toolkit content and deleted by a clean. See § Install third-party skill packs outside the toolkit clone below.
+
+### Install third-party skill packs outside the toolkit clone
+
+A pack unpacked into the clone's `skills/` folder stays untracked, the toolkit knowledge base indexes it as toolkit content, and a clean of the clone would delete it. Before moving such a pack out, list the links that install it (for example `~/.claude/skills/<name>`, `~/.agents/skills/<name>`): moving the files without re-pointing those links uninstalls the skills. Save the old link list first, move, re-point only the links that pointed into the clone, check each resolves to a `SKILL.md`, then run the full knowledge-base index.
 
 ## Related
 
