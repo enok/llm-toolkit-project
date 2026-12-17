@@ -241,7 +241,8 @@ run_trivy() {
   for parent in "${session_worktree_parents[@]}"; do
     skip_args+=(--skip-dirs "${parent}/worktrees")
   done
-  trivy fs "${skip_args[@]}" .
+  # Medium or higher fails, as in run_trivy_config and the dependency-review threshold (moderate).
+  trivy fs --exit-code 1 --severity MEDIUM,HIGH,CRITICAL ${skip_args[@]+"${skip_args[@]}"} .
 }
 
 # Misconfiguration scan (Dockerfiles, Kubernetes, Terraform, CloudFormation, Helm); `trivy fs`
@@ -809,7 +810,8 @@ trivy_db_available() {
 }
 
 if have_executable_command grype && has_dependency_manifest && grype_db_available; then
-  run_security_check "Vulnerability match with grype" grype dir:.
+  # Medium or higher fails; without --fail-on grype exits 0 whatever it finds.
+  run_security_check "Vulnerability match with grype" grype dir:. --fail-on medium
 elif have_executable_command grype && has_dependency_manifest; then
   skip_check "Vulnerability match with grype" "grype vulnerability database is unavailable (offline or restricted egress)"
 elif have_executable_command grype; then

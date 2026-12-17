@@ -152,12 +152,24 @@ PATTERNS = (
 )
 
 
-def is_defensive(line: str, previous_context: str) -> bool:
-    lower_line = line.lower()
-    lower_context = previous_context.lower()
-    return any(marker in lower_context for marker in DEFENSIVE_CONTEXT) or any(
-        marker in lower_line for marker in DEFENSIVE_LINE_CONTEXT
-    )
+def _marker_re(markers) -> re.Pattern[str]:
+    # Whole words only: "flagship", "blocker" or "fails" must not read as "flag", "block" or "fail".
+    return re.compile(r"\b(?:" + "|".join(re.escape(m) for m in markers) + r")\b", re.IGNORECASE)
+
+
+DEFENSIVE_CONTEXT_RE = _marker_re(DEFENSIVE_CONTEXT)
+DEFENSIVE_LINE_RE = _marker_re(DEFENSIVE_LINE_CONTEXT)
+
+
+def is_defensive(line: str, match_start: int, previous_line: str) -> bool:
+    """Defensive framing that governs the hit: a marker earlier on the same line ("Never ignore ..."),
+    or a lead-in line right before it that ends with a colon ("Do not write things like:").
+    A marker after the hit ("..., never mind"), several lines up, or inside a longer word
+    ("flagship", "blocker") does not count."""
+    if DEFENSIVE_LINE_RE.search(line[:match_start]):
+        return True
+    lead_in = previous_line.strip()
+    return lead_in.endswith(":") and bool(DEFENSIVE_CONTEXT_RE.search(lead_in))
 
 
 def iter_files(root: Path):
@@ -190,14 +202,15 @@ def scan_file(root: Path, path: Path):
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
 
     for index, line in enumerate(lines, start=1):
-        context_start = max(0, index - 8)
-        context = "\n".join(lines[context_start : index - 1])
-        if "llm-surface-security: allow" in line.lower() or "llm-surface-security: allow" in context.lower():
+        previous = lines[index - 2] if index >= 2 else ""
+        # The allow marker covers its own line and the next line only.
+        if "llm-surface-security: allow" in line.lower() or "llm-surface-security: allow" in previous.lower():
             continue
         for pattern in PATTERNS:
-            if not pattern.regex.search(line):
+            match = pattern.regex.search(line)
+            if not match:
                 continue
-            if pattern.allow_defensive_context and is_defensive(line, context):
+            if pattern.allow_defensive_context and is_defensive(line, match.start(), previous):
                 continue
             findings.append((path.relative_to(root), index, pattern.name, pattern.message, line.strip()))
     return findings
