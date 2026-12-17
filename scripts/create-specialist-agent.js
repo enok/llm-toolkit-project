@@ -97,14 +97,19 @@ function titleCase(name) {
     .join(" ");
 }
 
+// Dry run: report what writeFile would do; never writes.
+function describeWrite(relativePath, force) {
+  const exists = fs.existsSync(safeRepoPath(relativePath));
+  const verb = exists ? (force ? "WOULD UPDATE" : "SKIP exists") : "WOULD CREATE";
+  console.log(`${verb}: ${relativePath}`);
+}
+
 function writeFile(relativePath, content, options) {
-  const target = safeRepoPath(relativePath);
   if (options.dryRun) {
-    const exists = fs.existsSync(target);
-    const verb = exists ? (options.force ? "WOULD UPDATE" : "SKIP exists") : "WOULD CREATE";
-    console.log(`${verb}: ${relativePath}`);
+    describeWrite(relativePath, options.force);
     return;
   }
+  const target = safeRepoPath(relativePath);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   // Create exclusively ("wx") so a file that appears between a check and the write is never overwritten.
   try {
