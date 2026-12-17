@@ -22,11 +22,16 @@ Checks and posting conventions for a review that a human reviewer will act on, f
 
 Placement, wording and approval rules are in `reviewing-for-a-human-reviewer.md`. Extra details:
 
-- One finding per diff note (GitLab diff note / line comment; error "Line code can't be blank" means a wrong line number). Count the line number from line 1 of the file at the MR head and keep it inside the diff: a line counted by eye was off by one and the API answered "Line code can't be blank".
+- One finding per diff note (GitLab diff note / line comment). Count the line number from line 1 of the file at the MR head and keep it inside the diff.
 - No "Good catch" or "Non-blocking:" openers; problem first, then why it matters, then one concrete ask, in short paragraphs.
 - On a stack, approve the MRs with no blocking point and hold only the one whose question is open.
 - After the author pushes answers, re-check the approval state of every MR in the stack one by one: repositories differ (observed once: one cleared the approval on a docs-only push, three kept it). Re-approve only where it was cleared, pinned to the new head, and resolve your own threads when the answers cover them.
 
+### GitLab diff note error "Line code can't be blank"
+
+The API answers "Line code can't be blank" when a diff note's line number is outside the diff or wrong: a line counted by eye was off by one. Count from line 1 of the file at the MR head and pick a line the diff adds or shows.
+
 ## Reading chat for context
 
 - When a web chat (Discord) shows a terms modal over the page, read the DOM (`li[id^="chat-messages-"]`) with page JavaScript; never click through terms on the user's behalf.
+- Long scroll-up loops in page JavaScript can freeze a web chat tab: read only the messages already loaded, and open a fresh tab for older history instead of looping.

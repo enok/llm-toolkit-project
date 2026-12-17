@@ -24,6 +24,7 @@ Detail for the Known pitfalls in `SKILL.md`. Covers a cloud session working with
 - A tool that copies files out of a cloud-synced folder may refuse a just-created file for having more than one hard link; the refusal is transient while the sync client settles the file, although the message reads like a permanent property. Wait about a minute and retry the same path; copying to a new name does not help while the folder is still settling, and regenerating the file wastes the work.
 - To publish a file that sits in a network-mounted shared folder (an artifact, an upload), copy it to a local path first and publish the copy. To write into a device folder that a background indexer watches, use the writable folder grant plus the file-commit tool; a direct write there through a terminal-style tool can be refused by the session's auto mode.
 - The bridge's shell runs in a sandboxed VM, not on the device: git over SSH fails there (the SSH key is not visible) and HTTPS to the code host can be refused by its proxy, and some protected subfolders (agent folders) answer "Permission denied" to `git status`. Do file edits, backups and deletes through the bridge, but run `git pull`/`fetch` for a device clone in a session on the device itself (a remote-control session), and say so instead of retrying other routes. (observed once)
+- Firing a device-bound scheduled task on demand from another session can run it cloud-only (no signed device approval), so it cannot do its device work. Read the sources directly instead of relying on that run. (observed once)
 - When a write through the bridge times out, it may have landed, may still land, or may never have started: do not repeat it blindly. On the next contact list the target first, then write only what is missing, under a new name if the target already exists; keep the full state in a second place (a cloud copy or a project doc) so nothing is lost while the device is away.
 
 ## Zero-context patch from sandbox to device worktree
@@ -112,6 +113,8 @@ Observed once: git over SSH run from a process started by a desktop automation t
 ```bash
 export SSH_AUTH_SOCK=$(launchctl getenv SSH_AUTH_SOCK)
 ```
+
+A remote-control session on the device can run inside its own sandbox that hides the SSH key and blocks localhost (observed twice): run the owner-requested `git pull` and local knowledge-base calls outside that sandbox, with the socket above.
 
 Use it only in a session where the owner asked for git over SSH from that process. It grants no push authorization: never use it in a scheduled or unattended run, and never to get past a failed push probe (`workflows/knowledge-base-sync.md` says to report NOT POSTED and never look for other credentials).
 
