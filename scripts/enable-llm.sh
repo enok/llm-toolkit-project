@@ -17,7 +17,7 @@
 #                        (default: current directory)
 #
 # Options:
-#   --clean      Remove LLM files from target project
+#   --clean      Remove toolkit links from target project (real files and docs/llm are kept)
 #   --dirs-only  Only link directories, skip AGENTS.md and CLAUDE.md
 #               (use when project keeps these files locally)
 #   --relative   Use relative paths for symlinks when toolkit and project share
@@ -94,30 +94,32 @@ check_windows_symlink_prereq() {
     echo ""
 }
 
-# Parse arguments
-TARGET_PATH="${1:-$(pwd)}"
+# Parse arguments (flags may come before or after the path)
+TARGET_PATH=""
 MODE="symlink"
 ITEMS_SET="all"  # all or dirs-only
 USE_RELATIVE=false  # use relative paths for symlinks
 
-if [ $# -gt 1 ]; then
-    for arg in "${@:2}"; do
-        case "$arg" in
-            --clean) MODE="clean" ;;
-            --dirs-only) ITEMS_SET="dirs-only" ;;
-            --relative) USE_RELATIVE=true ;;
-        esac
-    done
-fi
+for arg in "$@"; do
+    case "$arg" in
+        --clean) MODE="clean" ;;
+        --dirs-only) ITEMS_SET="dirs-only" ;;
+        --relative) USE_RELATIVE=true ;;
+        -*) echo "Unknown option: $arg" >&2; exit 2 ;;
+        *)
+            if [ -n "$TARGET_PATH" ]; then
+                echo "Only one target path is accepted (got '$TARGET_PATH' and '$arg')" >&2
+                exit 2
+            fi
+            TARGET_PATH="$arg"
+            ;;
+    esac
+done
+TARGET_PATH="${TARGET_PATH:-$(pwd)}"
 
 # Normalise TARGET_PATH to an absolute Unix path
 TARGET_PATH="$(to_unix_path "$TARGET_PATH")"
 TARGET_PATH="$(cd "$TARGET_PATH" && pwd)"
-
-# Select appropriate item set
-if [ "$ITEMS_SET" = "dirs-only" ]; then
-    LLM_ITEMS=("${LLM_DIRS_ONLY[@]}")
-fi
 
 # Determine if we can use relative paths (LLM toolkit and target share same parent)
 use_relative_paths() {
@@ -189,6 +191,11 @@ LLM_DIRS_ONLY=(
     ".cursorindexingignore"
 )
 
+# Select the item set (after both lists exist)
+if [ "$ITEMS_SET" = "dirs-only" ]; then
+    LLM_ITEMS=("${LLM_DIRS_ONLY[@]}")
+fi
+
 enable_item() {
     local item="$1"
     local source="$LLM_TOOLKIT_DIR/$item"
@@ -207,10 +214,13 @@ enable_item() {
         return 1
     fi
     
-    # Remove existing
-    if [ -e "$target" ] || [ -L "$target" ]; then
-        echo -e "${YELLOW}   Removing existing: $item${NC}"
-        rm -rf "$target"
+    # Replace only an existing link; a real file or directory is the project's own and is never deleted.
+    if [ -L "$target" ]; then
+        echo -e "${YELLOW}   Replacing existing link: $item${NC}"
+        rm -f "$target"
+    elif [ -e "$target" ]; then
+        echo -e "${YELLOW}   Skipped: $item exists in the project and is not a link (left unchanged)${NC}"
+        return 0
     fi
     
     if ln -s "$link_source" "$target"; then
@@ -232,9 +242,11 @@ disable_item() {
     local item="$1"
     local target="$TARGET_PATH/$item"
     
-    if [ -e "$target" ] || [ -L "$target" ]; then
-        rm -rf "$target"
-        echo -e "${GREEN}✓ Removed: $item${NC}"
+    if [ -L "$target" ]; then
+        rm -f "$target"
+        echo -e "${GREEN}✓ Removed link: $item${NC}"
+    elif [ -e "$target" ]; then
+        echo -e "${YELLOW}   Kept: $item is the project's own file or directory, not a toolkit link${NC}"
     else
         echo -e "${YELLOW}   Not found: $item${NC}"
     fi
@@ -245,9 +257,9 @@ create_docs_structure() {
     local docs_llm="$TARGET_PATH/docs/llm"
     
     if [ "$MODE" = "clean" ]; then
+        # docs/llm holds the project's own selections and notes: never deleted here.
         if [ -d "$docs_llm" ]; then
-            rm -rf "$docs_llm"
-            echo -e "${GREEN}✓ Removed: docs/llm${NC}"
+            echo -e "${YELLOW}   Kept: docs/llm (project-owned; delete it yourself if you no longer need it)${NC}"
         fi
         return
     fi
@@ -256,10 +268,10 @@ create_docs_structure() {
     mkdir -p "$docs_llm/rules"
     mkdir -p "$docs_llm/references"
     
-    # Copy docs/llm content
+    # Copy docs/llm content without overwriting files the project already has (-n: no clobber)
     if [ -d "$LLM_TOOLKIT_DIR/docs/llm" ]; then
-        cp -R "$LLM_TOOLKIT_DIR/docs/llm/"* "$docs_llm/" 2>/dev/null || true
-        echo -e "${GREEN}✓ Installed: docs/llm${NC}"
+        cp -Rn "$LLM_TOOLKIT_DIR/docs/llm/"* "$docs_llm/" 2>/dev/null || true
+        echo -e "${GREEN}✓ Installed: docs/llm (existing files kept)${NC}"
     fi
 }
 

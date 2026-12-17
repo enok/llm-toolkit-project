@@ -97,6 +97,12 @@ ensure_dir_link() {
 
   expected="$(cd "$actual_src" && pwd -P)" || return 1
 
+  if [[ -L "$link_path" && ! -e "$link_path" ]]; then
+    # A dangling link (e.g. the toolkit moved) holds nothing: replace it without needing --force.
+    echo "Warning: replacing dangling link: $link_path" >&2
+    rm -f "$link_path" || return 1
+  fi
+
   if [[ -e "$link_path" ]]; then
     resolved="$(cd "$link_path" 2>/dev/null && pwd -P)" || resolved=""
     if [[ -n "$resolved" && "$resolved" == "$expected" ]]; then
@@ -167,11 +173,14 @@ ensure_toolkit_windsurf_layout() {
 }
 
 resolve_absolute_path() {
+  # Physical path (pwd -P) for relative and POSIX absolute paths alike, so a trailing slash,
+  # `..` or a symlinked spelling of the same folder compares equal. Drive-letter paths
+  # (Git Bash) are returned as given.
   local path="$1"
-  if [[ "$path" != /* ]] && [[ ! "$path" =~ ^[A-Za-z]: ]]; then
-    (cd "$path" && pwd)
-  else
+  if [[ "$path" =~ ^[A-Za-z]: ]]; then
     echo "$path"
+  else
+    (cd "$path" && pwd -P)
   fi
 }
 

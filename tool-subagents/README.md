@@ -6,7 +6,7 @@ Every agent is one source file, `<name>.md` (YAML frontmatter: `name`, `descript
 
 **One-time step after updating the toolkit:** run the sync or installer once so the Codex agents link is re-pointed to `tool-subagents/.generated/codex/` (see the upgrade note in `README.md` for the exact commands).
 
-`agent-orchestrator` is the default coordinator for non-trivial requests. It classifies the request, chooses specialists, splits safe parallel work, scores each delegated task's complexity tier (`light`/`standard`/`deep`), runs every delegated task as a bounded produce->validate->refine quality loop (max 5 iterations, see `workflows/task-quality-loop.md`), presents the fanout as the wave-ordered tasks table defined in `agent-orchestrator.md` "Tasks table contract" (15 columns including assets, tokens, SLA, and remaining SLA; reprinted in full after every task completion; ledger checkpointed for resume), and reduces child findings. In normal mode the root then edits, validates, commits, or answers. Explicit LOA (letter-of-authorization) mode changes this only when requested: the parent reconciles final results while the coordinator dispatches separately owned authorized async execution, maintains an excluded state checkpoint, and reports auditable SLA/milestones.
+`agent-orchestrator` is the default coordinator for non-trivial requests. It classifies the request, chooses specialists, splits safe parallel work, scores each delegated task's complexity tier (`light`/`standard`/`deep`), runs every delegated task as a bounded produce->validate->refine quality loop (max 5 iterations, see `workflows/task-quality-loop.md`), presents the fanout as the wave-ordered tasks table defined in `agent-orchestrator.md` "Tasks table contract" (15 columns including assets, tokens, SLA, and remaining SLA; reprinted in full after every task completion; ledger checkpointed for resume), and reduces child findings. In normal mode the root then edits, validates, commits, or answers. Explicit LOA (long-running autonomous orchestration) mode changes this only when requested: the parent reconciles final results while the coordinator dispatches separately owned authorized async execution, maintains an excluded state checkpoint, and reports auditable SLA/milestones.
 
 ## Catalog
 
@@ -59,11 +59,11 @@ Every agent is one source file, `<name>.md` (YAML frontmatter: `name`, `descript
 Regenerate compatibility surfaces with:
 
 ```bash
-./scripts/sync-tool-configs.sh . --skip-agents-md
+./scripts/sync-tool-configs.sh . --skip-agents-md --skip-github
 ```
 
 In PowerShell:
 
 ```powershell
-./scripts/sync-tool-configs.ps1 . -SkipAgentsMd
+./scripts/sync-tool-configs.ps1 . -SkipAgentsMd -SkipGithub
 ```

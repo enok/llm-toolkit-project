@@ -59,8 +59,8 @@ def parse_args() -> argparse.Namespace:
         "--fail-severities",
         default=os.environ.get("SKILLSPECTOR_FAIL_SEVERITIES", DEFAULT_FAIL_SEVERITIES),
         help=(
-            "Comma-separated issue/risk severities that fail validation. "
-            "Default: CRITICAL,HIGH"
+            "Comma-separated issue severities that fail validation. "
+            "Default: CRITICAL,HIGH. The report's overall risk severity is printed as a warning only."
         ),
     )
     parser.add_argument(
@@ -148,10 +148,12 @@ def skill_dirs(root: Path) -> list[Path]:
 
 def git_lines(command: list[str], cwd: Path) -> list[str]:
     result = subprocess.run(
-        command, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False
+        command, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False
     )
     if result.returncode != 0:
-        return []
+        # Never read a git failure as "nothing changed": that would skip the scan and report OK.
+        detail = (result.stderr or "").strip().splitlines()
+        raise RuntimeError(f"{' '.join(command)} failed: {detail[-1] if detail else f'exit {result.returncode}'}")
     return [line.strip() for line in result.stdout.splitlines() if line.strip()]
 
 
@@ -159,8 +161,8 @@ def changed_skill_dirs(repo_root: Path, skills_root: Path) -> list[Path]:
     """Skill directories with added, modified, staged, or untracked files."""
     rel = skills_root.relative_to(repo_root).as_posix()
     commands = [
-        ["git", "diff", "--name-only", "--diff-filter=AM", "HEAD", "--", rel],
-        ["git", "diff", "--name-only", "--diff-filter=AM", "--cached", "HEAD", "--", rel],
+        ["git", "diff", "--name-only", "--diff-filter=ACMR", "HEAD", "--", rel],
+        ["git", "diff", "--name-only", "--diff-filter=ACMR", "--cached", "HEAD", "--", rel],
         ["git", "ls-files", "--others", "--exclude-standard", "--", rel],
     ]
     dirs: set[Path] = set()
@@ -360,7 +362,7 @@ def load_allowlist(path: Path) -> list[dict[str, object]]:
     with path.open(encoding="utf-8") as handle:
         data = json.load(handle)
 
-    entries = data.get("findings", data if isinstance(data, list) else [])
+    entries = data if isinstance(data, list) else data.get("findings", []) if isinstance(data, dict) else None
     if not isinstance(entries, list):
         raise ValueError(f"allowlist must contain a findings array: {path}")
     return [entry for entry in entries if isinstance(entry, dict)]
@@ -479,7 +481,11 @@ def main() -> int:
         if not skills:
             return 1
     elif args.changed:
-        skills = changed_skill_dirs(repo_root, skills_root)
+        try:
+            skills = changed_skill_dirs(repo_root, skills_root)
+        except RuntimeError as exc:
+            print(f"FAIL: cannot list changed skills: {exc}", file=sys.stderr)
+            return 1
         if not skills:
             print("OK: no added or modified skills to scan.")
             return 0
@@ -515,6 +521,8 @@ def main() -> int:
             cached_code = cache_lookup(cache_dir, key, report_path, args.cache_max_age_hours)
             if cached_code is not None:
                 return skill, report_path, cached_code, "", None, True
+        # A report left by an earlier run in a reused --report-dir must never stand in for this scan.
+        report_path.unlink(missing_ok=True)
         returncode, output, error = run_scan(
             skill, report_path, args.with_llm, subprocess_runner, scan_state
         )

@@ -4,9 +4,12 @@ How to work with monday.com boards and items from an LLM agent.
 
 ## Access options
 
-1. **MCP connector**: the usual route, which exposes the GraphQL API as tools. monday.com's official CLI is for building apps, not for board and item work, so `rules/cli-over-mcp.md` leaves the connector as the first choice.
-2. **GraphQL API directly**: with a personal API token kept in an environment variable, never on the command line or in a file under version control.
-3. **User paste**: last resort, when neither is available.
+1. **`mcli` CLI** (first choice): monday.com's GraphQL CLI, documented in the [mcli guide](https://developer.monday.com/api-reference/docs/mcli-cli-guide) (source `mondaycom/mcli`). It covers boards, items, column values, updates, item descriptions and docs, and runs raw GraphQL (`mcli query`, `mcli mutation`). A CLI keeps the API's tool definitions out of the model's context, which an MCP connector loads into every session (`rules/cli-over-mcp.md`). Install with `go install github.com/mondaycom/mcli/cmd/mcli@latest` or a release binary; authenticate through the `MONDAY_API_TOKEN` environment variable or `mcli auth login`, which stores the token in the OS keychain. Never pass the token on a command line that is logged or saved.
+2. **MCP connector**: when `mcli` is not installed or lacks the operation; record which gap applied.
+3. **GraphQL API directly**: with a personal API token kept in an environment variable, never on the command line or in a file under version control.
+4. **User paste**: last resort, when none of these is available.
+
+The notes below were observed through the MCP connector; `mcli item description` and `mcli doc` call the same GraphQL API, so expect the same limits.
 
 ## Item descriptions can only be replaced whole
 

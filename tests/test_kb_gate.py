@@ -85,6 +85,22 @@ class JobLockTests(unittest.TestCase):
         os.utime(self.path, (old, old))
         self.assertTrue(job_lock.is_stale(job_lock.read(self.path)))
 
+    def test_lock_that_cannot_be_read_still_ages_by_mtime(self):
+        self.path.write_text('{"job": "index"}', encoding="utf-8")
+        old = self.path.stat().st_mtime - job_lock.STALE_SECONDS - 5
+        os.utime(self.path, (old, old))
+        real_read_text = Path.read_text
+
+        def deny(self_path, *a, **kw):
+            if self_path == self.path:
+                raise PermissionError("denied")
+            return real_read_text(self_path, *a, **kw)
+
+        with mock.patch.object(Path, "read_text", deny):
+            holder = job_lock.read(self.path)
+        self.assertEqual(holder["job"], "unknown")
+        self.assertTrue(job_lock.is_stale(holder))
+
     def test_held_releases_on_error_and_held_if_free_skips_when_busy(self):
         with self.assertRaises(RuntimeError):
             with job_lock.held(self.path, "index", "host"):

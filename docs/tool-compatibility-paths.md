@@ -137,11 +137,11 @@ Regenerate every compatibility surface after changing `rules/`,
 `workflows/`, `skills/`, or `tool-subagents/`:
 
 ```bash
-./scripts/sync-tool-configs.sh . --skip-agents-md
+./scripts/sync-tool-configs.sh . --skip-agents-md --skip-github
 ```
 
 ```powershell
-.\scripts\sync-tool-configs.ps1 . -SkipAgentsMd
+.\scripts\sync-tool-configs.ps1 . -SkipAgentsMd -SkipGithub
 ```
 
 `--skip-agents-md` preserves the curated root `AGENTS.md` while repairing the

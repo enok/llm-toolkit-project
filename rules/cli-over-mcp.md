@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: Load when choosing between a CLI (gh, aws, acli) and an MCP server or connector for Confluence, Jira, GitHub, Slack or AWS, or when sending large writes to an external system.
+description: Load when choosing between a CLI (gh, aws, acli) and an MCP server or connector for Confluence, Jira, GitHub, Slack, AWS or monday.com, or when sending large writes to an external system.
 ---
 
 # CLI over MCP
@@ -18,6 +18,7 @@ For an external system reachable through both a CLI and an MCP server, prefer a 
 
 ## Why
 
+- A CLI costs no context until it runs; an MCP server loads its tool definitions into every session whether or not they are used.
 - CLI invocations can pass data disk-to-disk or via direct process I/O. In environments where large generated tool-call payloads have failed readback validation, a file-backed CLI or REST request reduces that transport risk; treat this as an environment-specific failure mode, not a universal MCP size limit.
 - Redundant integrations increase routing ambiguity, but disabling user configuration is itself a state change and requires authority.
 

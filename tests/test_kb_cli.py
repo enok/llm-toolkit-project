@@ -1968,5 +1968,97 @@ class MultiCorpusTests(KBTestCase):
         self.assertFalse(any(c and Path(str(c[0])).name == "git" for c in calls))
 
 
+class ReviewHardeningTests(KBTestCase):  # full-review fixes, 2026-12
+    def http_error(self, code, body=b'{"error": "\'q\' must be a non-empty string"}'):
+        import urllib.error
+        return urllib.error.HTTPError("http://127.0.0.1/search", code, "x", {}, io.BytesIO(body))
+
+    def test_http_400_is_a_request_error_not_an_outage(self):
+        os.environ["LLM_KB_PORT"] = "9011"
+        with mock.patch.object(kb.urllib.request, "urlopen", side_effect=self.http_error(400)):
+            with self.assertRaises(kb.KBError) as ctx:
+                kb.http_json(kb.load_config(), "POST", "/search", {"q": ""})
+        self.assertIn("non-empty string", str(ctx.exception))
+
+    def test_http_5xx_and_404_still_mean_unavailable(self):
+        os.environ["LLM_KB_PORT"] = "9011"
+        for code in (404, 500, 503):
+            with mock.patch.object(kb.urllib.request, "urlopen", side_effect=self.http_error(code, b"")):
+                with self.assertRaises(kb.ServiceUnavailable):
+                    kb.http_json(kb.load_config(), "GET", "/health")
+
+    def test_failed_crontab_read_never_overwrites_the_crontab(self):
+        calls = []
+
+        def fake(cmd, **kw):
+            calls.append(list(cmd))
+            if cmd[:2] == ["crontab", "-l"]:
+                return subprocess.CompletedProcess(cmd, 124, "", "timed out")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        with mock.patch.object(kb, "run_cmd", fake), mock.patch.object(kb, "detect_os", return_value="Linux"):
+            rc, _, errtext = self.run_main("schedule", "install")
+        self.assertEqual(rc, 2)
+        self.assertIn("could not read the current crontab", errtext)
+        self.assertNotIn(["crontab", "-"], calls)
+
+    def test_no_crontab_message_counts_as_empty(self):
+        def fake(cmd, **kw):
+            return subprocess.CompletedProcess(cmd, 1, "", "no crontab for user")
+
+        with mock.patch.object(kb, "run_cmd", fake):
+            self.assertEqual(kb.read_crontab(strict=True), "")
+
+    def test_missing_input_file_is_a_setup_error_not_a_traceback(self):
+        rc, _, errtext = self.run_main("check", str(self.tmp / "missing.md"))
+        self.assertEqual(rc, 2)
+        self.assertIn("cannot read", errtext)
+
+    def test_bad_time_and_schedule_flags_are_setup_errors(self):
+        rc, _, errtext = self.run_main("sessions", "--since", "garbage", "--force")
+        self.assertEqual(rc, 2)
+        self.assertIn("--since expects an ISO date", errtext)
+        with self.assertRaises(kb.KBError):
+            kb.parse_field("1-", 0, 23)
+        with self.assertRaises(kb.KBError):
+            kb.parse_field("x,y", 0, 23)
+
+    def test_init_port_must_be_a_port_number(self):
+        for bad in ("0", "70000", "abc"):
+            with self.subTest(port=bad), self.assertRaises(SystemExit) as ctx:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    kb.build_parser().parse_args(["init", "--port", bad])
+            self.assertEqual(ctx.exception.code, 2)
+        self.assertEqual(kb.build_parser().parse_args(["init", "--port", "9011"]).port, 9011)
+
+    def test_busybox_no_crontab_message_counts_as_empty(self):
+        def fake(cmd, **kw):
+            return subprocess.CompletedProcess(cmd, 1, "", "crontab: can't open 'root': No such file or directory")
+
+        with mock.patch.object(kb, "run_cmd", fake):
+            self.assertEqual(kb.read_crontab(strict=True), "")
+
+    def test_manifests_ignore_a_longer_name_with_the_same_prefix(self):
+        dest = self.tmp / "backups"
+        dest.mkdir()
+        for name in ("web-20260101T000000Z.manifest.json", "web-api-20260101T000000Z.manifest.json",
+                     "web-20260101T000000Z.manifest.json.tmp"):
+            (dest / name).write_text("{}")
+        self.assertEqual([p.name for p in kb.manifests(dest, "web")], ["web-20260101T000000Z.manifest.json"])
+
+    def test_hook_install_refuses_an_unexpected_settings_shape(self):
+        path = self.tmp / "settings.json"
+        os.environ["LLM_KB_PORT"] = "9011"
+        for shape in ({"hooks": []}, {"hooks": {"UserPromptSubmit": {}}}):
+            path.write_text(json.dumps(shape))
+            rc, _, errtext = self.run_main("hook", "install", "--settings", str(path))
+            self.assertEqual(rc, 2)
+            self.assertIn("refusing to edit", errtext)
+            self.assertEqual(json.loads(path.read_text()), shape)
+            self.assertEqual(list(self.tmp.glob("settings.json.bak-*")), [])
+        path.write_text(json.dumps({"hooks": {"UserPromptSubmit": [{"hooks": None}]}}))
+        self.assertEqual(self.run_main("hook", "status", "--settings", str(path))[0], 1)
+
+
 if __name__ == "__main__":
     unittest.main()

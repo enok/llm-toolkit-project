@@ -84,6 +84,15 @@ class MergeSectionsTests(unittest.TestCase):
         first_lines = (self.root / "TASKS_TABLE.md").read_text(encoding="utf-8").splitlines()[:3]
         self.assertEqual(first_lines, ["# Tasks Table", "", f"Last updated: {STAMP} (shared note kept)"])
 
+    def test_without_a_header_stamp_only_the_merged_section_is_refreshed(self) -> None:
+        other = "## Session: other\n\nLast updated: 2026-01-01 10:00\n\no\n\n---\n\n"
+        self.put("TASKS_TABLE.md", "# Tasks Table\n\n" + other + "## Session: mine\n\nLast updated: 2026-01-02 11:00\n\nx\n")
+        part = self.put("part.md", "## Session: mine\n\nLast updated: 2026-01-02 11:00\n\ny\n")
+        self.assertEqual(self.run_main("--merge", f"TASKS_TABLE.md={part}")[0], 0)
+        text = (self.root / "TASKS_TABLE.md").read_text(encoding="utf-8")
+        self.assertIn(other, text)  # the other session's line is untouched
+        self.assertIn(f"## Session: mine\n\nLast updated: {STAMP}\n\ny\n", text)
+
     def test_stamp_only_refresh_when_section_text_is_unchanged(self) -> None:
         original = HEADER + section("mine", "same") + "---\n\n" + section("other", "o")
         self.put("TASKS_TABLE.md", original)

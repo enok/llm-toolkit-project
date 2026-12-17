@@ -176,6 +176,13 @@ class MetricsTests(AuditCase):
         self.assertEqual(self.run_cli(*args, "--check")[0], 0)
         self.assertEqual(self.run_cli("metrics", "--model", "other", "--today", TODAY, "--check")[0], 1)
 
+    def test_check_without_today_uses_the_generation_date_of_the_file(self):
+        self.standard_ledger()
+        self.assertEqual(self.run_cli("metrics", "--model", "m", "--today", TODAY)[0], 0)
+        # A later day with nothing else changed is still up to date.
+        self.assertEqual(self.run_cli("metrics", "--model", "m", "--check")[0], 0)
+        self.assertEqual(self.run_cli("metrics", "--model", "other", "--check")[0], 1)
+
     def test_missing_ledger_is_an_io_error(self):
         code, _out, err = self.run_cli("inventory")
         self.assertEqual(code, 2)

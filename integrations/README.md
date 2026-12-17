@@ -10,7 +10,7 @@ Guides for connecting LLM agents to external tools and services. These integrati
 | **Confluence** | `confluence.md` | Search and read documentation, project wikis |
 | **AWS CLI** | `aws-cli.md` | Manage cloud infrastructure, deploy, inspect resources |
 | **Slack CLI** | `slack-cli.md` | Build and deploy Slack apps with a pinned, checksum-verified CLI |
-| **monday.com** | `monday-com.md` | Read and update boards and items through the MCP connector or GraphQL API; item descriptions are replaced whole |
+| **monday.com** | `monday-com.md` | Read and update boards and items through the `mcli` CLI (first choice), the MCP connector or the GraphQL API; item descriptions are replaced whole |
 
 ## Client Preference Order
 
@@ -34,3 +34,4 @@ Workflows reference integrations when they need external context:
 2. **Confluence** — recommended for documentation-aware workflows
 3. **AWS CLI** — optional, for infrastructure and deployment tasks
 4. **Slack CLI** — optional, for Slack application development; not general message-posting authorization
+5. **monday.com** — optional, for board, item and update work (`mcli` CLI first, MCP connector as fallback)
