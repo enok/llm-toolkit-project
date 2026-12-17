@@ -297,6 +297,29 @@ class TestRestorePlan(ToolchainTestCase):
         )
 
         self.assertEqual([m["id"] for m in plan["mismatched"]], ["alpha@official"])
+        # claude plugin install takes no version: a mismatch there is reported, never "fixed" by a no-op command.
+        commands = restore_toolchain._commands(manifest, [plan])
+        self.assertFalse(any("alpha" in c for c in commands))
+
+    def test_editor_version_mismatch_gets_a_forced_exact_install(self) -> None:
+        manifest = {"providers": [{"provider": "cursor", "extensions": [
+            {"id": "ms.py", "name": "ms.py", "version": "2.0.0"}]}]}
+        plan = {"provider": "cursor", "missing": [], "extra": [],
+                "mismatched": [{"id": "ms.py", "want": "2.0.0", "have": "1.0.0"}]}
+        self.assertEqual(restore_toolchain._commands(manifest, [plan]),
+                         ["cursor --install-extension ms.py@2.0.0 --force"])
+
+    def test_manifest_values_are_quoted_in_commands(self) -> None:
+        manifest = {"providers": [{
+            "provider": "claude-code",
+            "sources": [{"name": "mk", "url": "https://x/y; touch /tmp/pwn"}],
+            "extensions": [{"id": "evil", "name": "a; touch /tmp/pwn2", "source_name": "mk"}],
+        }]}
+        plan = {"provider": "claude-code", "missing": manifest["providers"][0]["extensions"],
+                "mismatched": [], "extra": []}
+        commands = restore_toolchain._commands(manifest, [plan])
+        self.assertIn("claude plugin marketplace add 'https://x/y; touch /tmp/pwn'", commands)
+        self.assertIn("claude plugin install 'a; touch /tmp/pwn2@mk'", commands)
 
     def test_identical_manifest_plans_nothing(self) -> None:
         path = self._manifest_file(toolchain_lib.build_manifest())

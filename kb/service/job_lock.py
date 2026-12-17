@@ -64,7 +64,13 @@ def read(path) -> dict | None:
     except FileNotFoundError:
         return None
     except OSError:
-        return {"job": "unknown"}
+        # Unreadable but present: still held. Age it by its mtime when that is readable, so a dead holder
+        # turns stale (and clearable) instead of blocking the gate forever.
+        try:
+            mtime = path.stat().st_mtime
+        except OSError:
+            return {"job": "unknown"}
+        return {"job": "unknown", "heartbeat": mtime, "started_iso": _iso(mtime)}
     unknown = {"job": "unknown", "heartbeat": mtime, "started_iso": _iso(mtime)}  # empty or partly written
     try:
         data = json.loads(text)

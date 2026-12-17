@@ -30,7 +30,6 @@ import stat
 import sys
 import tempfile
 import time
-import unicodedata
 import urllib.parse
 from pathlib import Path
 
@@ -1797,7 +1796,7 @@ def market_entries(data: dict, desc_chars: int) -> list:
         author = item.get("author")
         author = author.get("name", "") if isinstance(author, dict) else author if isinstance(author, str) else ""
         where = ("in-repo" if info["type"] == "in-repo" else
-                 f"outside repo, pinned sha" if info["pinned"] else "outside repo, no pinned sha")
+                 "outside repo, pinned sha" if info["pinned"] else "outside repo, no pinned sha")
         entries.append({"name": safe_name(item["name"]), "category": clean_text(item.get("category", ""), 40),
                         "author": clean_text(author, 80), "description": clean_text(item.get("description", ""),
                                                                                     desc_chars),

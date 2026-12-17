@@ -416,6 +416,14 @@ install_skill_dir() {
       raw="$(readlink "$dir/$name")"
       case "$raw" in
         "$skills_src/"*) ;;
+        */skills/"$name")
+          # Left by an earlier toolkit location (moved or renamed clone): re-point it only when it
+          # dangles. A working link into another checkout is someone's deliberate choice.
+          if [[ -e "$dir/$name" ]]; then
+            add_row "$tool" "${label_prefix}skills/$name" "skipped" "$dir/$name is a link outside the toolkit; left alone"
+            continue
+          fi
+          ;;
         *)
           add_row "$tool" "${label_prefix}skills/$name" "skipped" "$dir/$name is a link outside the toolkit; left alone"
           continue

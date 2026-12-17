@@ -316,14 +316,13 @@ copy_markdown_file() {
 
 strip_frontmatter() {
   local file="$1"
+  # Frontmatter only when line 1 is `---` (CRLF tolerated): a later `---` is a Markdown
+  # horizontal rule and must not hide the text between two of them.
   awk '
-    BEGIN { in_front=0; fm_count=0 }
+    BEGIN { in_front=0; done=0 }
     NR == 1 { sub(/^\xef\xbb\xbf/, "") }
-    /^---$/ {
-      fm_count++
-      if (fm_count == 1) { in_front=1; next }
-      if (fm_count == 2) { in_front=0; next }
-    }
+    NR == 1 && /^---\r?$/ { in_front=1; next }
+    in_front && !done && /^---\r?$/ { in_front=0; done=1; next }
     !in_front { print }
   ' "$file"
 }

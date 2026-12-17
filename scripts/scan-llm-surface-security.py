@@ -224,9 +224,19 @@ def main() -> int:
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
+    if not root.is_dir():
+        print(f"ERROR: --root is not a directory: {root}", file=sys.stderr)
+        return 2
     all_findings = []
+    scanned = 0
     for path in iter_files(root):
+        scanned += 1
         all_findings.extend(scan_file(root, path))
+    if not scanned:
+        # A wrong --root would otherwise report PASS having read nothing.
+        print(f"ERROR: no LLM surface files found under {root} (expected one of: {', '.join(SCAN_ROOTS)})",
+              file=sys.stderr)
+        return 2
 
     if all_findings:
         print("BLOCKED: possible prompt-injection or malicious-instruction patterns found:", file=sys.stderr)

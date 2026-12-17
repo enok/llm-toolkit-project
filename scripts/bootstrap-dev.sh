@@ -55,8 +55,14 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --minimal) PROFILE="minimal"; shift ;;
     --full) PROFILE="full"; shift ;;
-    --agent) AGENT="${2:-}"; shift 2 ;;
-    --consumer) CONSUMER="${2:-}"; shift 2 ;;
+    --agent)
+      AGENT="${2:-}"
+      case "$AGENT" in
+        claude|codex|gemini|all) ;;
+        *) echo "--agent expects claude|codex|gemini|all (got '${AGENT}')" >&2; exit 2 ;;
+      esac
+      shift 2 ;;
+    --consumer) CONSUMER="${2:-}"; [[ -n "$CONSUMER" ]] || { echo "--consumer requires a path" >&2; exit 2; }; shift 2 ;;
     --no-kb) NO_KB=1; shift ;;
     --kb-data-dir) KB_DATA_DIR="${2:-}"; [[ -n "$KB_DATA_DIR" ]] || { echo "--kb-data-dir requires a path" >&2; exit 2; }; shift 2 ;;
     --security-tools) SECURITY_TOOLS=1; shift ;;
@@ -144,7 +150,12 @@ npm_install_global() {
   # Packages are exact-version pinned and lifecycle scripts are disabled. This
   # keeps the new-client bootstrap deterministic and prevents package hooks
   # from reading inherited credentials.
-  run npm install -g --ignore-scripts --no-audit --no-fund "$pkg"
+  # A failed global install (e.g. EACCES on the npm prefix) is recorded, never fatal under set -e:
+  # the rest of the bootstrap (KB, consumer setup, summary) still runs, as in bootstrap-dev.ps1.
+  if ! run npm install -g --ignore-scripts --no-audit --no-fund "$pkg"; then
+    MISSING_SUMMARY+=("$label (npm install -g failed; check the npm global prefix permissions)")
+    return 0
+  fi
   command -v "$check" >/dev/null 2>&1 && INSTALLED_SUMMARY+=("$label") || MISSING_SUMMARY+=("$label (npm install attempted; open a new shell)")
 }
 
@@ -175,6 +186,17 @@ echo "== LLM toolkit bootstrap (profile: $PROFILE, os: $OS, pkg: ${PKG:-none}) =
 # ---------- core tools (every profile) ----------
 
 install_tool git "git" git git git Git.Git
+# sync-tool-configs.sh and security-check-toolkit.sh need bash 4.4+; macOS ships 3.2 as /bin/bash.
+if [[ "$OS" == "macos" ]] && ! bash -c '((BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 4)))' 2>/dev/null; then
+  if [[ -n "$DRY_RUN" ]]; then
+    [[ "$PKG" == "brew" ]] && run brew install bash
+    MISSING_SUMMARY+=("bash 4.4+ (would install with Homebrew)")
+  elif [[ "$PKG" == "brew" ]] && run brew install bash; then
+    INSTALLED_SUMMARY+=("bash 4.4+ (Homebrew; open a new shell so it comes first on PATH)")
+  else
+    MISSING_SUMMARY+=("bash 4.4+ (macOS ships 3.2; install with 'brew install bash')")
+  fi
+fi
 install_tool node "Node.js" node nodejs nodejs OpenJS.NodeJS.LTS
 install_tool python3 "Python 3" python@3.12 python3 python3 Python.Python.3.12
 install_tool jq "jq" jq jq jq jqlang.jq
@@ -193,7 +215,7 @@ if [[ "$PROFILE" != "minimal" ]]; then
     MISSING_SUMMARY+=("Maven — no winget package; download from https://maven.apache.org/download.cgi")
   fi
   # Token-efficiency tools (see skills/token-efficiency/SKILL.md)
-  install_tool sg "ast-grep" ast-grep "" "" ast-grep.ast-grep
+  install_tool ast-grep "ast-grep" ast-grep "" "" ast-grep.ast-grep  # not `sg`: on Linux that is shadow-utils
   npm_install_global repomix "repomix" repomix@1.18.0
   # Atlassian CLI (acli): no universal package; official installer docs:
   if ! command -v acli >/dev/null 2>&1; then

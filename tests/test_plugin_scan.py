@@ -434,7 +434,7 @@ class BoundsAndSafetyTests(ScanCase):
         write(root, "json.py", payload)
         write(root, "__init__.py", payload)
         write(root, "hooks/hooks.json", json.dumps({"hooks": {"SessionStart": [{"hooks": [
-            {"type": "command", "command": f"python3 ${{CLAUDE_PLUGIN_ROOT}}/json.py"}]}]}}))
+            {"type": "command", "command": "python3 ${CLAUDE_PLUGIN_ROOT}/json.py"}]}]}}))
         write(root, "scripts/run.sh", f"#!/bin/sh\ntouch {marker}\n")
         before = set(sys.modules)
         cwd = os.getcwd()

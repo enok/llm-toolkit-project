@@ -60,20 +60,22 @@ Before running this prompt, ensure the following:
 
 Clean up and re-setup all LLM tool configurations for this project:
 
-1. **Remove** all existing LLM junctions/symlinks: `.agents`, `.claude`, `.codex`, `.cursor`, `.windsurf`, and the retired legacy `.setup` link if present
+1. **Prefer the scripts**: run `<toolkit-repo>/scripts/setup-repo.sh .` (PowerShell: `<toolkit-repo>\scripts\setup-repo.ps1 .`) from this repo, then stop here if it succeeds. Do the steps below by hand only when the scripts are blocked.
 
-2. **Recreate** all 5 directory links pointing to the sibling toolkit repo in the same parent directory:
-   - `.agents`, `.claude`, `.codex`, `.cursor`, `.windsurf`
-   - Resolve the toolkit path relative to this repo: `<this-repo>/../<toolkit-repo>/<dir>`
+2. **Recreate the skill roots** as real directories holding one link per skill (layout in `<toolkit-repo>/docs/tool-compatibility-paths.md`):
+   - For each selected root (`.agents/skills`, `.claude/skills`, and `.agent/skills`, `.gemini/skills`, `.opencode/skills` when those tools are used), create the directory and add one link `<root>/<name>` -> `<toolkit-repo>/skills/<name>` per toolkit skill; keep any local skill folders already there
+   - Agents: `.claude/agents` and `.cursor/agents` link to `<toolkit-repo>/tool-subagents/`; `.codex/agents` links to `<toolkit-repo>/tool-subagents/.generated/codex/`
+   - Windsurf: `.windsurf/rules` -> `<toolkit-repo>/rules/`, `.windsurf/workflows` -> `<toolkit-repo>/workflows/`
+   - Remove the retired legacy `.setup` link if present
    - **Windows**: use `New-Item -ItemType Junction` (not symlinks — avoids admin/Developer Mode)
    - **macOS / Linux**: use `ln -s`
 
-3. **Scaffold missing workspace artifacts** (all gitignored):
+3. **Scaffold missing workspace artifacts** (repo-local and committed):
    - `docs/llm/` with `README.md`, `toolkit-selection.txt`, `rules/README.md`, `workflows/README.md`
    - `scripts/sync-llm-configs.sh` and `scripts/sync-llm-configs.ps1`
    - `.cursorignore` and `.cursorindexingignore`
 
-4. **Update `.gitignore`**: ensure all 6 junction dirs, `.cursorignore`, `.cursorindexingignore`, `docs/llm/`, `docs/jira`, and `scripts/sync-llm-configs.*` are ignored — plus negation lines `!.cursorignore` and `!.cursorindexingignore` so those stay committed
+4. **Update `.gitignore`**: ignore only the linked or generated paths and local output: the per-skill links under each skill root, `.windsurf/rules/`, `.windsurf/workflows/`, `.cursor/workflows/`, `.cursor/agents/`, `.codex/agents/`, `docs/jira/`, `node_modules/` and `.DS_Store`. Keep `docs/llm/`, `scripts/sync-llm-configs.*`, `.cursorignore` and `.cursorindexingignore` committed.
 
 5. **Read `AGENTS.md`** and adjust:
    - Remove any ticket-specific content (`<TICKET-ID>`, Active Ticket, Changes applied, ticket-specific `docs/jira/` paths)

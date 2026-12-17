@@ -380,6 +380,27 @@ function Ensure-ToolkitDirectoryLink {
     }
     $targetCanon = Normalize-ToolkitFullPath (Resolve-Path -LiteralPath $TargetPath).Path
 
+    # A dangling link (e.g. the toolkit moved) still blocks New-Item.
+    # It holds nothing, so replace it without needing -Force. Delete the link itself, never a target.
+    $existingItem = Get-Item -LiteralPath $LinkPath -Force -ErrorAction SilentlyContinue
+    # Check the link's own target: Test-Path and File.Exists can report the dangling link itself as present.
+    $targetExists = $true
+    if ($existingItem -and $existingItem.LinkType) {
+        $rawTarget = @($existingItem.Target)[0]
+        if ($rawTarget) {
+            $fullTarget = if ([System.IO.Path]::IsPathRooted($rawTarget)) { $rawTarget } else { Join-Path (Split-Path -Parent $LinkPath) $rawTarget }
+            $targetExists = Test-Path -LiteralPath $fullTarget
+        }
+    }
+    if ($existingItem -and $existingItem.LinkType -and -not $targetExists) {
+        Write-Warning "[toolkit] Replacing dangling link: $LinkPath"
+        if ($existingItem.PSIsContainer) {
+            [System.IO.Directory]::Delete($LinkPath)
+        } else {
+            [System.IO.File]::Delete($LinkPath)
+        }
+    }
+
     $hadBlockingPath = Test-Path -LiteralPath $LinkPath
     $existingCanon = Get-ToolkitDirectoryLinkTargetCanon -LinkPath $LinkPath
     if ($existingCanon -and ($existingCanon -ieq $targetCanon)) {
@@ -446,7 +467,8 @@ function Get-GitBashExe {
 
 function ConvertTo-ToolkitBashQuotedArg {
     param([Parameter(Mandatory)][string]$Value)
-    return "'" + ($Value -replace "'", "'\\''") + "'"
+    # Close the quote, add an escaped quote, reopen: ' -> '\''. (.Replace is literal; -replace with "\\" would emit two backslashes.)
+    return "'" + $Value.Replace("'", "'\''") + "'"
 }
 
 function Invoke-ToolkitBashScript {

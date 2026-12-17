@@ -328,6 +328,28 @@ class AnalyzerTests(unittest.TestCase):
                 with mock.patch.object(gate, "_script_syntax_command", return_value=["pwsh"]), mock.patch.object(gate.subprocess, "run", return_value=completed):
                     result = gate.run_script_policy(root, scope)
                 self.assertEqual("changed-code-powershell-network-download", result["findings"][0]["ruleId"])
+
+    def test_script_policy_finds_shell_eval_wherever_it_starts_a_command(self) -> None:
+        pattern = dict(gate.SCRIPT_POLICY[".sh"])["changed-code-shell-eval"]
+        for line in ('eval "$x"', '    eval "$x"', 'if x; then eval "$x"; fi', 'y=$(eval foo)', 'a && eval b', 'y=`eval foo`'):
+            with self.subTest(line=line):
+                self.assertTrue(pattern.search(line))
+        for line in ("evaluate x", "x_eval y", "echo $evaluated", "--eval-only", "# never eval user input",
+                     'echo "do not eval this"'):
+            with self.subTest(line=line):
+                self.assertFalse(pattern.search(line))
+
+    def test_changed_lines_use_literal_pathspecs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            (root / "xa.py").write_text("a = 1\nb = 2\nc = 3\n", encoding="utf-8")
+            (root / "x[ab].py").write_text("a = 1\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(root), "add", "xa.py"], check=True)
+            (root / "xa.py").write_text("a = 1\nb = 2\nc = 4\n", encoding="utf-8")
+            # x[ab].py is untracked: its whole file is in scope, xa.py's change (line 3) must not leak in.
+            self.assertEqual(((1, 1),), gate.added_ranges(root, "x[ab].py", None, "HEAD"))
+
     def test_semgrep_filters_findings_to_changed_lines(self) -> None:
         scope = gate.Scope("a" * 40, "b" * 40, ("app.py",), {"app.py": ((5, 7),)}, {})
         payload = {
