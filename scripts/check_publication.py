@@ -97,7 +97,7 @@ from typing import Dict, List, NamedTuple, Optional, Sequence, TextIO, Tuple
 
 # An HTML comment ends at "-->" or "--!>"; "<!-->" and "<!--->" are empty comments (HTML spec).
 HTML_COMMENT_END = re.compile(r"--!?>")
-HTML_COMMENT = re.compile(r"<!--(?:-?>|.*?--!?>)")
+HTML_COMMENT = re.compile(r"<!--(?:-?>|.*?--!?>)", re.DOTALL)
 
 TITLE_MAX_CHARS = 100
 SUBTITLE_MAX_CHARS = 140
