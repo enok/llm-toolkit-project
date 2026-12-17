@@ -8,6 +8,7 @@ import json
 import os
 import plistlib
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -1545,9 +1546,10 @@ class IterationThreeTests(KBTestCase):  # N3, N4, N5, N6
         good, good2, writable = self.tmp / "g1", self.tmp / "g2", self.tmp / "ww"
         for d in (good, good2, writable):
             d.mkdir()
-        os.chmod(good, 0o755)
-        os.chmod(good2, 0o755)
-        os.chmod(writable, 0o777)
+        os.chmod(good, 0o700)
+        os.chmod(good2, 0o700)
+        # world-writable on purpose (owner rwx + other write): build_path must drop it
+        os.chmod(writable, stat.S_IRWXU | stat.S_IWOTH)
         raw = os.pathsep.join([str(good), "relative/bin", str(self.tmp / "gone"), str(writable), str(good2), str(good)])
         got = kb.build_path(raw).split(os.pathsep)
         self.assertEqual([p for p in got if p.startswith(str(self.tmp))], [str(good), str(good2)])

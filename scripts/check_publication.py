@@ -95,6 +95,10 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional, Sequence, TextIO, Tuple
 
+# An HTML comment ends at "-->" or "--!>"; "<!-->" and "<!--->" are empty comments (HTML spec).
+HTML_COMMENT_END = re.compile(r"--!?>")
+HTML_COMMENT = re.compile(r"<!--(?:-?>|.*?--!?>)", re.DOTALL)
+
 TITLE_MAX_CHARS = 100
 SUBTITLE_MAX_CHARS = 140
 DEFAULT_ACTION_HEADING = "next step"
@@ -399,11 +403,12 @@ def parse_markdown(text: str) -> Parsed:
             blocks.append(CodeBlock(indented[1], code_line_count("\n".join(buffer))))
             indented, buffer, paragraph = None, [], False
         if in_comment:
-            if "-->" not in line:
+            end = HTML_COMMENT_END.search(line)
+            if not end:
                 continue
-            line = line.split("-->", 1)[1]
+            line = line[end.end():]
             in_comment = False
-        line = re.sub(r"<!--.*?-->", " ", line)
+        line = HTML_COMMENT.sub(" ", line)
         if "<!--" in line:
             line = line.split("<!--", 1)[0]
             in_comment = True

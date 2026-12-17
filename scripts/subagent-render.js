@@ -90,8 +90,13 @@ function ignoreGeneratedDir(outDir) {
   }
   // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
   const marker = path.join(dir, ".gitignore");
-  if (!fs.existsSync(marker)) {
-    fs.writeFileSync(marker, "*\n");
+  // "wx" creates the marker only if it is missing, in one step (no check-then-write race).
+  try {
+    fs.writeFileSync(marker, "*\n", { flag: "wx" });
+  } catch (err) {
+    if (err.code !== "EEXIST") {
+      throw err;
+    }
   }
 }
 

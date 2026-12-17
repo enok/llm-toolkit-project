@@ -31,7 +31,7 @@ Settings → Advanced Security (older name: Code security and analysis).
 | Dependabot | Malware alerts | On | Alerts when a dependency is a known malicious package |
 | Dependabot | Dependabot security updates | On | Opens fix pull requests for alerts that have a patch; they go through the same required checks |
 | Dependabot | Grouped security updates | On | One fix pull request per package manager and directory instead of one per package |
-| Dependabot | Dependabot version updates | Not configured | No `dependabot.yml` yet; adding one is an open follow-up |
+| Dependabot | Dependabot version updates | Configured in `.github/dependabot.yml` | Nothing to click: the file turns them on. One grouped pull request a week for GitHub Actions, the KB image's base image and the document-conversion requirements; the file says which locks are left out and why |
 | Code Security → Tools | CodeQL analysis | **Advanced setup** | `.github/workflows/codeql.yml` runs CodeQL (Python, JavaScript/TypeScript, Actions) on every pull request, on `main` and weekly. Do not switch to *Default setup*: GitHub then refuses the workflow's uploads |
 | AI Scan | AI Scan for repositories / for pull requests / Scan for AI applications | Off | Each run spends AI credits; turn on only if that cost is accepted |
 | | Copilot Autofix | On | Suggests fixes on CodeQL alerts; needs CodeQL (above) |
