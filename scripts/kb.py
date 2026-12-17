@@ -151,6 +151,14 @@ def iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def parse_user_time(value: str, flag: str) -> datetime:
+    """parse_iso for a value the user typed: a bad value is a setup error (exit 2), not a traceback."""
+    try:
+        return parse_iso(value)
+    except ValueError as exc:
+        raise KBError(f"{flag} expects an ISO date or time such as 2026-12-17 or 2026-12-17T09:30Z, got {value!r}") from exc
+
+
 def parse_iso(value: str) -> datetime:
     text = str(value).strip()
     if text.endswith(("Z", "z")):
@@ -1215,7 +1223,7 @@ def cmd_sync_status(args) -> int:
         state = data_dir(cfg) / "state"
         if not state.is_dir():
             raise KBError("data folder missing, run init")
-        stamp = iso(parse_iso(args.mark)) if args.mark else iso(started)
+        stamp = iso(parse_user_time(args.mark, "--mark")) if args.mark else iso(started)
         (state / "sync-state.json").write_text(json.dumps({"watermark": stamp}) + "\n", encoding="utf-8")
         report["marked"] = stamp
     if args.json:
@@ -1298,7 +1306,7 @@ def cmd_sessions(args) -> int:
         return 2
     core = get_core(cfg)
     root = Path(os.path.expanduser(args.root)) if args.root else Path.home() / ".claude" / "projects"
-    digests = [digest_session(p, root, core) for p in session_files(root, parse_iso(args.since))]
+    digests = [digest_session(p, root, core) for p in session_files(root, parse_user_time(args.since, "--since"))]
     if args.json:
         out(json.dumps(digests, indent=2, ensure_ascii=False))
     else:
@@ -1315,6 +1323,13 @@ def cmd_sessions(args) -> int:
 
 def parse_field(spec: str, lo: int, hi: int) -> list:
     """Parse cron-style 'a', 'a-b', 'a-b/s', 'a,b' lists into sorted ints."""
+    try:
+        return _parse_field(spec, lo, hi)
+    except ValueError as exc:  # int() of a malformed part such as "1-" or "x"
+        raise KBError(f"invalid schedule field: {spec}") from exc
+
+
+def _parse_field(spec: str, lo: int, hi: int) -> list:
     values = set()
     for part in str(spec).split(","):
         part = part.strip()
@@ -1484,7 +1499,8 @@ def read_crontab(strict=False) -> str:
     if proc.returncode == 0:
         return proc.stdout
     stderr = (proc.stderr or "").strip()
-    if proc.returncode == 1 and (not stderr or "no crontab" in stderr.lower()):
+    # "no crontab for <user>" (cronie, Debian, macOS) or "can't open ... crontabs/<user>" (busybox).
+    if proc.returncode == 1 and (not stderr or "no crontab" in stderr.lower() or "can't open" in stderr.lower()):
         return ""
     if strict:
         raise KBError(f"could not read the current crontab (exit {proc.returncode}: {stderr or 'no output'}); "
@@ -2546,11 +2562,6 @@ def main(argv=None) -> int:
         err(str(exc))
         return EXIT_BUSY
     except KBError as exc:
-        err(f"error: {exc}")
-        return 2
-    except (OSError, ValueError) as exc:
-        # Backstop for bad input that a command did not turn into a KBError (an unparsable --since date,
-        # a malformed --hours field): report it as a setup error (exit 2), not a traceback with exit 1.
         err(f"error: {exc}")
         return 2
 

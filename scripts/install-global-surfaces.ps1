@@ -522,7 +522,12 @@ function Install-SkillDir {
         $rawTarget = if ($entry) { Get-LinkRawTarget -Item $entry } else { $null }
         # A dangling link to <old toolkit>/skills/<name> (moved or renamed clone) is re-pointed; a working
         # link into another checkout is someone's deliberate choice and is left alone.
-        $movedToolkitLink = $rawTarget -and (-not (Test-Path -LiteralPath $linkPath)) -and
+        # Resolve the link's own target: Test-Path reports a dangling link itself as present on pwsh 7.
+        $rawTargetFull = $null
+        if ($rawTarget) {
+            $rawTargetFull = if ([System.IO.Path]::IsPathRooted($rawTarget)) { $rawTarget } else { Join-Path $Dir $rawTarget }
+        }
+        $movedToolkitLink = $rawTargetFull -and (-not (Test-Path -LiteralPath $rawTargetFull)) -and
             ((($rawTarget -replace '\\', '/').TrimEnd('/')) -like "*/skills/$name")
         if ($entry -and -not $movedToolkitLink -and -not (Test-PathUnder -Path $rawTarget -Root $skillsRoot)) {
             Add-ResultRow -Tool $Tool -Surface "skills/$name" -Action 'skipped' -Detail "$linkPath is a link outside the toolkit; left alone"

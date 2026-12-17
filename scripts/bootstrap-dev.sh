@@ -188,7 +188,10 @@ echo "== LLM toolkit bootstrap (profile: $PROFILE, os: $OS, pkg: ${PKG:-none}) =
 install_tool git "git" git git git Git.Git
 # sync-tool-configs.sh and security-check-toolkit.sh need bash 4.4+; macOS ships 3.2 as /bin/bash.
 if [[ "$OS" == "macos" ]] && ! bash -c '((BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 4)))' 2>/dev/null; then
-  if [[ "$PKG" == "brew" ]] && run brew install bash; then
+  if [[ -n "$DRY_RUN" ]]; then
+    [[ "$PKG" == "brew" ]] && run brew install bash
+    MISSING_SUMMARY+=("bash 4.4+ (would install with Homebrew)")
+  elif [[ "$PKG" == "brew" ]] && run brew install bash; then
     INSTALLED_SUMMARY+=("bash 4.4+ (Homebrew; open a new shell so it comes first on PATH)")
   else
     MISSING_SUMMARY+=("bash 4.4+ (macOS ships 3.2; install with 'brew install bash')")

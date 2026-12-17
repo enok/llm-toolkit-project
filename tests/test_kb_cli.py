@@ -2014,6 +2014,30 @@ class ReviewHardeningTests(KBTestCase):  # full-review fixes, 2026-12
         self.assertEqual(rc, 2)
         self.assertIn("cannot read", errtext)
 
+    def test_bad_time_and_schedule_flags_are_setup_errors(self):
+        rc, _, errtext = self.run_main("sessions", "--since", "garbage", "--force")
+        self.assertEqual(rc, 2)
+        self.assertIn("--since expects an ISO date", errtext)
+        with self.assertRaises(kb.KBError):
+            kb.parse_field("1-", 0, 23)
+        with self.assertRaises(kb.KBError):
+            kb.parse_field("x,y", 0, 23)
+
+    def test_init_port_must_be_a_port_number(self):
+        for bad in ("0", "70000", "abc"):
+            with self.subTest(port=bad), self.assertRaises(SystemExit) as ctx:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    kb.build_parser().parse_args(["init", "--port", bad])
+            self.assertEqual(ctx.exception.code, 2)
+        self.assertEqual(kb.build_parser().parse_args(["init", "--port", "9011"]).port, 9011)
+
+    def test_busybox_no_crontab_message_counts_as_empty(self):
+        def fake(cmd, **kw):
+            return subprocess.CompletedProcess(cmd, 1, "", "crontab: can't open 'root': No such file or directory")
+
+        with mock.patch.object(kb, "run_cmd", fake):
+            self.assertEqual(kb.read_crontab(strict=True), "")
+
     def test_manifests_ignore_a_longer_name_with_the_same_prefix(self):
         dest = self.tmp / "backups"
         dest.mkdir()

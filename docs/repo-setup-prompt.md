@@ -75,7 +75,7 @@ Clean up and re-setup all LLM tool configurations for this project:
    - `scripts/sync-llm-configs.sh` and `scripts/sync-llm-configs.ps1`
    - `.cursorignore` and `.cursorindexingignore`
 
-4. **Update `.gitignore`**: ignore only the linked or generated paths and local output: the per-skill links under each skill root, `.windsurf/rules/`, `.windsurf/workflows/`, `.cursor/agents/`, `.codex/agents/`, `docs/jira/`, `node_modules/` and `.DS_Store`. Keep `docs/llm/`, `scripts/sync-llm-configs.*`, `.cursorignore` and `.cursorindexingignore` committed.
+4. **Update `.gitignore`**: ignore only the linked or generated paths and local output: the per-skill links under each skill root, `.windsurf/rules/`, `.windsurf/workflows/`, `.cursor/workflows/`, `.cursor/agents/`, `.codex/agents/`, `docs/jira/`, `node_modules/` and `.DS_Store`. Keep `docs/llm/`, `scripts/sync-llm-configs.*`, `.cursorignore` and `.cursorindexingignore` committed.
 
 5. **Read `AGENTS.md`** and adjust:
    - Remove any ticket-specific content (`<TICKET-ID>`, Active Ticket, Changes applied, ticket-specific `docs/jira/` paths)

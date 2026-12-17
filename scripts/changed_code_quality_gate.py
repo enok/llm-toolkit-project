@@ -355,7 +355,7 @@ def run_semgrep(root: Path, policy_root: Path, scope: Scope) -> dict[str, Any]:
 
 SCRIPT_POLICY = {
     ".sh": (
-        ("changed-code-shell-eval", re.compile(r"(?:^|[\s;&|(`{])eval(?:\s|$)")),
+        ("changed-code-shell-eval", re.compile(r"(?:^\s*|[;&|(`{]\s*|\b(?:then|do|else|if)\s+)eval(?:\s|$)")),
         ("changed-code-shell-remote-pipe", re.compile(r"\b(?:curl|wget)\b[^|]*\|\s*(?:ba)?sh\b")),
         ("changed-code-shell-network-download", re.compile(r"\b(?:curl|wget)\b")),
     ),

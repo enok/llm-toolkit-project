@@ -334,7 +334,8 @@ class AnalyzerTests(unittest.TestCase):
         for line in ('eval "$x"', '    eval "$x"', 'if x; then eval "$x"; fi', 'y=$(eval foo)', 'a && eval b', 'y=`eval foo`'):
             with self.subTest(line=line):
                 self.assertTrue(pattern.search(line))
-        for line in ("evaluate x", "x_eval y", "echo $evaluated", "--eval-only"):
+        for line in ("evaluate x", "x_eval y", "echo $evaluated", "--eval-only", "# never eval user input",
+                     'echo "do not eval this"'):
             with self.subTest(line=line):
                 self.assertFalse(pattern.search(line))
 

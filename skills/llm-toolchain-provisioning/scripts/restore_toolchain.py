@@ -83,11 +83,7 @@ def _commands(manifest: dict, plans: list[dict]) -> list[str]:
         if not install:
             commands.append(f"# {provider}: no install command known; restore manually")
             continue
-        # Missing extensions, then version-mismatched ones reinstalled at the manifest's version.
-        to_install = list(plan["missing"]) + [
-            wanted[provider][item["id"]] for item in plan["mismatched"] if item["id"] in wanted.get(provider, {})
-        ]
-        for extension in to_install:
+        for extension in plan["missing"]:
             version = extension.get("version")
             if provider == "claude-code":
                 spec = f"{extension['name']}@{extension.get('source_name') or ''}"
@@ -97,6 +93,14 @@ def _commands(manifest: dict, plans: list[dict]) -> list[str]:
                     name=q(f"{extension['name']}@{version}" if version else str(extension["name"])),
                     version_suffix="",
                 ))
+        # Version mismatches: the editor CLIs can install an exact version over the current one
+        # (--force). `claude plugin install` takes no version, so those stay a manual step.
+        if provider != "claude-code":
+            for item in plan["mismatched"]:
+                extension = wanted.get(provider, {}).get(item["id"])
+                version = extension.get("version") if extension else None
+                if version:
+                    commands.append(install.format(name=q(f"{extension['name']}@{version}"), version_suffix="") + " --force")
     return commands
 
 
@@ -157,10 +161,10 @@ def main(argv: list[str] | None = None) -> int:
         if not args.apply:
             print("\nRe-run with --apply to get a copy-paste block.")
         print("\nAfter restoring, re-export and compare; anything that did not take is a finding.")
-    elif any(plan["mismatched"] for plan in plans):
-        print("\nVersion mismatches above have no install command; update them by hand.")
-    else:
+    elif not any(plan["mismatched"] for plan in plans):
         print("\nNothing to do — this workstation already matches the manifest.")
+    if any(plan["mismatched"] for plan in plans if plan["provider"] == "claude-code"):
+        print("\nclaude-code version mismatches have no install command (it takes no version); update them by hand.")
     return 0
 
 

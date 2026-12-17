@@ -297,9 +297,17 @@ class TestRestorePlan(ToolchainTestCase):
         )
 
         self.assertEqual([m["id"] for m in plan["mismatched"]], ["alpha@official"])
-        # A mismatch gets a reinstall command too, not only a report line.
+        # claude plugin install takes no version: a mismatch there is reported, never "fixed" by a no-op command.
         commands = restore_toolchain._commands(manifest, [plan])
-        self.assertTrue(any(c.startswith("claude plugin install ") and "alpha" in c for c in commands))
+        self.assertFalse(any("alpha" in c for c in commands))
+
+    def test_editor_version_mismatch_gets_a_forced_exact_install(self) -> None:
+        manifest = {"providers": [{"provider": "cursor", "extensions": [
+            {"id": "ms.py", "name": "ms.py", "version": "2.0.0"}]}]}
+        plan = {"provider": "cursor", "missing": [], "extra": [],
+                "mismatched": [{"id": "ms.py", "want": "2.0.0", "have": "1.0.0"}]}
+        self.assertEqual(restore_toolchain._commands(manifest, [plan]),
+                         ["cursor --install-extension ms.py@2.0.0 --force"])
 
     def test_manifest_values_are_quoted_in_commands(self) -> None:
         manifest = {"providers": [{
