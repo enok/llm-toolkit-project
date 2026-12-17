@@ -146,6 +146,6 @@ When a CI system stamps every log line (GitLab does), a small parser over the ra
 Caveats that changed numbers in practice:
 
 - The runner flushes log lines in batches of about half a second, so every figure is within about a second.
-- The log has a size cap (4 MiB on GitLab). A long job's log is cut, so only the phases at its start can be read; take the job's total duration from the jobs API instead, and check the file size before trusting a log's last timestamp.
+- The log has a size cap (4 MiB on GitLab). A long job's log is cut, so only the phases at its start can be read; take the job's total duration from the jobs API instead, and check the file size before trusting a log's last timestamp. For test failures in a cut log, read the pipeline's test report (`.../-/pipelines/<id>/test_report?job_name=<job>`) instead.
 - Bound the last script command by the end of the script section, not by the end of the log, or it absorbs the cache and artifact uploads.
 - Attribute build-goal time only inside the job's own build commands, not inside helper builds the setup runs first.
