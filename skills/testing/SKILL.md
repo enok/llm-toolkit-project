@@ -99,7 +99,7 @@ Each rule file contains:
 - Normalise newlines (CRLF to LF) in the test helper that captures subprocess output before asserting on it: text-mode stdout writes CRLF on Windows and the assertions failed there. (sig: env-constraint/windows-text-stdout-crlf)
 - Store fixtures the changed-code gate cannot classify (HTML, Mermaid) under a `.txt` suffix. See `references/changed-code-gate-fixtures.md` (suffix, `{{SPACE}}`, `NON_CODE_NAMES` and `NON_CODE_SUFFIXES` rules).
 - When one defect shape repeats across many generated files, find the template or script that emits it, fix that generator first, then fix the instances in one change, and guard both sides: a contract test on the output and a lint on the generator source.
-- Mockito verify on an overloaded method: after a new overload is added to a mocked port, an existing `verify(mock).method(a, b, c)` or `verify(mock, never()).method(a, b, c)` still targets the old overload. A `never()` check then passes vacuously and a positive verify fails although the behaviour is right. Check every verification against the overload the code now calls, and prefer one test that verifies the new call over `never()` on the old one.
+- Mockito verify on an overloaded method: after a new overload is added to a mocked port, `verify`/`never()` still targets the old one, so `never()` passes vacuously. See `references/guide.md` § Mockito verify on an overloaded method.
 
 ## Related Skills
 

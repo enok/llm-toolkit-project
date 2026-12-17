@@ -245,6 +245,14 @@ expect(mockNotifier.send).toHaveBeenCalledTimes(1);
 expect(mockNotifier.send).not.toHaveBeenCalled();
 ```
 
+### Mockito verify on an overloaded method
+
+After a new overload is added to a mocked port, an existing `verify(mock).method(a, b, c)` or `verify(mock, never()).method(a, b, c)` still targets the old overload. A `never()` check then passes vacuously, and a positive verify fails although the behaviour is right. Check every verification against the overload the code now calls, and prefer one test that verifies the new call over `never()` on the old one.
+
+### Absent vs empty values
+
+Before documenting or testing what an operator returns (is-empty, exists, any), check how the producer stores "nothing": no row or attribute at all, or an empty set or list. The two give different results, so test both shapes.
+
 ## Coverage & Test Pyramid
 
 ### The Test Pyramid
