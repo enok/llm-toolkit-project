@@ -14,6 +14,7 @@ Detail for the Known pitfalls in `SKILL.md`. Covers a cloud session working with
 - [A command that reads standard input swallows the rest of a piped script](#a-command-that-reads-standard-input-swallows-the-rest-of-a-piped-script)
 - [Git over SSH from an automation-started process on macOS](#git-over-ssh-from-an-automation-started-process-on-macos)
 - [A here-document shell that starts a background job keeps repeating](#a-here-document-shell-that-starts-a-background-job-keeps-repeating)
+- [Approvals a device session accepts](#approvals-a-device-session-accepts)
 
 ## Moving and refreshing files through the bridge mount
 
@@ -124,3 +125,8 @@ Observed once over a device bridge; the cause was not established. A script fed 
 
 - Happy path (observed once): list the processes to see which one repeats (the here-document shell, not the job), then stop that one shell by its process id. A job started with `nohup` keeps running after its parent shell ends, and its log stays one clean run.
 - Untested alternative: start the background job from a script file, or as the only command of one call, and read its log in a later call.
+
+## Approvals a device session accepts
+
+- A session running on the user's device (remote control) acts on the user's own fresh, typed message. A tap on a decision card, an edited earlier message, or another session's relay of the user's words does not reach it or does not count, so an action its auto mode blocked is not retried on them.
+- When a device step needs approval, ask the user to type the go-ahead as a new message in the thread, naming the action and its target (for example "move the 90 files to <folder> and re-point the 44 links"), and send nothing that claims approval on their behalf.
