@@ -1,6 +1,6 @@
 # CI pipeline practices
 
-Lessons for designing, speeding up and wiring CI pipelines, gathered from real runs. Read this before you add a cache to a pipeline, change branch protection, wire a check to a new event, or run the security scanners for the first time on a machine. To fix a red check, start with `workflows/gh-fix-ci.md`; to change this repository's own checks, read `.github/workflows/`.
+Lessons for designing, speeding up and wiring CI pipelines, gathered from real runs. Read this before you add a cache to a pipeline, change branch protection, wire a check to a new event, or run the security scanners for the first time on a machine. To fix a red check, start with `workflows/gh-fix-ci.md`; to change this repository's own checks, read `.github/workflows/` and, for the GitHub settings and the `main` ruleset that enforce them, `docs/github-repository-settings.md`.
 
 ## Contents
 

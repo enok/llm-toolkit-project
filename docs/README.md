@@ -9,6 +9,7 @@ Guides for setting up and running the toolkit. Catalogs of rules, workflows, ski
 | [`repo-setup-prompt.md`](repo-setup-prompt.md) | Setting up or repairing a consumer repository when the setup scripts cannot run |
 | [`knowledge-base.md`](knowledge-base.md) | Running the local vector knowledge base: setup, CLI, per-project databases, backups and the scheduled sync |
 | [`ci-pipeline-practices.md`](ci-pipeline-practices.md) | Adding a cache to a CI pipeline, changing branch protection, wiring a check to a GitHub Actions or GitLab CI event, or sorting the first run of the real scanners |
+| [`github-repository-settings.md`](github-repository-settings.md) | Setting up GitHub for this repository or a copy of it: security features, Dependabot, CodeQL, secret scanning and the `main` ruleset with its required checks |
 | [`meeting-attendance-and-roles.md`](meeting-attendance-and-roles.md) | Reporting who attended a meeting from a screenshot, or what each person does, from a chat workspace and the team's documents |
 | [`plugins.md`](plugins.md) | Cataloguing, scanning and choosing plugins, skills and MCP servers (`scripts/plugins.py`) |
 | [`jira-setup.md`](jira-setup.md) | Connecting the ticket workflows to Jira |
