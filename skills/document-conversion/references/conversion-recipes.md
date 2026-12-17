@@ -10,7 +10,7 @@ Companion to `skills/document-conversion/SKILL.md`. Read this when converting an
 ## Contents
 
 - 1. PDF Documents (Read/Convert)
-  - Option C: PyMuPDF (fitz) - For Python scripting
+  - Option C: PyMuPDF - For Python scripting
 - 2. Microsoft Word (DOCX)
   - Option A: MarkItDown
   - Option B: Pandoc (Industry Standard)
@@ -26,12 +26,12 @@ Companion to `skills/document-conversion/SKILL.md`. Read this when converting an
 
 ### 1. PDF Documents (Read/Convert)
 
-#### Option C: PyMuPDF (fitz) - For Python scripting
+#### Option C: PyMuPDF - For Python scripting
 ```python
-import fitz  # PyMuPDF
+import pymupdf  # PyMuPDF; the old "fitz" name is deprecated
 
 def pdf_to_markdown(pdf_path, md_path):
-    doc = fitz.open(pdf_path)
+    doc = pymupdf.open(pdf_path)
     text = []
     for page in doc:
         text.append(page.get_text())

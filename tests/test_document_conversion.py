@@ -163,7 +163,7 @@ class TestPdfFallback(ConversionTestCase):
         pdf.showPage()
         pdf.save()
 
-        with mock.patch.dict(sys.modules, {"fitz": None}):
+        with mock.patch.dict(sys.modules, {"pymupdf": None}):
             ok, text, stdout = self.convert(path)
         self.assertTrue(ok)
         self.assertIn("pdftotext", stdout)
@@ -176,7 +176,7 @@ class TestPdfFallback(ConversionTestCase):
     def test_fails_cleanly_without_any_pdf_backend(self) -> None:
         path = self.dir / "none.pdf"
         path.write_bytes(b"%PDF-1.4\n")
-        with mock.patch.dict(sys.modules, {"fitz": None}), \
+        with mock.patch.dict(sys.modules, {"pymupdf": None}), \
                 mock.patch.object(conv.shutil, "which", return_value=None), \
                 mock.patch("sys.stderr", new_callable=io.StringIO) as err:
             ok, _, _ = self.convert(path)

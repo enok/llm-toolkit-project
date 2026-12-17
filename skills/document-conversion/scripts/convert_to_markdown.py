@@ -36,10 +36,10 @@ def convert_file(input_path, output_path=None, include_hidden_sheets=False):
 def convert_pdf(input_path, output_path):
     """Convert PDF to Markdown using PyMuPDF, falling back to pdftotext."""
     try:
-        import fitz
+        import pymupdf  # the old "fitz" name is deprecated in PyMuPDF 2.x
     except ImportError:
         return convert_pdf_pdftotext(input_path, output_path)
-    doc = fitz.open(input_path)
+    doc = pymupdf.open(input_path)
     pages = [page.get_text() for page in doc]
     doc.close()
     _write_pdf_pages(pages, output_path)
