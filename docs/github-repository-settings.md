@@ -1,10 +1,10 @@
 # GitHub repository settings
 
-The CI workflows in `.github/workflows/` run on every pull request, but GitHub only enforces them, and only runs its own security features, once the repository settings are in place. Settings are not applied from Git (only the ruleset is exported, in step 4), so a fork or a fresh copy of this repository starts without them. This guide lists every setting this repository uses, why, and how to apply and check it. You need the **Admin** role on the repository.
+The CI workflows in `.github/workflows/` run on every pull request, but GitHub only enforces them, and only runs its own security features, once the repository settings are in place. Settings are not applied from Git (only the ruleset is exported, in step 5), so a fork or a fresh copy of this repository starts without them. This guide lists every setting this repository uses, why, and how to apply and check it. You need the **Admin** role on the repository.
 
-Apply the steps in order. Step 2 must come before the first pull request, because the `dependency-review` check fails with `403 Forbidden` until the dependency graph is on. Step 4 comes last, so the ruleset cannot block the pull request that brings in the workflows.
+Apply the steps in order. Step 2 must come before the first pull request, because the `dependency-review` check fails with `403 Forbidden` until the dependency graph is on. Step 5, the ruleset, comes after the others, so it cannot block the pull request that brings in the workflows.
 
-The values below were read from the live repository with the GitHub API and the settings pages on 16 December 2026 (step 5 shows how to read them). GitHub moves and renames these pages from time to time; the setting names are the stable part.
+The values below were read from the live repository with the GitHub API and the settings pages on 16 December 2026 (step 6 shows how to read them). GitHub moves and renames these pages from time to time; the setting names are the stable part.
 
 ## 1. General → Pull Requests
 
@@ -13,7 +13,7 @@ Settings → General → Pull Requests.
 | Setting | Value | Why |
 | --- | --- | --- |
 | Allow merge commits | Off | `main` keeps one commit per pull request |
-| Allow squash merging | On | The only merge method; the ruleset in step 4 also enforces it |
+| Allow squash merging | On | The only merge method; the ruleset in step 5 also enforces it |
 | Allow rebase merging | Off | Same reason as merge commits |
 | Automatically delete head branches | On | Merged branches do not pile up |
 | Always suggest updating pull request branches | Off (optional) | Turning it on shows the **Update branch** button early, which helps because the ruleset requires branches to be up to date |
@@ -43,7 +43,7 @@ Settings → Advanced Security (older name: Code security and analysis).
 
 **Not available on this repository.** *Non-provider patterns* and *Validity checks* are offered only for repositories owned by an organization with GitHub Secret Protection (a paid add-on); a public repository under a personal account does not show them. The CI gate covers much of the same ground: gitleaks and trufflehog scan the files and commits of every pull request in `validate.yml` and fail on any finding (trufflehog also tries to verify each finding against its provider).
 
-**Private repositories.** CodeQL code scanning and the dependency review action need GitHub Code Security on a private repository. Without it, `analyze (*)` and `dependency-review` cannot pass, so leave them out of the ruleset in step 4 or license the feature.
+**Private repositories.** CodeQL code scanning and the dependency review action need GitHub Code Security on a private repository. Without it, `analyze (*)` and `dependency-review` cannot pass, so leave them out of the ruleset in step 5 or license the feature.
 
 ## 3. Account-level settings (optional)
 
@@ -52,7 +52,17 @@ Settings of the account or organization that owns the repository, not of the rep
 - **Push protection for yourself:** On. Blocks your own pushes of supported secrets to any public repository.
 - **Automatically enable for new repositories** (Dependency graph, Dependabot alerts) and **for new public repositories** (Private vulnerability reporting): tick them if every new repository should start with step 2's basics. *Enable all* on that page changes every existing repository of the account, so prefer the per-repository page.
 
-## 4. Branch ruleset for `main`
+## 4. Repository secrets (optional)
+
+Settings → Secrets and variables → Actions → **New repository secret**. The workflows use the automatic `GITHUB_TOKEN` and need no other secret to pass.
+
+| Secret | Required | What it changes |
+| --- | --- | --- |
+| `SNYK_TOKEN` | No | `validate.yml` runs the Snyk Agent Scan on new or changed skills. With the secret set, a finding fails the `validate` check; without it the scan only reports and CI prints a warning (SkillSpector still blocks either way). Fork pull requests never receive the secret, so for them the scan is always report-only. Use a Snyk API token from a Snyk account you control. |
+
+Never put a secret's value in a file, a workflow or a pull request; `gh secret set SNYK_TOKEN -R OWNER/REPO` prompts for it. `gh secret list -R OWNER/REPO` shows the names only. This repository currently has no repository secret set, so the Snyk scan runs in report-only mode.
+
+## 5. Branch ruleset for `main`
 
 Settings → Rules → Rulesets. The ruleset is exported in [`.github/rulesets/main-ruleset.json`](../.github/rulesets/main-ruleset.json).
 
@@ -95,7 +105,7 @@ Importing with `gh api -X POST` creates a new ruleset each time; if one with the
 
 **Merging from the command line or an agent:** `gh pr merge <number> --squash`. Merge-commit and rebase merges are refused.
 
-## 5. Check the result
+## 6. Check the result
 
 Run these with the GitHub CLI signed in as an Admin of the repository. The comments show what a correctly configured repository returns (the same values; key order can differ).
 
