@@ -176,7 +176,7 @@ The workflows most agents reach for first:
 | **Confluence** | `integrations/confluence.md` | Documentation, wikis, architecture pages (CLI + MCP) |
 | **AWS CLI** | `integrations/aws-cli.md` | Cloud infrastructure, deployment, logs |
 | **Slack CLI** | `integrations/slack-cli.md` | Slack application development with pinned installation |
-| **monday.com** | `integrations/monday-com.md` | Boards, items and updates (MCP connector or API) |
+| **monday.com** | `integrations/monday-com.md` | Boards, items and updates (`mcli` CLI first, then MCP connector or API) |
 
 ## Validation
 
