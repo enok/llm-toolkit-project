@@ -24,6 +24,7 @@ Use when you review someone else's pull/merge request (PR/MR) and a human will r
 - Post as a diff note / line comment on the newly added line that triggers the problem, not as a general note.
 - Link any other relevant line by permalink (blob URL) at the head commit SHA.
 - Match how the team already writes on PRs/MRs: no greeting, a direct statement of what fails and why, then short "Could we/you ...?" asks.
+- Reply inside an existing GitLab discussion, not as a new note: `POST /projects/:id/merge_requests/:iid/discussions/:discussion_id/notes`. Find `discussion_id` by listing the MR's discussions and matching the note id.
 - Show the full draft to the human first. Post only after their explicit yes (see `rules/human-comment-reply-gate.md` and `rules/external-write-authorization.md`).
 
 ## Approving
