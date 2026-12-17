@@ -20,7 +20,7 @@ jobs:
       - name: Checkout pull-request base policy
         if: github.event_name == 'pull_request'
         # actions/checkout v4
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 1
@@ -31,7 +31,7 @@ jobs:
           github.event_name == 'push' &&
           github.event.before != '0000000000000000000000000000000000000000'
         # actions/checkout v4
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.before }}
           fetch-depth: 1
@@ -42,7 +42,7 @@ jobs:
           github.event_name == 'push' &&
           github.event.before == '0000000000000000000000000000000000000000'
         # actions/checkout v4
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: main
           fetch-depth: 1
@@ -50,7 +50,7 @@ jobs:
           persist-credentials: false
       - name: Checkout candidate with history
         # actions/checkout v4
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: >-
             ${{ github.event.pull_request.head.repo.full_name ||
@@ -88,7 +88,7 @@ jobs:
           git -C candidate fetch --no-tags ../.quality-gate-runner
           HEAD:refs/remotes/origin/main
       # actions/setup-python v5
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
       - name: Compute cache bucket
