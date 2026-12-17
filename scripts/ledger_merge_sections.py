@@ -9,8 +9,9 @@ whole file can silently drop the others' notes. This script is the safe write pa
   header line (any session name; no prefix is assumed). A match is replaced in place
   (from its header up to the next `## Session:` header); no match is appended after a
   `---` separator. Every other section is left byte-for-byte as it was.
-* Only the timestamp of a leading `Last updated: YYYY-MM-DD[ HH:MM]` line is refreshed
-  (to `--stamp`); the rest of that line is kept.
+* Only the timestamp of one `Last updated: YYYY-MM-DD[ HH:MM]` line is refreshed (to
+  `--stamp`), the rest of that line kept: the file header's when it has one, otherwise the
+  first one inside each merged section. Other sessions' lines are never touched.
 * The section count must not go down. If it does, nothing is written and the exit code is 1.
 * Every target is validated before any file is written (all or nothing), and writes are atomic.
 
@@ -60,8 +61,12 @@ def merge_text(ledger: str, part: str, stamp: str) -> tuple[str, int, int]:
     _, new_sections = split_sections(normalise_newlines(part, newline))
     if not new_sections:
         raise ValueError("part file has no '## Session: ' section")
+    refresh_header = bool(LAST_UPDATED_RE.search(header))
     for new in new_sections:
         new = new.rstrip() + newline
+        if not refresh_header:
+            # No file-level stamp: refresh this session's own line, never another session's.
+            new = LAST_UPDATED_RE.sub(lambda m: m.group(1) + stamp, new, count=1)
         name = header_of(new)
         index = next((i for i, old in enumerate(sections) if header_of(old) == name), None)
         if index is None:
@@ -75,8 +80,9 @@ def merge_text(ledger: str, part: str, stamp: str) -> tuple[str, int, int]:
         else:
             tail = SEPARATOR_TAIL_RE.search(sections[index])
             sections[index] = new + newline + (("---" + newline + newline) if tail else "")
+    if refresh_header:
+        header = LAST_UPDATED_RE.sub(lambda m: m.group(1) + stamp, header, count=1)
     merged = header + "".join(sections)
-    merged = LAST_UPDATED_RE.sub(lambda m: m.group(1) + stamp, merged, count=1)
     return merged, before, len(sections)
 
 

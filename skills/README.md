@@ -152,12 +152,13 @@ description: What this skill does and when to use it, with trigger keywords. 1-1
 
 ### Creating A New Skill
 
-1. Create `skills/<new-skill-name>/` and add `SKILL.md` with `name` and `description` (the name must match the folder exactly).
-2. Add optional `rules/` and `references/`; reference detailed rules via `> **Reference**: see rules/xxx.md` and keep the body under 5000 tokens.
-3. Run `./scripts/validate-skills-with-skillspector.sh --skill <name>` and `python3 scripts/scan-llm-surface-security.py`.
-4. Add the skill row to `skills/README.md`, `README.md`, `AGENTS.md`, and a phrase row to `INTENTS.md`.
-5. Run `./scripts/sync-tool-configs.sh . --skip-agents-md` so the provider links see it (see the path map).
-6. Re-run the global installer so the user-level roots get the new link (`./scripts/install-global-surfaces.sh --apply`).
+1. Pass `workflows/resource-value-check.md` first (mandatory before adding any skill, workflow, agent or rule).
+2. Create `skills/<new-skill-name>/` and add `SKILL.md` with `name` and `description` (the name must match the folder exactly).
+3. Add optional `rules/` and `references/`; reference detailed rules via `> **Reference**: see rules/xxx.md` and keep the body under 5000 tokens.
+4. Run `./scripts/validate-skills-with-skillspector.sh --skill <name>` and `python3 scripts/scan-llm-surface-security.py`.
+5. Add the skill row to `skills/README.md`, bump the skill count in `README.md` ("All N skills by area"), and add a phrase row to `INTENTS.md`. Touch `AGENTS.md` only when a mandatory route changes.
+6. Run `./scripts/sync-tool-configs.sh . --skip-agents-md --skip-github` so the provider links see it (see the path map).
+7. Re-run the global installer so the user-level roots get the new link (`./scripts/install-global-surfaces.sh --apply`).
 
 ## Validation
 
@@ -177,6 +178,6 @@ npm run skills:index:check
 .\scripts\validate-skills-with-skillspector.ps1
 ```
 
-Count checks: `find skills/ -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l` (skills), `find workflows/ -name "*.md" | wc -l` (workflows plus README.md), `find rules/ -maxdepth 1 -name "*.md" | wc -l` (rules plus README.md); `npm run skills:index:check` confirms every skill is indexed in `skills/README.md` and `README.md`.
+Count checks: `find skills/ -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l` (skills), `find workflows/ -name "*.md" | wc -l` (workflows; there is no `workflows/README.md`), `find rules/ -maxdepth 1 -name "*.md" | wc -l` (rules plus README.md); `npm run skills:index:check` confirms every skill is indexed in `skills/README.md` and that the skill, workflow and subagent counts stated in `README.md` match the files.
 
 See `workflows/specialist-agent-factory.md` for creating a new specialist (skill + subagent + validation/evolution workflows).

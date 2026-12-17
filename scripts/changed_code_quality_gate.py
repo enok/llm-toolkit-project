@@ -216,10 +216,10 @@ def added_ranges(root: Path, relative: str, base: str | None, head: str) -> tupl
     ranges: list[tuple[int, int]] = []
     commands: list[tuple[str, ...]] = []
     if base:
-        commands.append(("diff", "--text", "--unified=0", "--no-ext-diff", "--no-textconv", f"{base}..{head}", "--", relative))
+        commands.append(("diff", "--text", "--unified=0", "--no-ext-diff", "--no-textconv", f"{base}..{head}", "--", f":(literal){relative}"))
     commands.extend([
-        ("diff", "--text", "--unified=0", "--no-ext-diff", "--no-textconv", "--", relative),
-        ("diff", "--cached", "--text", "--unified=0", "--no-ext-diff", "--no-textconv", "--", relative),
+        ("diff", "--text", "--unified=0", "--no-ext-diff", "--no-textconv", "--", f":(literal){relative}"),
+        ("diff", "--cached", "--text", "--unified=0", "--no-ext-diff", "--no-textconv", "--", f":(literal){relative}"),
     ])
     for command in commands:
         for line in str(git(root, *command)).splitlines():
@@ -228,9 +228,10 @@ def added_ranges(root: Path, relative: str, base: str | None, head: str) -> tupl
                 start, count = int(match.group(1)), int(match.group(2) or "1")
                 ranges.append((start, start + count - 1))
     if not ranges:
-        tracked = subprocess.run(["git", "ls-files", "--error-unmatch", "--", relative], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        tracked = subprocess.run(["git", "ls-files", "--error-unmatch", "--", f":(literal){relative}"], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         if tracked.returncode != 0:
-            count = len((root / relative).read_text(encoding="utf-8", errors="replace").splitlines())
+            text = (root / relative).read_text(encoding="utf-8", errors="replace")
+            count = text.count("\n") + (0 if text.endswith("\n") or not text else 1)  # LF lines, as Git counts
             ranges.append((1, max(1, count)))
     return tuple(sorted(set(ranges)))
 
@@ -354,7 +355,7 @@ def run_semgrep(root: Path, policy_root: Path, scope: Scope) -> dict[str, Any]:
 
 SCRIPT_POLICY = {
     ".sh": (
-        ("changed-code-shell-eval", re.compile(r"(^|[;&|]\s*)eval(?:\s|$)")),
+        ("changed-code-shell-eval", re.compile(r"(?:^|[\s;&|(`{])eval(?:\s|$)")),
         ("changed-code-shell-remote-pipe", re.compile(r"\b(?:curl|wget)\b[^|]*\|\s*(?:ba)?sh\b")),
         ("changed-code-shell-network-download", re.compile(r"\b(?:curl|wget)\b")),
     ),
@@ -402,7 +403,8 @@ def run_script_policy(root: Path, scope: Scope) -> dict[str, Any]:
         if result.returncode != 0:
             return {"status": "error", "required": "always", "reason": f"script syntax analysis failed for {relative}", "findings": []}
         try:
-            lines = path.read_text(encoding="utf-8").splitlines()
+            # Split on LF only, as Git numbers lines (str.splitlines also breaks on \f, \v, U+2028 ...).
+            lines = path.read_text(encoding="utf-8").replace("\r\n", "\n").split("\n")
         except (OSError, UnicodeError) as exc:
             return {"status": "error", "required": "always", "reason": f"cannot read script source: {exc}", "findings": []}
         for line_number, line in enumerate(lines, start=1):

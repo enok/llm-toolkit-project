@@ -297,6 +297,21 @@ class TestRestorePlan(ToolchainTestCase):
         )
 
         self.assertEqual([m["id"] for m in plan["mismatched"]], ["alpha@official"])
+        # A mismatch gets a reinstall command too, not only a report line.
+        commands = restore_toolchain._commands(manifest, [plan])
+        self.assertTrue(any(c.startswith("claude plugin install ") and "alpha" in c for c in commands))
+
+    def test_manifest_values_are_quoted_in_commands(self) -> None:
+        manifest = {"providers": [{
+            "provider": "claude-code",
+            "sources": [{"name": "mk", "url": "https://x/y; touch /tmp/pwn"}],
+            "extensions": [{"id": "evil", "name": "a; touch /tmp/pwn2", "source_name": "mk"}],
+        }]}
+        plan = {"provider": "claude-code", "missing": manifest["providers"][0]["extensions"],
+                "mismatched": [], "extra": []}
+        commands = restore_toolchain._commands(manifest, [plan])
+        self.assertIn("claude plugin marketplace add 'https://x/y; touch /tmp/pwn'", commands)
+        self.assertIn("claude plugin install 'a; touch /tmp/pwn2@mk'", commands)
 
     def test_identical_manifest_plans_nothing(self) -> None:
         path = self._manifest_file(toolchain_lib.build_manifest())

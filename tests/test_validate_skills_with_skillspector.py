@@ -174,5 +174,42 @@ class ReportCacheTests(unittest.TestCase):
         self.assertIsNone(mod.cache_lookup(None, "k", self.report, 24))
 
 
+class ChangedAndAllowlistTests(unittest.TestCase):
+    def git(self, root, *args):
+        import subprocess
+        subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+
+    def test_renamed_file_marks_its_skill_changed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "skills" / "a"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("---\nname: a\n---\n", encoding="utf-8")
+            (skill / "s.py").write_text("x = 1\n", encoding="utf-8")
+            self.git(root, "init", "-q")
+            self.git(root, "add", ".")
+            self.git(root, "-c", "user.email=t@example.invalid", "-c", "user.name=t", "commit", "-qm", "init")
+            self.git(root, "mv", "skills/a/s.py", "skills/a/t.py")
+            self.assertEqual(mod.changed_skill_dirs(root, root / "skills"), [root / "skills" / "a"])
+
+    def test_git_failure_is_an_error_not_no_changes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "skills").mkdir()
+            with self.assertRaises(RuntimeError):
+                mod.changed_skill_dirs(root, root / "skills")  # not a git repository
+
+    def test_allowlist_accepts_a_top_level_list(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "allow.json"
+            path.write_text(json.dumps([{"skill": "a"}]), encoding="utf-8")
+            self.assertEqual(mod.load_allowlist(path), [{"skill": "a"}])
+            path.write_text(json.dumps({"findings": [{"skill": "b"}]}), encoding="utf-8")
+            self.assertEqual(mod.load_allowlist(path), [{"skill": "b"}])
+            path.write_text('"x"', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                mod.load_allowlist(path)
+
+
 if __name__ == "__main__":
     unittest.main()

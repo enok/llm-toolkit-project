@@ -19,11 +19,11 @@ The toolkit is the single source of truth. Consumer projects link to it (symlink
 | Area | Path | Purpose |
 | --- | --- | --- |
 | Rules | `rules/` | 23 short constraints (15 always-on, 8 loaded on demand): git, security gates, knowledge base first, request orchestration, model selection, human-reply gate, external-write authorization, CLI-over-MCP, cross-platform scripts, workflow authoring, workflow self-improvement |
-| Workflows | `workflows/` | 71 sequenced procedures: review, knowledge-base sync, PR/ticket validation, releases, specialist validation/evolution pairs, docs and diagrams, study-to-publication and run retrospectives, infrastructure and log investigation, data-science and thesis work |
+| Workflows | `workflows/` | 72 sequenced procedures: review, knowledge-base sync, PR/ticket validation, releases, specialist validation/evolution pairs, docs and diagrams, study-to-publication and run retrospectives, infrastructure and log investigation, data-science and thesis work |
 | Skills | `skills/` | 64 on-demand capabilities with progressive disclosure (`SKILL.md` + `references/`, `rules/`, `scripts/`, `agents/`) |
 | Tool subagents | `tool-subagents/` | 15 shared subagent prompts (`.md`) rendered into `.cursor/agents`, `.claude/agents`, and `.codex/agents` (generated TOML), led by `agent-orchestrator` |
 | Rubrics | `rubrics/` | Architecture severity calls and the technical-content scoring rubric |
-| Integrations | `integrations/` | Jira, Confluence, AWS CLI, Slack CLI setup guides |
+| Integrations | `integrations/` | Jira, Confluence, AWS CLI, Slack CLI and monday.com setup guides |
 | Clients | `clients/` | Provider overlay guidance and client sync commands |
 | Learnings | `learnings/` | Short-lived intake for lessons whose owning skill, rule or workflow is not yet clear; migrated and deleted (normally empty) |
 | Scripts | `scripts/` | Setup, link repair, sync, machine bootstrap, security gate, index validation, changed-code quality gate, LLM-surface scan, PDF export, plugin catalog and scan (`scripts/plugins.py`, guide `docs/plugins.md`) |
@@ -48,7 +48,8 @@ learnings/         short-lived lesson intake (learnings/INDEX.md: pending items)
 .windsurf/rules                                                               -> rules/
 .windsurf/workflows                                                            -> workflows/
 .cursor/rules/*.mdc                                                           generated from rules/ (git-ignored per file)
-.cursor/agents .claude/agents .codex/agents                                   -> tool-subagents/ (rendered)
+.cursor/agents .claude/agents                                                -> tool-subagents/
+.codex/agents                                                                 -> tool-subagents/.generated/codex/ (generated TOML)
 ```
 
 `docs/tool-compatibility-paths.md` is the single path map. Repair links and refresh generated surfaces from the toolkit root with:
@@ -75,8 +76,8 @@ A thin root routes each non-trivial request and gives every task a tier: light r
 
 1. **Rules** travel with every request (`rules/request-orchestration.md` routes non-trivial work; `rules/security-check-required.md`, `rules/human-comment-reply-gate.md`, and `rules/external-write-authorization.md` gate side effects).
 2. **`agent-orchestrator`** (`tool-subagents/agent-orchestrator.md`) splits multi-lane work into a wave-ordered task table, assigns each task a complexity tier and concrete model through `model-selector`, reuses validated results from the task result cache instead of redoing the work, runs every delegated task as a bounded produce-validate-refine loop (`workflows/task-quality-loop.md`, max 5 iterations), keeps a durable state ledger (`CONTEXT_STATE.md` + `TASKS_TABLE.md`), records the real token spend per task, and enforces a 30-minute SLA per task.
-3. **Read-only specialists** (`pr-validator`, `java-change-validator`, `documentation-reviewer`, `aws-alarm-investigator`, `log-analyst`, `diagram-creation-specialist`, `prod-doc-promoter`, `task-quality-judge`, `verifier`, ...) return evidence, findings, and draft replies; the root agent owns edits, commits, pushes, and human-facing replies.
-4. Each specialist ships as a **skill** entrypoint plus a **validation** workflow and an **evolution** workflow; `workflows/specialist-agent-factory.md` creates new ones.
+3. **Read-only specialists** (`pr-validator`, `java-change-validator`, `documentation-reviewer`, `aws-alarm-investigator`, `log-analyst`, `diagram-creation-specialist`, `prod-doc-promoter`, ...) and the judges (`task-quality-judge`, `verifier`) return evidence, findings, and draft replies; the root agent owns edits, commits, pushes, and human-facing replies.
+4. Most specialists ship as a **skill** entrypoint plus a **validation** workflow and an **evolution** workflow; `workflows/specialist-agent-factory.md` creates new ones.
 
 ## Quick Start
 
@@ -104,7 +105,7 @@ To make this toolkit the default source of skills, subagents, rules, and workflo
 
 It links each tool's home-directory skill path to `skills/` (and, for Claude Code and Cursor, the agent path to `tool-subagents/`; for Codex, `~/.codex/agents` to the generated `tool-subagents/.generated/codex/`), and writes a managed block into each tool's global instruction file (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`, Windsurf `global_rules.md`) that routes every non-trivial prompt through `rules/request-orchestration.md` and `tool-subagents/agent-orchestrator.md`. Re-run after `git pull`; see `docs/global-install.md` for the per-tool table, the Cursor manual step, and uninstall.
 
-**Upgrade note (one-time step).** After updating the toolkit, run the sync or installer once so the Codex agents link is re-pointed to `tool-subagents/.generated/codex/`: an existing `.codex/agents` or `~/.codex/agents` link that still targets `tool-subagents/` shows no `.toml` (the committed copies are gone) until then. Project level: `./scripts/sync-tool-configs.sh . --skip-agents-md --skip-github` (in the toolkit) or `../llm-toolkit-project/scripts/setup-repo.sh .` / `ensure-symlinks.sh .` (in a consumer); Windows: `.\scripts\sync-tool-configs.ps1 . -SkipAgentsMd` or `..\llm-toolkit-project\scripts\setup-repo.ps1 .`. User level: `./scripts/install-global-surfaces.sh --apply` or `.\scripts\install-global-surfaces.ps1 -Apply`. The scripts and `npm run subagents:check` print a WARNING while the old link is still in place.
+**Upgrade note (one-time step).** After updating the toolkit, run the sync or installer once so the Codex agents link is re-pointed to `tool-subagents/.generated/codex/`: an existing `.codex/agents` or `~/.codex/agents` link that still targets `tool-subagents/` shows no `.toml` (the committed copies are gone) until then. Project level: `./scripts/sync-tool-configs.sh . --skip-agents-md --skip-github` (in the toolkit) or `../llm-toolkit-project/scripts/setup-repo.sh .` / `ensure-symlinks.sh .` (in a consumer); Windows: `.\scripts\sync-tool-configs.ps1 . -SkipAgentsMd -SkipGithub` or `..\llm-toolkit-project\scripts\setup-repo.ps1 .`. User level: `./scripts/install-global-surfaces.sh --apply` or `.\scripts\install-global-surfaces.ps1 -Apply`. The scripts and `npm run subagents:check` print a WARNING while the old link is still in place.
 
 ### Knowledge base (optional, per machine)
 
@@ -122,7 +123,7 @@ Clone this toolkit next to a consumer project, then run the setup script from th
 ..\llm-toolkit-project\scripts\setup-repo.ps1 .
 ```
 
-The setup scripts create or repair toolkit links for every supported provider, scaffold `docs/llm/` (README, `toolkit-selection.txt`, rules and workflows folders), generate local `scripts/sync-llm-configs.*` wrappers, `.cursorignore`/`.cursorindexingignore`, a `CLAUDE.md` that imports `AGENTS.md`, Copilot instructions, and the managed `AGENTS.md` toolkit block, and update `.gitignore`. Windows directory links need Developer Mode or an elevated shell (`setup-repo.cmd` requires an Administrator prompt). If scripted setup is blocked, use `docs/repo-setup-prompt.md` as an LLM-guided repair prompt.
+The setup scripts create or repair toolkit links for every supported provider, scaffold `docs/llm/` (README, `toolkit-selection.txt`, rules and workflows folders), generate local `scripts/sync-llm-configs.*` wrappers, `.cursorignore`/`.cursorindexingignore`, a `CLAUDE.md` that imports `AGENTS.md`, Copilot instructions, and the managed `AGENTS.md` toolkit block, and update `.gitignore`. On Windows the PowerShell scripts create junctions, which need no admin rights or Developer Mode; only `setup-repo.cmd` requires an Administrator prompt (it uses `mklink /d`). If scripted setup is blocked, use `docs/repo-setup-prompt.md` as an LLM-guided repair prompt.
 
 After setup, hand this prompt to the agent inside the consumer repo:
 
@@ -148,7 +149,7 @@ Each catalog lives in exactly one file, so the lists cannot disagree. This READM
 | Catalog | File | What it lists |
 | --- | --- | --- |
 | Rules | [`rules/README.md`](rules/README.md) | All 23 rules with their scope: 15 always-on, 8 loaded on demand, plus consumer templates in `rules/examples/` |
-| Workflows | [`docs/catalog/workflows.md`](docs/catalog/workflows.md) | All 71 workflows by area, with a one-line "use when" for each |
+| Workflows | [`docs/catalog/workflows.md`](docs/catalog/workflows.md) | All 72 workflows by area, with a one-line "use when" for each |
 | Skills | [`skills/README.md`](skills/README.md) | All 64 skills by area, with their purpose and authoring conventions |
 | Tool subagents | [`tool-subagents/README.md`](tool-subagents/README.md) | All 15 subagents and the delegation contract |
 | Intents | [`INTENTS.md`](INTENTS.md) | Plain-English asks mapped to the workflow, skill and rules that handle them |
@@ -175,6 +176,7 @@ The workflows most agents reach for first:
 | **Confluence** | `integrations/confluence.md` | Documentation, wikis, architecture pages (CLI + MCP) |
 | **AWS CLI** | `integrations/aws-cli.md` | Cloud infrastructure, deployment, logs |
 | **Slack CLI** | `integrations/slack-cli.md` | Slack application development with pinned installation |
+| **monday.com** | `integrations/monday-com.md` | Boards, items and updates (MCP connector or API) |
 
 ## Validation
 
@@ -196,7 +198,7 @@ PowerShell:
 npm run validate
 ```
 
-![Validation pipeline: before commit, three checks run on your machine: index validation, the security check, and npm run validate. After a push, two CI workflows run on every pull request. validate.yml installs pinned scanners, runs the index and security checks, scans every skill with SkillSpector in parallel, runs the value-check and duplicate-file gates and the node validators, and runs the unit tests once. changed-code-quality-gate.yml runs semgrep on the changed lines. When all required checks are green the pull request is ready for the owner's review; otherwise fix the root cause and push again.](docs/diagrams/fig4-validation-pipeline.png)
+![Validation pipeline: before commit, three checks run on your machine: index validation, the security check, and npm run validate. After a push, CI runs on every pull request (the figure shows the two toolkit workflows; CodeQL and dependency review also run, see below). validate.yml installs pinned scanners, runs the index and security checks, scans every skill with SkillSpector in parallel, runs the value-check and duplicate-file gates and the node validators, and runs the unit tests once. changed-code-quality-gate.yml runs semgrep on the changed lines. When all required checks are green the pull request is ready for the owner's review; otherwise fix the root cause and push again.](docs/diagrams/fig4-validation-pipeline.png)
 
 The gate checks skill frontmatter, referenced paths, the 12,000-character workflow limit, subagent `.md` renderability to the Codex TOML (`name`, `description`, `developer_instructions`), cloud-sync duplicates, project-specific leak patterns (`FORBIDDEN_PROJECT_PATTERNS`), prompt-injection patterns in LLM surfaces (`scripts/scan-llm-surface-security.py`), and runs every installed scanner (gitleaks, trufflehog, semgrep, shellcheck, PSScriptAnalyzer, yamllint, actionlint, zizmor, hadolint, pip-audit, osv-scanner, bandit, syft/grype/trivy (including trivy misconfiguration), SkillSpector). Missing scanners are skipped with a reason; for local runs on a machine without scanners, `SECURITY_ALLOW_ALL_SKIPPED=1` accepts a run where every check skipped and `SECURITY_ALLOW_NO_SCANNER_SIGNAL=1` accepts a run where only the internal hygiene checks passed (never set either in CI). `SECURITY_REQUIRED_CHECKS` (comma-separated check names) turns named checks into must-pass: a skipped, failed or misspelled one fails the gate. In CI:
 

@@ -34,3 +34,4 @@ Workflows reference integrations when they need external context:
 2. **Confluence** — recommended for documentation-aware workflows
 3. **AWS CLI** — optional, for infrastructure and deployment tasks
 4. **Slack CLI** — optional, for Slack application development; not general message-posting authorization
+5. **monday.com** — optional, for board, item and update work (MCP connector first)

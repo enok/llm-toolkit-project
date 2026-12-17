@@ -119,6 +119,17 @@ class SweepTests(unittest.TestCase):
         run(self.repo, "push", "-q", "origin", "same-name")
         self.assertEqual(self.sweep()["findings"], [])
 
+    def test_commit_after_a_push_without_upstream_is_reported(self) -> None:
+        run(self.repo, "checkout", "-q", "-b", "same-name")
+        run(self.repo, "push", "-q", "origin", "same-name")
+        (self.repo / "c.txt").write_text("c\n", encoding="utf-8")
+        run(self.repo, "add", ".")
+        run(self.repo, "commit", "-q", "-m", "c")
+        run(self.repo, "checkout", "-q", "main")
+        report = self.sweep()
+        self.assertEqual(self.kinds(report), ["branch-unpushed"])
+        self.assertEqual(report["findings"][0]["ahead"], 1)
+
     def test_unpushed_commit_on_tracked_branch_is_reported(self) -> None:
         (self.repo / "b.txt").write_text("b\n", encoding="utf-8")
         run(self.repo, "add", ".")

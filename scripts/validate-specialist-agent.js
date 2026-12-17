@@ -123,10 +123,34 @@ function checkWorkflowSizes() {
   pass("workflow size check completed");
 }
 
+// README.md states catalog sizes in prose; check each stated number against the files so a new skill,
+// workflow or subagent can't leave the overview stale. Each pattern's first group is the stated count.
+function checkReadmeCounts(skills) {
+  const workflows = listFiles("workflows", (name) => name.endsWith(".md") && name !== "README.md").length;
+  const agents = listFiles("tool-subagents", (name) => name.endsWith(".md") && name !== "README.md").length;
+  const readme = read("README.md");
+  const expectations = [
+    [/All (\d+) skills by area/, skills.length, "skills"],
+    [/All (\d+) workflows by area/, workflows, "workflows"],
+    [/\| (\d+) sequenced procedures/, workflows, "workflows"],
+    [/\| (\d+) shared subagent prompts/, agents, "subagents"],
+    [/lists all (\d+) shared subagents/, agents, "subagents"],
+  ];
+  for (const [pattern, actual, label] of expectations) {
+    const match = readme.match(pattern);
+    if (!match) {
+      fail(`README.md no longer states the ${label} count as ${pattern}; update this check with the new wording`);
+    } else if (Number(match[1]) !== actual) {
+      fail(`README.md says ${match[1]} ${label} (${match[0].trim()}) but the repository has ${actual}`);
+    }
+  }
+}
+
 function checkSkillsIndex() {
-  for (const skill of listFiles("skills", (name) =>
+  const skills = listFiles("skills", (name) =>
     /^[a-z0-9-]+$/.test(name) && fs.existsSync(safeRepoPath(`skills/${name}/SKILL.md`)),
-  )) {
+  );
+  for (const skill of skills) {
     const skillFile = `skills/${skill}/SKILL.md`;
     const meta = parseFrontmatter(read(skillFile));
     if (meta.name !== skill) {
@@ -136,6 +160,7 @@ function checkSkillsIndex() {
   }
   // README.md points to the one skill catalog instead of repeating it.
   assertContains("README.md", "skills/README.md", "README pointer to the skill catalog");
+  checkReadmeCounts(skills);
   pass("skill index check completed");
 }
 

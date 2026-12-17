@@ -179,11 +179,16 @@ def sweep_branches(repo: str, root: Path) -> list[dict]:
                 out.append(finding("branch-unpushed", repo, name, f"{ahead} commit(s) ahead of {upstream}", ahead=int(ahead)))
             continue
         same_name = git(root, "for-each-ref", "refs/remotes", "--format=%(refname:short)", check=False).split()
-        on_remote = any(ref.split("/", 1)[-1] == name for ref in same_name)
-        if on_remote:
-            continue
+        on_remote = [ref for ref in same_name if ref.split("/", 1)[-1] == name]
         only_local = git(root, "rev-list", "--count", name, "--not", "--remotes", check=False).strip()
         count = int(only_local) if only_local.isdigit() else 0
+        if on_remote:
+            # Pushed once without -u: no upstream, but later commits can still exist only here.
+            if count > 0:
+                out.append(finding("branch-unpushed", repo, name,
+                                   f"{count} commit(s) not on any remote (no upstream set; remote has {on_remote[0]})",
+                                   ahead=count))
+            continue
         out.append(finding("branch-no-remote", repo, name, f"no remote branch; {count} commit(s) not on any remote", commits=count))
     return out
 

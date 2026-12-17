@@ -598,12 +598,36 @@ def lock_report_lines(cfg) -> list:
 
 # --------------------------------------------------------------------------- http
 
+def port_number(value: str) -> int:
+    """argparse type for --port: an integer from 1 to 65535."""
+    try:
+        port = int(value)
+    except ValueError:
+        port = 0
+    if not 1 <= port <= 65535:
+        raise argparse.ArgumentTypeError(f"must be a port number from 1 to 65535, got {value!r}")
+    return port
+
+
 def service_url(cfg, path) -> str:
     try:
         port = int(cfg["LLM_KB_PORT"])
     except (TypeError, ValueError) as exc:
         raise KBError(f"LLM_KB_PORT must be a port number, got {cfg['LLM_KB_PORT']!r}") from exc
     return f"http://127.0.0.1:{port}{path}"
+
+
+def _http_error_text(exc) -> str:
+    """The service's JSON `error` field from an HTTPError body, else its raw text (shortened)."""
+    try:
+        body = exc.read().decode("utf-8", errors="replace")
+    except (OSError, ValueError):
+        return "no details"
+    try:
+        detail = json.loads(body).get("error")
+    except (ValueError, AttributeError):
+        detail = None
+    return str(detail or body.strip() or "no details")[:300]
 
 
 def http_json(cfg, method, path, payload=None, timeout=10):
@@ -617,6 +641,12 @@ def http_json(cfg, method, path, payload=None, timeout=10):
         with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310 - fixed http://127.0.0.1 URL
             return json.loads(resp.read().decode("utf-8") or "{}")
     except urllib.error.HTTPError as exc:
+        if exc.code == 400:
+            # The service is up and refused the request (e.g. an empty query): a caller error, not an outage,
+            # so no plain-text fallback and no "unreachable" exit code. Other codes (403/404 from another
+            # program on the port, 5xx) still count as the service being unavailable.
+            raise KBError(f"the KB service rejected the request (HTTP {exc.code} from {path}): "
+                          f"{_http_error_text(exc)}") from exc
         raise ServiceUnavailable(f"HTTP {exc.code} from {path}") from exc
     except (urllib.error.URLError, OSError, ValueError) as exc:
         raise ServiceUnavailable(str(exc)) from exc
@@ -844,7 +874,10 @@ def cmd_search(args) -> int:
 def read_input(source: str) -> str:
     if source == "-":
         return sys.stdin.read()
-    return Path(source).read_text(encoding="utf-8")
+    try:
+        return Path(source).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise KBError(f"cannot read {source}: {exc}") from exc
 
 
 def scanner_rules(cfg, text: str) -> list:
@@ -1440,9 +1473,23 @@ def cron_edit(current: str, line=None, marker=CRON_MARKER) -> str:
     return "\n".join(kept) + "\n" if kept else ""
 
 
-def read_crontab() -> str:
+def read_crontab(strict=False) -> str:
+    """The current crontab text; "" when the user has none.
+
+    `crontab -l` exits 1 with "no crontab for <user>" when there is none. Any other failure (a timeout,
+    a permission error) is not an empty crontab: with strict=True it raises, so a caller that writes the
+    crontab back never replaces the user's entries with ours alone.
+    """
     proc = run_cmd(["crontab", "-l"])
-    return proc.stdout if proc.returncode == 0 else ""
+    if proc.returncode == 0:
+        return proc.stdout
+    stderr = (proc.stderr or "").strip()
+    if proc.returncode == 1 and (not stderr or "no crontab" in stderr.lower()):
+        return ""
+    if strict:
+        raise KBError(f"could not read the current crontab (exit {proc.returncode}: {stderr or 'no output'}); "
+                      "left it unchanged")
+    return ""
 
 
 def schedule_log_path(cfg, job="sync") -> str:
@@ -1496,7 +1543,7 @@ def schedule_install(cfg, hours, days, job="sync", minute=0) -> int:
         out(f"installed {spec['task']}")
         return 0
     line = make_cron_line(hours, days, command, marker=spec["marker"], minute=minute)
-    new = cron_edit(read_crontab(), line, spec["marker"])
+    new = cron_edit(read_crontab(strict=True), line, spec["marker"])
     proc = run_cmd(["crontab", "-"], input=new)
     out("installed crontab entry" if proc.returncode == 0 else f"crontab failed: {proc.stderr}")
     return proc.returncode
@@ -1516,7 +1563,7 @@ def schedule_remove(job="sync") -> int:
             run_cmd(["schtasks", "/Delete", "/TN", name, "/F"])
         out(f"removed {spec['task']}")
         return 0
-    current = read_crontab()
+    current = read_crontab(strict=True)
     new = cron_edit(current, marker=spec["marker"])
     proc = run_cmd(["crontab", "-"], input=new) if new != current else None
     out("removed crontab entry")
@@ -1913,7 +1960,11 @@ def backup_log(cfg, line: str) -> None:
 
 
 def manifests(dest: Path, name: str) -> list:
-    return sorted(dest.glob(f"{name}-*.manifest.json")) if dest.is_dir() else []
+    # Match the exact stamp, so a backup named "web" never counts "web-api-..." manifests in a shared folder.
+    pattern = re.compile(rf"{re.escape(name)}-\d{{8}}T\d{{6}}Z\.manifest\.json")
+    if not dest.is_dir():
+        return []
+    return sorted(p for p in dest.glob(f"{name}-*.manifest.json") if pattern.fullmatch(p.name))
 
 
 def last_backup_age_hours(cfg):
@@ -2072,7 +2123,11 @@ def run_backup(cfg, dest: Path, staging: Path, notes: list) -> str:
         if tar.returncode != 0 or not archive.is_file():
             notes.append("archive step failed")
             return "error"
-        members = json.loads(tar.stdout.strip().splitlines()[-1])
+        try:
+            members = json.loads(tar.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            notes.append("archive step printed no member list")
+            return "error"
         copied = True
     finally:
         if was_up:
@@ -2103,7 +2158,8 @@ def run_backup(cfg, dest: Path, staging: Path, notes: list) -> str:
     size_bytes = archive.stat().st_size
     shutil.copyfile(archive, dest / name)
     if (dest / name).stat().st_size != size_bytes:
-        notes.append("published copy has the wrong size")
+        (dest / name).unlink()  # our own half-written copy: never leave it where a restore could pick it up
+        notes.append("published copy has the wrong size: removed it, nothing published")
         return "error"
     (dest / f"{name}.sha256").write_text(f"{digest}  {name}\n", encoding="utf-8")
     manifest = {"created": iso(utcnow()), "archive": name, "sha256": digest, "bytes": size_bytes,
@@ -2207,9 +2263,14 @@ def backup_file(path: Path) -> Path:
 
 def hook_install(settings: dict, command: str) -> dict:
     hooks = settings.setdefault("hooks", {})
+    if not isinstance(hooks, dict):
+        raise KBError("settings.json 'hooks' is not an object; refusing to edit it")
     groups = hooks.setdefault("UserPromptSubmit", [])
+    if not isinstance(groups, list):
+        raise KBError("settings.json 'hooks.UserPromptSubmit' is not a list; refusing to edit it")
     for group in groups:
-        for entry in group.get("hooks", []) if isinstance(group, dict) else []:
+        entries = group.get("hooks", []) if isinstance(group, dict) else []
+        for entry in entries if isinstance(entries, list) else []:
             if is_own_hook(entry):
                 entry["command"] = command
                 return settings
@@ -2243,15 +2304,17 @@ def cmd_hook(args) -> int:
     path = settings_path(args)
     settings = load_settings(path)
     if args.action == "status":
-        groups = (settings.get("hooks") or {}).get("UserPromptSubmit") or []
-        present = any(is_own_hook(e) for g in groups if isinstance(g, dict) for e in g.get("hooks", []))
+        hooks = settings.get("hooks")
+        groups = hooks.get("UserPromptSubmit") if isinstance(hooks, dict) else None
+        present = any(is_own_hook(e) for g in (groups if isinstance(groups, list) else [])
+                      if isinstance(g, dict) and isinstance(g.get("hooks"), list) for e in g["hooks"])
         out(f"hook: {'installed' if present else 'not installed'} ({path})")
         return 0 if present else 1
     if args.action == "install":
         command = hook_command(cfg["LLM_KB_PORT"])  # validate before any backup or write
+        hook_install(settings, command)  # in memory; refuses an unexpected settings shape before any write
         if path.exists():
             out(f"backup: {backup_file(path)}")
-        hook_install(settings, command)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         out(f"hook installed in {path}")
@@ -2362,7 +2425,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("init", help="create the data folder and kb.env (idempotent)")
     s.add_argument("--data-dir")
     s.add_argument("--corpus", action="append", help="folder to index; repeat to index several folders")
-    s.add_argument("--port", type=int)
+    s.add_argument("--port", type=port_number)
     s.add_argument("--toolkit-dir", help="re-point the toolkit checkout (re-installs an existing scheduler entry)")
     s.set_defaults(func=cmd_init)
 
@@ -2483,6 +2546,11 @@ def main(argv=None) -> int:
         err(str(exc))
         return EXIT_BUSY
     except KBError as exc:
+        err(f"error: {exc}")
+        return 2
+    except (OSError, ValueError) as exc:
+        # Backstop for bad input that a command did not turn into a KBError (an unparsable --since date,
+        # a malformed --hours field): report it as a setup error (exit 2), not a traceback with exit 1.
         err(f"error: {exc}")
         return 2
 

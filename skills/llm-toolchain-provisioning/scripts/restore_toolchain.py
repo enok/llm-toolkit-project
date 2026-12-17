@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import sys
 from pathlib import Path
 
@@ -28,6 +29,7 @@ _INSTALL_TEMPLATES = {
     "claude-code": "claude plugin install {name}@{source}",
     "cursor": "cursor --install-extension {name}{version_suffix}",
     "windsurf": "windsurf --install-extension {name}{version_suffix}",
+    # claude-code is built in _commands: name@source must be quoted as one word.
 }
 _SOURCE_TEMPLATES = {
     "claude-code": "claude plugin marketplace add {url}",
@@ -64,6 +66,8 @@ def _commands(manifest: dict, plans: list[dict]) -> list[str]:
     sources_by_provider = {
         p["provider"]: p.get("sources", []) for p in manifest.get("providers", [])
     }
+    wanted = _index(manifest)
+    q = shlex.quote  # manifest values are data: never let one become shell syntax in a copy-paste block
     for plan in plans:
         provider = plan["provider"]
         if not plan["missing"] and not plan["mismatched"]:
@@ -74,20 +78,25 @@ def _commands(manifest: dict, plans: list[dict]) -> list[str]:
             needed = {e.get("source_name") for e in plan["missing"] if e.get("source_name")}
             for source in sources_by_provider.get(provider, []):
                 if source.get("name") in needed and source.get("url"):
-                    commands.append(template.format(url=source["url"]))
+                    commands.append(template.format(url=q(str(source["url"]))))
         install = _INSTALL_TEMPLATES.get(provider)
         if not install:
             commands.append(f"# {provider}: no install command known; restore manually")
             continue
-        for extension in plan["missing"]:
+        # Missing extensions, then version-mismatched ones reinstalled at the manifest's version.
+        to_install = list(plan["missing"]) + [
+            wanted[provider][item["id"]] for item in plan["mismatched"] if item["id"] in wanted.get(provider, {})
+        ]
+        for extension in to_install:
             version = extension.get("version")
-            commands.append(
-                install.format(
-                    name=extension["name"],
-                    source=extension.get("source_name") or "",
-                    version_suffix=f"@{version}" if version else "",
-                )
-            )
+            if provider == "claude-code":
+                spec = f"{extension['name']}@{extension.get('source_name') or ''}"
+                commands.append(f"claude plugin install {q(spec)}")
+            else:
+                commands.append(install.format(
+                    name=q(f"{extension['name']}@{version}" if version else str(extension["name"])),
+                    version_suffix="",
+                ))
     return commands
 
 
@@ -148,6 +157,8 @@ def main(argv: list[str] | None = None) -> int:
         if not args.apply:
             print("\nRe-run with --apply to get a copy-paste block.")
         print("\nAfter restoring, re-export and compare; anything that did not take is a finding.")
+    elif any(plan["mismatched"] for plan in plans):
+        print("\nVersion mismatches above have no install command; update them by hand.")
     else:
         print("\nNothing to do — this workstation already matches the manifest.")
     return 0

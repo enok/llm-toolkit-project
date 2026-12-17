@@ -189,7 +189,7 @@ Re-run with `--apply`/`-Apply` when:
 - `scripts/templates/global-agent-directive.md` changed and you want the
   managed block in each global instruction file to reflect it.
 
-Both cases are idempotent: re-running is always safe, and anything
+Each of these re-runs is idempotent: re-running is always safe, and anything
 already correct reports `unchanged`.
 
 To make this automatic, set `LLM_KB_REFRESH_SURFACES=1` in the knowledge

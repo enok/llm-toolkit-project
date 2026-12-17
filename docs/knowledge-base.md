@@ -108,7 +108,7 @@ answered with relevant passages. It is off unless you run it.
 | `archive/` | Items moved here after their pull request merged; mounted read-only so the index can drop them. |
 | `models/` | Cached embedding model. |
 | `plugins/` | `catalog/<tool>/<plugin>.md` capability cards (mounted read-only as `/corpus/plugins`), `catalog.json`, `decisions.json`, `quarantine/` (see [plugins.md](plugins.md)). |
-| `state/` | `compose.env`, `sync-state.json`, `last-ingest.json`, `schedule.log`, `schedule.out.log`. |
+| `state/` | `compose.env`, `compose.corpora.yml` (multi-corpus only), `sync-state.json`, `last-ingest.json`, `surfaces-head`, `db-job.lock` (the one-job gate), `schedule.log`, `schedule.out.log`, `backup.log`, `backup.out.log`, `backup-schedule.json`, `backup-in-progress.json` (only while a backup runs). |
 
 `inbox/` and `archive/` are the only irreplaceable content; everything
 else can be regenerated (`plugins/decisions.json` is a record worth keeping).
