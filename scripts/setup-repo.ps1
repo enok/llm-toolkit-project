@@ -336,7 +336,7 @@ $gitignoreBlock = $gitignoreLines -join "`n"
 $consumerGitignore = Join-Path $Consumer '.gitignore'
 if (Test-Path -LiteralPath $consumerGitignore -PathType Leaf) {
     $gi = Get-Content -LiteralPath $consumerGitignore -Raw
-    if ($gi -match 'LLM integration|LLM toolkit|\docs/jira/') {
+    if ($gi -match 'LLM integration|LLM toolkit|docs/jira/') {
         Write-Host '.gitignore: already configured, unchanged.'
     }
     else {

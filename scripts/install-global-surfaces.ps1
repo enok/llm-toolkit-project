@@ -519,7 +519,12 @@ function Install-SkillDir {
             return
         }
         $entry = Get-LinkItem -Path $linkPath
-        if ($entry -and -not (Test-PathUnder -Path (Get-LinkRawTarget -Item $entry) -Root $skillsRoot)) {
+        $rawTarget = if ($entry) { Get-LinkRawTarget -Item $entry } else { $null }
+        # A dangling link to <old toolkit>/skills/<name> (moved or renamed clone) is re-pointed; a working
+        # link into another checkout is someone's deliberate choice and is left alone.
+        $movedToolkitLink = $rawTarget -and (-not (Test-Path -LiteralPath $linkPath)) -and
+            ((($rawTarget -replace '\\', '/').TrimEnd('/')) -like "*/skills/$name")
+        if ($entry -and -not $movedToolkitLink -and -not (Test-PathUnder -Path $rawTarget -Root $skillsRoot)) {
             Add-ResultRow -Tool $Tool -Surface "skills/$name" -Action 'skipped' -Detail "$linkPath is a link outside the toolkit; left alone"
             return
         }

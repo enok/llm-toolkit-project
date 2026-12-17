@@ -287,7 +287,8 @@ function renderCodexInto(sourceRoot, targetRoot, label) {
     console.log(`SKIP ${label}: still linked to tool-subagents/; re-run the installer to re-point it to ${GENERATED_CODEX_REL}.`);
     return 0;
   }
-  const result = renderCodexDir(sourceRoot, targetRoot);
+  const prune = path.normalize(targetRoot).endsWith(path.normalize(GENERATED_CODEX_REL));
+  const result = renderCodexDir(sourceRoot, targetRoot, { prune });
   if (result.errors.length > 0) {
     fail(`cannot render Codex agents:\n  ${result.errors.join("\n  ")}`);
   }
@@ -543,7 +544,7 @@ if (argv[0] === "--render-codex") {
     rest.splice(sourceIndex, 2);
   }
   const dir = rest[0] ? path.resolve(expandHome(rest[0])) : path.join(ROOT, GENERATED_CODEX_REL);
-  const result = renderCodexDir(sourceDir, dir);
+  const result = renderCodexDir(sourceDir, dir, { prune: !rest[0] });
   if (result.errors.length > 0) {
     fail(`cannot render Codex agents:\n  ${result.errors.join("\n  ")}`);
   }

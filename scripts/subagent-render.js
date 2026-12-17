@@ -134,6 +134,18 @@ function renderCodexDir(sourceRoot, outDir, options = {}) {
       }
     }
   }
+  // options.prune: only for the toolkit's own generated folder (never a folder a user named), drop the
+  // TOML of agents whose source was removed or renamed, so Codex stops listing them.
+  if (options.prune && !options.dryRun && errors.length === 0) {
+    const wanted = new Set(listAgentSources(sourceRoot).map((entry) => entry.replace(/\.md$/, ".toml")));
+    for (const file of fs.readdirSync(outDir)) {
+      if (file.endsWith(".toml") && !wanted.has(file)) {
+        // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
+        fs.unlinkSync(path.join(outDir, file));
+        changed += 1;
+      }
+    }
+  }
   return { rendered, changed, errors };
 }
 

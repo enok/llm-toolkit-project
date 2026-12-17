@@ -39,6 +39,7 @@ if [[ ! -d "$CONSUMER" ]]; then
 fi
 
 CONSUMER="$(resolve_absolute_path "$CONSUMER")"
+TOOLKIT_ROOT="$(resolve_absolute_path "$TOOLKIT_ROOT")"  # same (physical) form as CONSUMER
 
 ensure_text_file() {
   local path="$1"
@@ -119,7 +120,8 @@ echo "  6) Gemini CLI"
 echo "  7) OpenCode"
 echo "  a) All of the above"
 echo ""
-read -rp "Selection [default: a]: " TOOL_SELECTION
+# No terminal (EOF, e.g. INFRA.sh --consumer in CI): take the default instead of exiting under set -e.
+read -rp "Selection [default: a]: " TOOL_SELECTION || TOOL_SELECTION=""
 TOOL_SELECTION="${TOOL_SELECTION:-a}"
 
 if [[ "$TOOL_SELECTION" == "a" || "$TOOL_SELECTION" == "A" ]]; then
@@ -335,7 +337,7 @@ fi
 # 6. .gitignore — only add entries for selected tools.
 CONSUMER_GITIGNORE="$CONSUMER/.gitignore"
 
-if [[ -f "$CONSUMER_GITIGNORE" ]] && grep -q "LLM integration\|LLM toolkit\|\docs/jira/" "$CONSUMER_GITIGNORE" 2>/dev/null; then
+if [[ -f "$CONSUMER_GITIGNORE" ]] && grep -q "LLM integration\|LLM toolkit\|docs/jira/" "$CONSUMER_GITIGNORE" 2>/dev/null; then
   echo ".gitignore: already configured, unchanged."
 else
   {

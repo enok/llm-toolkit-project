@@ -88,7 +88,7 @@ A thin root routes each non-trivial request and gives every task a tier: light r
 ./INFRA.sh --apply      # install the full profile
 ```
 
-Windows PowerShell: `.\INFRA.ps1` plans, `.\INFRA.ps1 -Apply` installs. Both wrap `scripts/bootstrap-dev.sh|.ps1`, are idempotent, print installed/missing tools, and leave every authentication step (`gh auth login`, `aws configure sso`, Atlassian CLI) interactive.
+Windows PowerShell: `.\INFRA.ps1` plans, `.\INFRA.ps1 -Apply` installs. Both wrap `scripts/bootstrap-dev.sh|.ps1`, are idempotent, print installed/missing tools, and leave every authentication step (`gh auth login`, `aws configure sso`, Atlassian CLI) interactive. The Bash scripts need bash 4.4 or newer; macOS ships 3.2, so the bootstrap installs Homebrew's `bash` there.
 
 ### Use the toolkit in every session (user-level install)
 
