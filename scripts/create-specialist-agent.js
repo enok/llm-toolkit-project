@@ -99,18 +99,29 @@ function titleCase(name) {
 
 function writeFile(relativePath, content, options) {
   const target = safeRepoPath(relativePath);
-  const exists = fs.existsSync(target);
-  if (exists && !options.force) {
-    console.log(`SKIP exists: ${relativePath}`);
-    return;
-  }
   if (options.dryRun) {
-    console.log(`${exists ? "WOULD UPDATE" : "WOULD CREATE"}: ${relativePath}`);
+    const exists = fs.existsSync(target);
+    const verb = exists ? (options.force ? "WOULD UPDATE" : "SKIP exists") : "WOULD CREATE";
+    console.log(`${verb}: ${relativePath}`);
     return;
   }
   fs.mkdirSync(path.dirname(target), { recursive: true });
+  // Create exclusively ("wx") so a file that appears between a check and the write is never overwritten.
+  try {
+    fs.writeFileSync(target, content, { encoding: "utf8", flag: "wx" });
+    console.log(`CREATE: ${relativePath}`);
+    return;
+  } catch (err) {
+    if (err.code !== "EEXIST") {
+      throw err;
+    }
+  }
+  if (!options.force) {
+    console.log(`SKIP exists: ${relativePath}`);
+    return;
+  }
   fs.writeFileSync(target, content, "utf8");
-  console.log(`${exists ? "UPDATE" : "CREATE"}: ${relativePath}`);
+  console.log(`UPDATE: ${relativePath}`);
 }
 
 function runPowerShell(args, cwd = ROOT) {
@@ -176,11 +187,16 @@ function copyChangedFile(source, destination, transform) {
   }
   const raw = fs.readFileSync(source);
   const next = transform ? Buffer.from(transform(raw.toString("utf8")), "utf8") : raw;
-  if (fs.existsSync(destination)) {
-    const current = fs.readFileSync(destination);
-    if (Buffer.compare(current, next) === 0) {
-      return false;
+  let current = null;
+  try {
+    current = fs.readFileSync(destination);
+  } catch (err) {
+    if (err.code !== "ENOENT") {
+      throw err;
     }
+  }
+  if (current && Buffer.compare(current, next) === 0) {
+    return false;
   }
   fs.writeFileSync(destination, next);
   return true;

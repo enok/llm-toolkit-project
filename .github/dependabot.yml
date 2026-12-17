@@ -1,0 +1,44 @@
+---
+# Dependabot version updates: one grouped pull request per ecosystem per week.
+# Security updates are separate and turned on in the repository settings
+# (docs/github-repository-settings.md).
+# Not listed on purpose:
+# - The hash-locked files (.github/requirements/*.lock, kb/service/requirements.lock):
+#   Dependabot does not read *.lock pip files, and each lock's header gives its
+#   regenerate command; kb/service/requirements.lock must not be re-resolved freely.
+# - docker-compose (chromadb/chroma): the KB server image stays on one version on every machine.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /kb/service
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # Stay on Python 3.12 (requirements.lock is resolved for it); take digest and patch updates only.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    groups:
+      kb-image:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /skills/document-conversion/scripts
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      document-conversion:
+        patterns: ["*"]
