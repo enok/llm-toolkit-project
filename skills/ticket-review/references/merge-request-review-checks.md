@@ -35,3 +35,8 @@ The API answers "Line code can't be blank" when a diff note's line number is out
 
 - When a web chat (Discord) shows a terms modal over the page, read the DOM (`li[id^="chat-messages-"]`) with page JavaScript; never click through terms on the user's behalf.
 - Long scroll-up loops in page JavaScript can freeze a web chat tab: read only the messages already loaded, and open a fresh tab for older history instead of looping.
+
+## Posting to team chat
+
+- Cross-posting the same team message to two chat apps, each copy linking to the other: post first on the app whose messages you can edit, then post the twin ending with a link to the first, then edit the first to add the twin's link.
+- Check a post or edit against the app's own message object (mentions count, embeds count, edited flag, exactly one copy of the text), not against what the compose box showed.
