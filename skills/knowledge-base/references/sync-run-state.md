@@ -77,3 +77,9 @@ The service rescans the corpus by file hash every `LLM_KB_SCAN_SECONDS`, so `kb.
 - Never stash, discard or commit someone else's edits to unblock it. Report the dirty checkout as the owner's decision: save the edits to a branch and fast-forward, or point the index at another folder.
 - To index the current default branch meanwhile, index a clean snapshot: `git worktree add --detach <absolute-path> origin/<default>` and index that folder (observed once). Until the owner decides, the scheduled sync still reads the old checkout, and its next pass can bring the stale files back into the index.
 - An agent shell that is refused connections to localhost by its sandbox gets the plain-text fallback from `kb.py search`; a prompt hook runs outside the sandbox and can still reach the service.
+
+## A novel verdict can miss a lesson buried in a long list
+
+Observed once: `kb.py check` rated two candidate lessons `novel` (nearest distance about 0.47) although the default branch already held each one as a bullet in a long Known pitfalls list; the run found the duplicates only by reading the owner files. A likely cause, not confirmed: a long section is scored as one chunk (see the findability note in `SKILL.md`).
+
+Happy path (the grep step is untested): before treating `novel` as final, search the likely owner asset's text, such as its Known pitfalls, for the lesson's key terms. Keep the thresholds as they are.
