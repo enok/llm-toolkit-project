@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Reviewed SkillSpector static findings for existing toolkit skills. Keep this narrow: allow only documented examples or trusted local helper code that has been manually reviewed.",
+  "description": "Reviewed SkillSpector static findings for existing toolkit skills. Keep this narrow: allow only documented examples or trusted local helper code that has been manually reviewed. An overall risk severity in the fail set blocks unless an issue at that severity explains it; to accept a reviewed risk itself add {\"skill\", \"id\": \"RISK\", \"severity\", \"reason\"}.",
   "findings": [
     {
       "skill": "git-conventions",

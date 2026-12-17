@@ -59,8 +59,9 @@ def parse_args() -> argparse.Namespace:
         "--fail-severities",
         default=os.environ.get("SKILLSPECTOR_FAIL_SEVERITIES", DEFAULT_FAIL_SEVERITIES),
         help=(
-            "Comma-separated issue severities that fail validation. "
-            "Default: CRITICAL,HIGH. The report's overall risk severity is printed as a warning only."
+            "Comma-separated issue/risk severities that fail validation. "
+            "Default: CRITICAL,HIGH. An overall risk at one of these fails unless an issue "
+            "at the same or higher severity explains it or the allowlist accepts it (id RISK)."
         ),
     )
     parser.add_argument(
@@ -419,6 +420,27 @@ def report_findings(
         warnings.append(
             f"risk severity {risk_severity} score={risk.get('score', 'unknown')}"
         )
+
+    # The overall risk blocks too, unless a reported issue at the same or a higher severity explains it
+    # (that issue then blocks or is allowlisted on its own), or the allowlist accepts the risk itself
+    # with an entry {"skill": ..., "id": "RISK", "severity": ...}. A CRITICAL risk with no issue, or
+    # with only lower ones, no longer passes.
+    rank = {"INFO": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}
+    if risk_severity in fail_severities:
+        explained = any(
+            rank.get(str(issue.get("severity", "")).upper(), -1) >= rank.get(risk_severity, 99)
+            for issue in issues
+        )
+        accepted = any(
+            entry.get("skill") == skill_name and entry.get("id") == "RISK"
+            and str(entry.get("severity", "")).upper() == risk_severity
+            for entry in allowlist
+        )
+        if accepted:
+            allowlisted_count += 1
+        elif not explained:
+            fail_count += 1
+            warnings.append(f"RISK {risk_severity} overall risk with no issue at that severity to explain it")
 
     for issue in issues:
         severity = str(issue.get("severity", "")).upper()

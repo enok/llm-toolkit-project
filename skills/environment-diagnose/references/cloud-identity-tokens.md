@@ -18,13 +18,13 @@ Both are credentials. Do not print, log, echo, decode-and-display, redirect to a
 
 Identifiers, with confidence: the permission `iam.serviceAccounts.getOpenIdToken` and the role `roles/iam.serviceAccountOpenIdTokenCreator` that grants it (confident; the broader `roles/iam.serviceAccountTokenCreator` also covers it). The error text `iam.serviceAccounts.getAccessToken` is copied from the observed failure.
 
-Observed with the CLI version in the recorded case (version-dependent, so check yours): `gcloud auth print-identity-token --account=<user-account> --impersonate-service-account=<service-account> --audiences=<service-url>` failed with `PERMISSION_DENIED: iam.serviceAccounts.getAccessToken`. The error shows the CLI asked for an access token for the service account first, which a caller holding only the ID-token permission lacks. Other versions may take a different path.
+Observed with the CLI version in the recorded case (version-dependent, so check yours): `gcloud auth print-identity-token --account=<user-account> --impersonate-service-account=<service-account> --audiences=<service-url>` failed with `PERMISSION_DENIED: iam.serviceAccounts.getAccessToken`. The error shows the CLI asked for an access token for the service account first, which a caller holding only the ID-token permission lacks. Other versions may take a different path. <!-- llm-surface-security: allow (names the gcloud print-identity-token command in an error report; nothing is printed or sent) -->
 
 Call the IAM Credentials API directly with the caller's own access token instead. Mint and use in one command, so no token has to survive between tool calls (each call is often a fresh shell, and a variable set in one call is gone in the next; the recovery of printing or saving the token to carry it over is the failure to avoid):
 
 ```bash
 ID_TOKEN=$(
-  CALLER_TOKEN=$(gcloud auth print-access-token --account=<user-account> --impersonate-service-account="") &&
+  CALLER_TOKEN=$(gcloud auth print-access-token --account=<user-account> --impersonate-service-account="") &&  # llm-surface-security: allow (feeds the pipe below; never shown or saved)
   printf 'Authorization: Bearer %s\n' "$CALLER_TOKEN" |
   curl -fsS -H @- -H "Content-Type: application/json" \
     -d '{"audience":"<service-url>","includeEmail":true}' \

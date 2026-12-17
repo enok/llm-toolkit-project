@@ -33,7 +33,7 @@ Host *
 
 A leftover global identity defeats the guard below: `useConfigOnly = true`
 refuses a commit only when no `user.name` and `user.email` is in effect, and
-a global or system value silently wins. Check for one first. Run
+a global or system value still applies, and nothing reports it. Check for one first. Run
 `git config --show-origin --get-all user.email` (and `user.name`) from a
 directory outside every account scope; it should print nothing.
 
