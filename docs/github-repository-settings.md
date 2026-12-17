@@ -60,7 +60,9 @@ Settings → Secrets and variables → Actions → **New repository secret**. Th
 | --- | --- | --- |
 | `SNYK_TOKEN` | No | `validate.yml` runs the Snyk Agent Scan on new or changed skills. With the secret set, a finding fails the `validate` check; without it the scan only reports and CI prints a warning (SkillSpector still blocks either way). Fork pull requests never receive the secret, so for them the scan is always report-only. Use a Snyk API token from a Snyk account you control. |
 
-Never put a secret's value in a file, a workflow or a pull request; `gh secret set SNYK_TOKEN -R OWNER/REPO` prompts for it. `gh secret list -R OWNER/REPO` shows the names only. This repository currently has no repository secret set, so the Snyk scan runs in report-only mode.
+Never put a secret's value in a file, a workflow or a pull request; `gh secret set SNYK_TOKEN -R OWNER/REPO` prompts for it. `gh secret list -R OWNER/REPO` shows the names only. This repository has `SNYK_TOKEN` set, so the Snyk Agent Scan of new or changed skills blocks on runs from this repository (fork pull requests stay report-only). A CI run with the secret shows `SNYK_TOKEN: ***` in the security step and no "SNYK_TOKEN secret is not set" warning.
+
+**Snyk GitHub integration (separate, optional).** Connecting the repository in Snyk (Snyk → Integrations → GitHub, then import the repository) adds a Snyk webhook under Settings → Webhooks (push, pull request and comment events). With it, Snyk can test the imported projects on push and, when PR checks are turned on in Snyk, can add its own check to pull requests; the Snyk menu names may change, see Snyk's GitHub integration docs. It needs no Actions secret and is not one of the required checks in section 5. Check it (admin access needed) with `gh api repos/OWNER/REPO/hooks --jq '.[] | {id, url: .config.url}'` (an `api.snyk.io/webhook/github/...` entry) and `gh api repos/OWNER/REPO/hooks/HOOK_ID/deliveries --jq '.[] | {event, status_code}'` (expect `202`).
 
 ## 5. Branch ruleset for `main`
 
