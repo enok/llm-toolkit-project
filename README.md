@@ -211,6 +211,7 @@ The gate checks skill frontmatter, referenced paths, the 12,000-character workfl
 - `.github/workflows/codeql.yml` runs CodeQL (`security-extended` queries) on the Python, JavaScript and workflow code of every pull request, every push to `main` and once a week.
 - `.github/workflows/dependency-review.yml` fails a pull request that adds a dependency with a known moderate or worse vulnerability.
 - `.github/workflows/kb-image.yml` runs when `kb/` changes: it builds the KB service image and checks that an unrelated non-root uid can write its home, model cache and `/state`.
+- These checks only block a merge once the repository's settings require them. `docs/github-repository-settings.md` lists every GitHub setting a new copy of this repository needs (code security, the `main` ruleset, secrets) and how to check them.
 
 ## Safety
 
