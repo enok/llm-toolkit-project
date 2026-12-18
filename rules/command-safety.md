@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: Load when about to run a shell command that downloads, pipes, installs, deletes, rewrites Git history, touches secrets or uses sudo, or when quoting regex patterns or PowerShell and bash arguments.
+description: Load when about to run a shell command that downloads, pipes, installs, deletes, rewrites Git history, touches secrets or uses sudo, starts a desktop app such as Docker Desktop from an agent shell on Windows, or when quoting regex patterns or PowerShell and bash arguments.
 ---
 
 # Command safety
@@ -53,6 +53,14 @@ On Windows, command correctness includes the shell boundary.
   forward-slash paths like `C:/Users/...` as switches and fails.
 - Batch validation work into one script or one shell session when possible; many
   tiny cross-shell calls are slower and harder to reason about.
+
+## Starting desktop apps from an agent shell on Windows
+
+A shell or plugin started by a packaged (MSIX) desktop app, such as the agent shell of Claude Desktop, can inherit that package's AppData virtualization even without a package identity. An app it launches then writes under `%LOCALAPPDATA%\Packages\<package>\LocalCache\` instead of the real profile, and Windows AF_UNIX socket files created there later fail to open, rename or delete with error 1920 ("The file cannot be accessed by the system").
+
+- Never start Docker Desktop, or another app that keeps Unix-domain sockets under AppData, by running its executable from an agent shell. Ask the user to start it, rely on its sign-in auto-start, or launch it through the desktop shell: `explorer.exe "<path to Docker Desktop.exe>"`.
+- Resolve the install path from the uninstall registry entry instead of assuming `C:\Program Files`; per-user installs live under `%LOCALAPPDATA%\Programs\`.
+- A Docker Desktop crash at startup that names a `.sock` or `dockerInference` path with that error is this problem. Reinstalling does not fix it, and restarts from the agent shell recreate it. Recovery: `skills/environment-diagnose/references/device-bridge.md` › "Docker Desktop crashes after an agent started it".
 
 ## Shell state does not reliably persist across tool calls
 
