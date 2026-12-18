@@ -33,7 +33,9 @@ and parallel dispatch", item 5; the per-task quality loop in
 
 ## Default route
 
-Scheduled and recurring automation runs (digests, scans, syncs) are requests too and run under the same contract: a tier and an exact model per row, the root owns writes, and the tasks table is kept. When a scheduled task is created or updated, its standalone prompt names `rules/request-orchestration.md` and `tool-subagents/agent-orchestrator.md`; this holds for every such task, not only a flagship one (`workflows/automation-maintenance.md`).
+Scheduled and recurring automation runs (digests, scans, syncs) are requests too and run under the same contract: a tier and an exact model per row, the root owns writes, and the tasks table is kept, except under the scheduled-run gate below. When a scheduled task is created or updated, its standalone prompt names `rules/request-orchestration.md` and `tool-subagents/agent-orchestrator.md`; this holds for every such task, not only a flagship one (`workflows/automation-maintenance.md`).
+
+Scheduled-run gate: when a scheduled prompt says it is its own contract, run a cheap gate first (has anything changed?) before reading the contract, printing a tasks table, mirroring to chat or dispatching agents. With no work the reply is one line plus the trace; the table, mirror and agents start only when there is work.
 
 1. Classify the request as trivial/local or multi-lane.
 2. Keep trivial answers, single-file edits, and immediate blockers local.
@@ -290,7 +292,7 @@ Applies when a cloud session reaches the user's computer only through linked fol
 - Merge duplicate findings, resolve conflicts, and present only the useful result to the user.
 - The root's reply to the user ends with the Trace (`Used:` / `Flow:`) from `rules/request-orchestration.md`; subagent returns keep the four-block contract.
 - Prefer map-reduce summaries over dumping raw subagent transcripts.
-- Every orchestrated prompt prints the assets manifest and the full tasks table
+- Every orchestrated prompt (except a scheduled run with no work, see the scheduled-run gate under Default route) prints the assets manifest and the full tasks table
   after planning and after every task completion, per the print cadence in
   `tool-subagents/agent-orchestrator.md` "Tasks table contract: columns,
   assets, tokens, prints, checkpoints". It also checkpoints the ledger before

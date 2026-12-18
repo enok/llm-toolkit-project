@@ -75,7 +75,7 @@ and the cost of a wrong guess falls on the owner, not on the agent.
    touched in the last 3 days, and live processes alone unless the owner
    approves that item explicitly; they are the ones likely to be in use.
 9. **Models are the owner's call.** Creating a scheduled task has no model
-   field, so it runs on the server default (often the costliest). Ask the
+   field, so it starts on the creating session's model (often the costliest). Ask the
    model question inside the gate, and change an existing task's model only on
    explicit request.
 10. **Treat status as a claim, not evidence.** A run marked successful but far

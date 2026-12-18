@@ -14,6 +14,8 @@ follow-up, building chained tasks, or consolidating tasks.
 - [Consolidation: pause only enabled repository writers](#consolidation-pause-only-enabled-repository-writers)
 - [Orphaned worktrees from parallel save requests](#orphaned-worktrees-from-parallel-save-requests)
 - [Prompt size cap](#prompt-size-cap)
+- [Where a task can be edited](#where-a-task-can-be-edited)
+- [Edit a long prompt from the live text](#edit-a-long-prompt-from-the-live-text)
 
 ## Attached folder rename
 
@@ -23,7 +25,8 @@ attachment.
 
 - `update_trigger` has no folders field (only name, cron, enabled, model,
   prompt). Do not try computer use on the Claude desktop app: it does not
-  resolve as a controllable app.
+  resolve as a controllable app, so any setting only that app can change is
+  the user's to change there (see "Where a task can be edited").
 - Do not create a replacement task with the new folder while keeping the old
   one disabled: the auto-mode permission check refused it; re-enabling a task
   can be refused the same way. `fire_trigger` for a one-off catch-up was also
@@ -119,3 +122,27 @@ Rule: `workflows/automation-maintenance.md` › Unsaved-work sweep. Parallel "sa
 ## Prompt size cap
 
 Some schedulers cap the stored prompt of a scheduled task; one capped a task's prompt at about 2,000 bytes (observed when moving a task with a long prompt into a project). Keep the full run instructions in a file the run can read, versioned or in a shared folder, and make the stored prompt a short pointer to that file plus the hard limits that must hold even if the file cannot be read (what the run may write, what needs the owner's approval). To change what a run does, edit the file; edit the prompt only when the pointer or the limits change.
+
+## Where a task can be edited
+
+Where the edit is made decides whether it takes effect.
+
+- A task that fires into a chat channel's session is listed and edited only
+  from that channel; edit it there, not from another session.
+- A task bound to a computer: its model changes only in that computer's
+  desktop app, and a new prompt takes effect only when approved in a
+  conversation linked to that same computer. Name, schedule and enabled state
+  change freely. Computer use cannot drive the desktop app itself, so hand the
+  model change to the user with the exact setting named.
+- A task created from a session starts on that session's model. Set the model
+  explicitly (on the owner's request) when it should run on a cheaper one.
+- Why: each of these limits is enforced by the scheduler or the app, so a
+  retry from another surface fails the same way.
+
+## Edit a long prompt from the live text
+
+When changing a long scheduled-task prompt or rules file, read the live text,
+apply each change as an exact string replacement that must match once, and
+check the result with a diff against the live text. A copy retyped by an agent
+is not byte-faithful and must not be the base of an edit. Why: a silent
+retyping error changes limits or paths nobody reviews.
