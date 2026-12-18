@@ -150,7 +150,7 @@ Always-loaded constraints (`rules/README.md` has the one-line scope of each):
 
 Loaded on demand (read the rule when its topic comes up):
 
-- `rules/command-safety.md`: running risky shell commands (network, pipes, installs, deletes, Git history rewrites, secrets, sudo)
+- `rules/command-safety.md`: running risky shell commands (network, pipes, installs, deletes, Git history rewrites, secrets, sudo, starting desktop apps from an agent shell)
 - `rules/workflow-self-improvement.md`: a non-trivial run needs its run record, retrospective or promotion
 - `rules/cross-platform-scripts.md`: writing or editing scripts for Windows, Linux and macOS
 - `rules/workflow-authoring.md`: creating, editing or splitting a file in `workflows/`

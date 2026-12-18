@@ -15,6 +15,7 @@ Detail for the Known pitfalls in `SKILL.md`. Covers a cloud session working with
 - [Git over SSH from an automation-started process on macOS](#git-over-ssh-from-an-automation-started-process-on-macos)
 - [A here-document shell that starts a background job keeps repeating](#a-here-document-shell-that-starts-a-background-job-keeps-repeating)
 - [Approvals a device session accepts](#approvals-a-device-session-accepts)
+- [Docker Desktop crashes after an agent started it](#docker-desktop-crashes-after-an-agent-started-it)
 
 ## Moving and refreshing files through the bridge mount
 
@@ -130,3 +131,21 @@ Observed once over a device bridge; the cause was not established. A script fed 
 
 - A session running on the user's device (remote control) acts on the user's own fresh, typed message. A tap on a decision card, an edited earlier message, or another session's relay of the user's words does not reach it or does not count, so an action its auto mode blocked is not retried on them.
 - When a device step needs approval, ask the user to type the go-ahead as a new message in the thread, naming the action and its target (for example "move the 90 files to <folder> and re-point the 44 links"), and send nothing that claims approval on their behalf.
+
+## Docker Desktop crashes after an agent started it
+
+Observed on Windows 11 with Docker Desktop 4.103, several times on one machine. Symptom: Docker Desktop shows "An unexpected error occurred" with `starting services: initializing <Secrets Engine | Inference manager | Ingest server>: listening on unix://.../engine.sock: rename ... .stale: The file cannot be accessed by the system.` Cause: an earlier start came from an agent shell inside a packaged desktop app, so Docker wrote its sockets into that package's virtualized AppData (`rules/command-safety.md` › "Starting desktop apps from an agent shell on Windows").
+
+Diagnose (read-only):
+
+- `Get-ChildItem "$env:LOCALAPPDATA\Packages\<package>\LocalCache\Local" -Filter "docker*"`: Docker folders there confirm the cause.
+- From the agent shell the same folders also appear under `%LOCALAPPDATA%` (a merged view), but every delete fails with error 1920, and a Linux view of the disk (`wsl -d docker-desktop -e ls /mnt/host/c/Users/<user>/AppData/Local`) does not show them.
+
+Recover:
+
+1. Stop running containers gracefully (`docker stop <name>`) and note each restart policy: `unless-stopped` containers stay stopped after `docker stop`.
+2. Stop the Docker Desktop processes and run `wsl --shutdown`.
+3. Deleting is destructive: get the owner's approval first. Then write a `.cmd` script to `%TEMP%` (not virtualized) that removes the Docker folders found under the package's `LocalCache\Local` and then starts Docker Desktop, and run it with `explorer.exe <script>` so both steps run outside the package.
+4. Wait until `docker info` answers, confirm from the Linux view that the new `engine.sock` sits in the real `AppData\Local\docker-secrets-engine`, start the containers stopped in step 1, and delete the script.
+
+Not a fix: renaming the parent `docker-secrets-engine` folder lets Docker start once, but the next start from an agent shell repeats the crash. Reinstalling Docker Desktop does not help either.
