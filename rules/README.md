@@ -32,7 +32,7 @@ Use workflows for step-by-step processes and skills for specialized on-demand ca
 | --- | --- |
 | `changed-code-quality-gate-required.md` | Load when source code was created or modified and is about to be validated, committed, pushed or declared ready for PR, so the changed-line static-analysis gate runs. |
 | `cli-over-mcp.md` | Load when choosing between a CLI (gh, aws, acli) and an MCP server or connector for Confluence, Jira, GitHub, Slack, AWS or monday.com, or when sending large writes to an external system. |
-| `command-safety.md` | Load when about to run a shell command that downloads, pipes, installs, deletes, rewrites Git history, touches secrets or uses sudo, or when quoting regex patterns or PowerShell and bash arguments. |
+| `command-safety.md` | Load when about to run a shell command that downloads, pipes, installs, deletes, rewrites Git history, touches secrets or uses sudo, starts a desktop app such as Docker Desktop from an agent shell on Windows, or when quoting regex patterns or PowerShell and bash arguments. |
 | `cross-platform-scripts.md` | Load when creating or editing a script, wrapper, hook or CLI helper that must run on Windows, Linux and macOS, including PowerShell sources, line endings, SHA256 pins or Git Bash quirks. |
 | `repository-context-layers.md` | Load when toolkit rules conflict with or overlap a repo-local AGENTS.md, CLAUDE.md or IDE rule, or when refreshing symlinks, thin provider pointers or generated exports in a consumer repo. |
 | `workflow-authoring.md` | Load when creating, editing, splitting or validating a file under workflows/, including the 12,000-character size limit, split conventions and the value gate for new workflows. |
