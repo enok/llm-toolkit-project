@@ -88,9 +88,9 @@ click.
   enabled=false and a populated ended_reason on a fresh read.
 - **Pause.** `update_trigger` with enabled=false. Pausing is reversible;
   deleting is not.
-- **Create.** `create_trigger` has no model field, so a new task runs on the
-  server default (often an expensive model), even when it replaces cheaper
-  tasks. `update_trigger` may change the model only on the owner's explicit
+- **Create.** `create_trigger` has no model field, so a new task starts on the
+  creating session's model (an older note said the server default), often an
+  expensive one, even when it replaces cheaper tasks. `update_trigger` may change the model only on the owner's explicit
   request. Put the model question inside the approval gate.
 - **Polling loops.** A poll implemented as chained one-shot `send_later`
   every few minutes leaves one fired, disabled one-shot per poll (dozens in
