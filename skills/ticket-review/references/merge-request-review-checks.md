@@ -17,10 +17,9 @@ Checks and posting conventions for a review that a human reviewer will act on, f
 - **Endpoint admission order.** Check that a new endpoint verifies the workload credential and the transaction token before it reads the request body, and that the body read obeys the request deadline. A size cap alone does not bound time: a slow or large body from an unauthenticated caller can hold a worker.
 - **Test scope of a feature MR.** Expect focused tests (HTTP tests for the new route, database checks run locally with their counts posted on the MR). Expanding a shared regression suite or route matrix inside a feature MR needs a separate agreement; ask for it to move out rather than review it as part of the feature.
 - **Contract bounds.** Compare request header and size bounds and the declared status codes (for example 429 versus 503 on a full admission pool) with the API contract. A timeout answer that can follow a commit should say that a retry with the same idempotency key is safe.
-
 - **Retryable or not.** A failure that a retry cannot fix must not use a "temporary, try again" status, and a new refusal needs its own named code in the contract.
 - **New limits.** Check that a tenant already above a new limit can still update what it has, that a new cap does not shorten a configured route timeout, and that a size budget drops optional facts before required ones.
-- **Shared path.** A change made for a new flow that also runs on the existing flow needs a test on the existing flow. A replayed request returns the recorded result and does not decide again.
+- **Replays.** A replayed request returns the recorded result and does not decide again.
 - **Clocks.** A time check between two services allows a small skew.
 - **Contract text.** It states what the operation does, not how one deployment is configured or "not enforced yet". Ids use the owner's pattern with a rejection example, and a shared version reference stays a reference.
 - **Read the contract before posting an ask.** Behaviour that looks like a gap can be required there. Name exactly which requests are affected.

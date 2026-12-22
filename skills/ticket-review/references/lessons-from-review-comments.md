@@ -1,10 +1,13 @@
 # Lessons from review comments: author's self-check
 
-Mistakes that reviewers had to point out more than once across about thirty merge/pull requests (MR/PR) of one backend team, turned into checks. Run it before coding, and again before marking a change ready. Checks for reviewing somebody else's change are in `merge-request-review-checks.md` and `reviewing-for-a-human-reviewer.md`.
+Checks drawn mostly from review comments on about thirty merge/pull requests (MR/PR) of one backend team, plus a few lessons from closing that work. Run it before coding, and again before marking a change ready. Checks for reviewing somebody else's change are in `merge-request-review-checks.md` and `reviewing-for-a-human-reviewer.md`.
 
 ## Learn from every review comment
 - After each review round, turn each valid comment into one checkable line in the project's own lessons file (project memory or knowledge base), with a link to the comment. If the line already exists, add the new MR to it: a repeated line is the one to fix first.
 - Read that file before coding, before asking for review and before reviewing. Project names and links stay in the project; only the general form comes to this toolkit.
+
+## Shared test suites: ask before expanding them
+Leave shared regression suites, inherited test base classes and route matrices as they are on the main branch unless the change was agreed. Cover the behaviour with focused tests, or propose the integration test as its own MR. An agreed new test uses its own data and is safe to run in parallel.
 
 ## Database reads: select only what the caller uses
 - For every new or reused store call, list the columns the caller reads and select only those. A state check does not load the full row.
@@ -36,7 +39,7 @@ Write the deploy order, the revision to recover to if the rollout stalls after t
 A cache key includes every file that changes the result, build-wrapper settings included. Some build tools resolve a separate build classpath that the plain dependency list does not show: compare the framework's own dependency tree before and after.
 
 ## Plan evidence that needs live traffic early
-When an acceptance criterion needs a measurement in a live environment, check on day one that a test identity, its keys and its permission exist there. Observed once: neither existed at the end, so the criterion closed unproven. Measure from the start to the end that the criterion names, setup included.
+When an acceptance criterion needs a measurement in a live environment, check on day one that a test identity, its keys and its permission exist there. Observed once: neither existed at the end, so the criterion closed unproven. Measure from the start to the end that the criterion names, setup included. Keep a criterion open until its evidence is recorded, and get the owner's agreement before rewording it.
 
 ## A closing report claims only what was read back
 Every "done", count and time in a closing package comes from reading the source again after the change. Take message times from the message's own timestamp (a Slack link's `p<digits>` is the epoch time in microseconds), not from memory.
