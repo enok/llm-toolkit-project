@@ -521,6 +521,12 @@ Start with `doctor`. After a bulk change or a move, run `doctor --deep`.
   indexed checkout is modified. Untracked files and folders (for example a
   linked worktree) do not block the fast-forward.
 - Changes not showing: `POST /reindex` or `index`.
+- Search and add fail (for example `enable_truncation` errors) while `/health`
+  and `status` stay green: the health probe does not run the embedding step.
+  Run `doctor --deep`, which runs one real search. The usual cause is an
+  unpinned transitive dependency moved by an image rebuild; rebuild from
+  `kb/service/requirements.lock` (see Architecture). For any image: pin or lock
+  transitive dependencies, and make its health check run one real query.
 - New commits not found after a full `index`: the indexed checkout is behind
   its remote or has local edits that block the fast-forward. Report the edits to
   their owner instead of stashing them, and index a clean snapshot meanwhile
