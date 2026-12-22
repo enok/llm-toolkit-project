@@ -52,6 +52,7 @@ The review is guided by `rubrics/architecture.md` and the categories and Red/Yel
 - `references/java-dto-library-pr-review.md` — contract-surface and hygiene checks for Java DTO/library PRs
 - `references/reviewing-for-a-human-reviewer.md` — hidden manual CI gates, version-gated CI guards, line-comment placement and wording, and head-pinned approval when reviewing a PR/MR for a human.
 - `references/merge-request-review-checks.md` — checks and posting conventions for reviewing other people's MRs
+- `references/lessons-from-review-comments.md` — author's self-check built from repeated reviewer comments; read before coding and before asking for review
 
 ## Known pitfalls
 
