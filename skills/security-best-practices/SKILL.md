@@ -83,6 +83,11 @@ While TLS is important for production, most development work will be with TLS di
 - GitHub dependency-review action fails with HTTP 403 Forbidden: enable the repository's dependency graph in its settings first; the action cannot run until then.
 - `RUN pip install pkg==x` in a Dockerfile is invisible to osv-scanner, grype, `trivy fs` and pip-audit: pin the image's Python packages in a hash-locked requirements file and audit that file.
 
+## grype: config file extension and ignore rules without an expiry
+
+- grype reads a config file passed with `--config` only when its name ends in `.yaml`. A temporary file without that extension does not work: create a temporary folder and write `grype.yaml` in it.
+- A grype ignore rule has no expiry date. Keep the review-by date in your own accepted-advisory list, generate the grype config from the lines whose date is still ahead, and run with `--fail-on <severity>`, because without it grype exits 0 whatever it finds. An expired exception at or above that severity then fails the scan again.
+
 ## Related Skills
 
 - **python-best-practices**, **js-ts-best-practices** — language-specific patterns

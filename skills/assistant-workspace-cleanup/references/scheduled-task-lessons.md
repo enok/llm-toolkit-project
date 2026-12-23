@@ -16,6 +16,7 @@ follow-up, building chained tasks, or consolidating tasks.
 - [Prompt size cap](#prompt-size-cap)
 - [Where a task can be edited](#where-a-task-can-be-edited)
 - [Edit a long prompt from the live text](#edit-a-long-prompt-from-the-live-text)
+- [Draft instead of send: notify the person](#draft-instead-of-send-notify-the-person)
 
 ## Attached folder rename
 
@@ -146,3 +147,11 @@ apply each change as an exact string replacement that must match once, and
 check the result with a diff against the live text. A copy retyped by an agent
 is not byte-faithful and must not be the base of an edit. Why: a silent
 retyping error changes limits or paths nobody reviews.
+
+## Draft instead of send: notify the person
+
+When a scheduled run changes from sending a message to saving a draft, add a
+notification to the same change: what is waiting, where, and that the person
+must press Send. A sent message announces itself; a draft does not, so without
+the notification it goes unseen. For Slack's own draft limits see
+`integrations/slack-cli.md`.

@@ -24,3 +24,14 @@ Never automate `slack login` or pass tokens on the command line.
 ## Long messages
 
 A message near 12,000 characters is refused with `msg_too_long` (observed through the Slack connector: about 11,500 characters were accepted, about 12,100 refused). Check the length before sending instead of finding the limit by a failed call. When a recurring mirror, such as a status table, grows with every row, split it before it reaches about 11,000 characters: send the parts as replies in the same thread, repeat the table's header rows in every part, and label them "part 1 of 2", "part 2 of 2", so the thread still carries the whole table.
+
+## Slack message without the "Sent using" footer: save a draft
+
+A message sent through a Slack connector can carry a footer that names the assistant. When the person wants the post to read as their own, save it as a draft with the connector's draft tool, give them the link, and let them press Send.
+
+## Slack draft error `attached_draft_exists`
+
+- The connector keeps one attached draft per channel. While one is waiting there, saving another fails with `attached_draft_exists`.
+- The connector cannot read a draft back. If a retry returns this error, do not report the new text as saved: the draft in Slack may still be an older one.
+- Give every instruction that saves a draft a fallback for this error: show the full text to the person, say that an older draft is in the way, and ask them to send or delete it first.
+- An unattended run that saves a draft must also tell the person it is waiting (`skills/assistant-workspace-cleanup/references/scheduled-task-lessons.md` › Draft instead of send: notify the person).

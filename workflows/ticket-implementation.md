@@ -188,6 +188,10 @@ If the implementation deviated from the original plan (different files, differen
 - Any deviations from the original plan
 - Remaining follow-ups or known limitations
 
+### 17. Before closing the ticket, learn from its MR/PR comments
+
+Read every comment, from bots and people, and save the lessons to the project's knowledge base and the toolkit: `skills/ticket-review/references/lessons-from-review-comments.md` › Before closing a ticket. The ticket closes only after this.
+
 ---
 
 ## Notes

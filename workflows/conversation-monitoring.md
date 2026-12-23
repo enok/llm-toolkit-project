@@ -60,6 +60,14 @@ Pick the mechanism that survives the session, in this order:
 Record the pending scheduled-message ID in the state file after every arming
 so Phase 5 can cancel it.
 
+### Cannot schedule a wake-up: ask the coordinator
+
+Observed once: a session linked to the user's computer was refused when it
+tried to schedule a message to itself. Do not replace the wake-up with a sleep
+or a loop. Ask the session that coordinates the work to wake this one, naming
+the time and what to check, and tell it when monitoring stops; with no
+coordinator, tell the user when to come back.
+
 ## Phase 2 - Create the state file
 
 Keep one state file in the scratchpad (never the project tree), for example

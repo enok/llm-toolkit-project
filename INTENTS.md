@@ -104,6 +104,7 @@ Plain-English prompts map to the shared rules, workflows, skills, and subagents 
 | set up the knowledge base on this machine / the knowledge base is down | `knowledge-base` | skill | `docs/knowledge-base.md`, `environment-diagnose` |
 | keep the knowledge base in sync / promote the knowledge inbox | `knowledge-base-sync` | workflow | `knowledge-base`, `rules/external-write-authorization.md` |
 | capture a lesson / save this as a learning | `capture-learning` | workflow | `error-driven-learning` |
+| close a ticket / learn from the MR or PR comments before closing | `ticket-implementation` | workflow | `skills/ticket-review/references/lessons-from-review-comments.md`, `knowledge-base` |
 | run a retrospective / learn from this run's mistakes / what keeps going wrong in `<workflow>` / show the quality trend of a workflow | `run-retrospective` | workflow + skill | `rules/workflow-self-improvement.md`, `capture-learning`, `task-quality-loop` |
 | make every workflow learn from its mistakes / measure workflow accuracy over time | `rules/workflow-self-improvement.md` | rule | `run-retrospective`, `error-driven-learning`, `rules/request-orchestration.md` |
 | import or adapt external LLM skills | `external-skill-intake` | skill | - |
