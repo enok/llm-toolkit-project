@@ -236,13 +236,31 @@ find_scoped_files_by_extension() {
   git_inventory "*.${extension}"
 }
 
+# The audit-ignore.txt files that osv-scanner and trivy read. pip-audit reads the one next to each
+# requirements file, so a new audit-ignore.txt must be added here too.
+audit_ignore_files() {
+  local file
+  for file in kb/service .github/requirements skills/document-conversion/scripts; do
+    file="${REPO_ROOT}/${file}/audit-ignore.txt"
+    if [ -f "${file}" ]; then printf '%s\n' "${file}"; fi
+  done
+}
+
+# Accepted advisories (audit_ignore_files) are ignored until their review-by date; trivy does not
+# ignore a line without a date.
 run_trivy() {
-  local skip_args=() parent
+  local skip_args=() parent ignores file status=0
+  ignores="$(mktemp "${TMPDIR:-/tmp}/trivyignore.XXXXXX")" || return 1
+  while IFS= read -r file; do
+    sed -nE 's/^([A-Za-z][A-Za-z0-9-]+) .*review by ([0-9]{4}-[0-9]{2}-[0-9]{2}).*/\1 exp:\2/p' "${file}" >> "${ignores}"
+  done < <(audit_ignore_files)
   for parent in "${session_worktree_parents[@]}"; do
     skip_args+=(--skip-dirs "${parent}/worktrees")
   done
   # Medium or higher fails, as in run_trivy_config and the dependency-review threshold (moderate).
-  trivy fs --exit-code 1 --severity MEDIUM,HIGH,CRITICAL ${skip_args[@]+"${skip_args[@]}"} .
+  trivy fs --exit-code 1 --severity MEDIUM,HIGH,CRITICAL --ignorefile "${ignores}" ${skip_args[@]+"${skip_args[@]}"} . || status=$?
+  rm -f "${ignores}"
+  return "${status}"
 }
 
 # Misconfiguration scan (Dockerfiles, Kubernetes, Terraform, CloudFormation, Helm); `trivy fs`
@@ -543,7 +561,7 @@ run_python_requirements_audit() {
 # osv-scanner over every Python lock or requirements file and every Node manifest, without
 # resolving transitive dependencies (the locks already pin them). It matches GHSA and PYSEC
 # advisories, which pip-audit's PyPI source can miss. Advisories accepted in an audit-ignore.txt
-# (kb/service, .github/requirements) are ignored, by ID or alias, until their review-by date;
+# (audit_ignore_files) are ignored, by ID or alias, until their review-by date;
 # any other advisory fails the check.
 osv_lock_files() {
   python_requirement_files
@@ -556,8 +574,7 @@ run_osv_scanner() {
   local config ignore_file id rest until reason path status=0
   local -a lock_args=()
   config="$(mktemp "${TMPDIR:-/tmp}/osv-scanner.XXXXXX")" || return 1
-  for ignore_file in "${REPO_ROOT}/kb/service/audit-ignore.txt" "${REPO_ROOT}/.github/requirements/audit-ignore.txt"; do
-    [ -f "${ignore_file}" ] || continue
+  while IFS= read -r ignore_file; do
     while read -r id rest; do
       case "${id}" in ''|'#'*) continue ;; esac
       until="$(printf '%s' "${rest}" | sed -n 's/.*review by \([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\).*/\1/p')"
@@ -569,7 +586,7 @@ run_osv_scanner() {
       fi
       printf '\n' >> "${config}"
     done < "${ignore_file}"
-  done
+  done < <(audit_ignore_files)
   while IFS= read -r -d '' path; do
     lock_args+=(-L "requirements.txt:${path}")
   done < <(osv_lock_files)

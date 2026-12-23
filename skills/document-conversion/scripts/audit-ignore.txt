@@ -1,0 +1,8 @@
+# Advisories accepted for requirements.txt in this folder, read by the toolkit's
+# scripts/security-check-toolkit.sh. Format: <advisory ID> <reason; review-by date>.
+# Add an ID only when no fixed release exists or the code path is unreachable, and say why.
+#
+# Pillow 13.0.0: no fixed release on PyPI yet (13.0.0 is the latest). The flaw is in ImageMath integer
+# division and modulo, which scripts/convert_to_markdown.py does not use. Review by 2027-01-31, or sooner
+# when a fixed Pillow is released: then raise the pin and remove this line.
+CVE-2026-137940 pillow 13.0.0 ImageMath division crash, no fix released, ImageMath unused; review by 2027-01-31
