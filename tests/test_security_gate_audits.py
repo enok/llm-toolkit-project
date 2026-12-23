@@ -3,8 +3,10 @@
 Fake scanners on PATH log their arguments, so the test checks the calls without network access.
 """
 
+from datetime import datetime, timezone
 from pathlib import Path
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -14,6 +16,8 @@ import unittest
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = REPO_ROOT / "scripts" / "security-check-toolkit.sh"
 FAKE_TOOL = '#!/bin/sh\nprintf "%s %s\\n" "$(basename "$0")" "$*" >> "$FAKE_TOOL_LOG"\nexit 0\n'
+# grype gets its accepted advisories in a temporary config file, so its fake logs that file too.
+FAKE_GRYPE = FAKE_TOOL.replace("exit 0", '[ "$2" = "--config" ] && cat "$3" >> "$FAKE_TOOL_LOG"\nexit 0')
 
 
 @unittest.skipUnless(os.name == "posix" and shutil.which("bash"), "needs bash on a POSIX system")
@@ -28,6 +32,9 @@ class SecurityGateAuditTests(unittest.TestCase):
             fake = bin_dir / tool
             fake.write_text(FAKE_TOOL, encoding="utf-8")
             fake.chmod(0o755)
+        grype = bin_dir / "grype"
+        grype.write_text(FAKE_GRYPE, encoding="utf-8")
+        grype.chmod(0o755)
         cls.log = tmp / "calls.log"
         env = dict(os.environ)
         env["PATH"] = f"{bin_dir}:/usr/bin:/bin"
@@ -37,7 +44,8 @@ class SecurityGateAuditTests(unittest.TestCase):
         env["SECURITY_GIT_BASE"] = "HEAD"
         env["SECURITY_REQUIRED_CHECKS"] = (
             "KB image dependency audit with pip-audit, Python requirements audit with pip-audit, "
-            "Commit secrets scan with gitleaks, Commit secrets scan with trufflehog"
+            "Commit secrets scan with gitleaks, Commit secrets scan with trufflehog, "
+            "Vulnerability match with grype"
         )
         cls.result = subprocess.run(
             ["bash", str(SCRIPT)], cwd=REPO_ROOT, env=env,
@@ -73,6 +81,17 @@ class SecurityGateAuditTests(unittest.TestCase):
         call = self.call_for("pip-audit", "skills/document-conversion/scripts/requirements.txt")
         self.assertIn("--disable-pip --no-deps", call)
         self.assertIn("--ignore-vuln CVE-2026-137940", call)
+
+    def test_grype_reads_the_accepted_advisories(self):
+        # grype rejects a config file whose extension is not .yaml.
+        self.assertRegex(self.call_for("grype", "--config"), r"dir:\. --config \S+\.yaml --fail-on medium")
+        today = datetime.now(timezone.utc).date().isoformat()
+        accepted = set()
+        for folder in ("kb/service", ".github/requirements", "skills/document-conversion/scripts"):
+            text = (REPO_ROOT / folder / "audit-ignore.txt").read_text(encoding="utf-8")
+            accepted.update(i for i, day in re.findall(r"^([A-Z]\S+) .*review by (\S+)$", text, re.M) if day > today)
+        listed = {c.split(": ")[1] for c in self.calls if c.startswith("  - vulnerability: ")}
+        self.assertEqual(accepted, listed)
 
     def test_range_requirements_are_resolved(self):
         call = self.call_for("pip-audit", "scripts/pdf-verify-requirements.txt")

@@ -236,7 +236,7 @@ find_scoped_files_by_extension() {
   git_inventory "*.${extension}"
 }
 
-# The audit-ignore.txt files that osv-scanner and trivy read. pip-audit reads the one next to each
+# The audit-ignore.txt files that osv-scanner, trivy and grype read. pip-audit reads the one next to each
 # requirements file, so a new audit-ignore.txt must be added here too.
 audit_ignore_files() {
   local file
@@ -818,6 +818,28 @@ else
   skip_check "SBOM generation with syft" "syft is not installed"
 fi
 
+# Accepted advisories (audit_ignore_files) are ignored, by ID or alias, until their review-by date.
+# grype has no expiry of its own, so only lines whose date is still ahead go into its config.
+run_grype() {
+  local dir config file id until today status=0
+  today="$(date -u +%Y-%m-%d)"
+  # grype only reads a config file with a .yaml extension.
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/grype.XXXXXX")" || return 1
+  config="${dir}/grype.yaml"
+  printf 'ignore:\n' > "${config}"
+  while IFS= read -r file; do
+    while read -r id until; do
+      if [[ "${until}" > "${today}" ]]; then
+        printf '  - vulnerability: %s\n    include-aliases: true\n' "${id}" >> "${config}"
+      fi
+    done < <(sed -nE 's/^([A-Za-z][A-Za-z0-9-]+) .*review by ([0-9]{4}-[0-9]{2}-[0-9]{2}).*/\1 \2/p' "${file}")
+  done < <(audit_ignore_files)
+  # Medium or higher fails; without --fail-on grype exits 0 whatever it finds.
+  grype dir:. --config "${config}" --fail-on medium || status=$?
+  rm -rf "${dir}"
+  return "${status}"
+}
+
 grype_db_available() {
   grype db status >/dev/null 2>&1 || grype db update >/dev/null 2>&1
 }
@@ -827,8 +849,7 @@ trivy_db_available() {
 }
 
 if have_executable_command grype && has_dependency_manifest && grype_db_available; then
-  # Medium or higher fails; without --fail-on grype exits 0 whatever it finds.
-  run_security_check "Vulnerability match with grype" grype dir:. --fail-on medium
+  run_security_check "Vulnerability match with grype" run_grype
 elif have_executable_command grype && has_dependency_manifest; then
   skip_check "Vulnerability match with grype" "grype vulnerability database is unavailable (offline or restricted egress)"
 elif have_executable_command grype; then
