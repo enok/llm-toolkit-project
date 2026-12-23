@@ -37,7 +37,7 @@ Use when the user is ready for a PR, wants a full branch check, or wants a revie
    ```
 9. Optional Snyk: if the user wants security scanning and `snyk` is available, run `snyk test`; report critical findings, block on non-critical only when the user asks.
 10. UI verification, when the diff touches front-end UI and the user has not waived browser verification: read `docs/jira/<TICKET>/ui-verify-report.md`. `pass` continues; `fail` or `blocked` is a pre-PR blocker unless waived. UI changed with no report: Yellow finding recommending **ui-verify** before merge.
-11. In-agent review of the branch diff per `skills/ticket-review/SKILL.md` (rubrics, Red/Yellow/Green findings, `review.md` and `review-report.json` under `docs/jira/<TICKET>/`). Result: fail on any Red finding or blocking gate failure, neutral on Yellow/Green only, pass with no findings.
+11. Run the author's self-check in `skills/ticket-review/references/lessons-from-review-comments.md` and the project's own review-lessons file, if it has one. Then in-agent review of the branch diff per `skills/ticket-review/SKILL.md` (rubrics, Red/Yellow/Green findings, `review.md` and `review-report.json` under `docs/jira/<TICKET>/`). Result: fail on any Red finding or blocking gate failure, neutral on Yellow/Green only, pass with no findings.
 12. Produce one summary with blockers, warnings, follow-up fixes, and readiness status.
 
 See `rules/multi-agent-orchestration.md`.
