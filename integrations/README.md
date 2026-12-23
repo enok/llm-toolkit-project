@@ -9,7 +9,7 @@ Guides for connecting LLM agents to external tools and services. These integrati
 | **Jira** | `jira.md` | acli syntax, safe REST upload fallback, local-path leak check, MCP alternative |
 | **Confluence** | `confluence.md` | Search and read documentation, project wikis |
 | **AWS CLI** | `aws-cli.md` | Manage cloud infrastructure, deploy, inspect resources |
-| **Slack CLI** | `slack-cli.md` | Build and deploy Slack apps with a pinned, checksum-verified CLI |
+| **Slack CLI** | `slack-cli.md` | Build and deploy Slack apps with a pinned, checksum-verified CLI; Slack connector message length and draft limits |
 | **monday.com** | `monday-com.md` | Read and update boards and items through the `mcli` CLI (first choice), the MCP connector or the GraphQL API; item descriptions are replaced whole |
 
 ## Client Preference Order

@@ -22,6 +22,7 @@ Checks and posting conventions for a review that a human reviewer will act on, f
 - **Replays.** A replayed request returns the recorded result and does not decide again.
 - **Clocks.** A time check between two services allows a small skew.
 - **Contract text.** It states what the operation does, not how one deployment is configured or "not enforced yet". Ids use the owner's pattern with a rejection example, and a shared version reference stays a reference.
+- **Pinned hash of a live fixture.** Ask for a small frozen vector instead of a new hash value (`skills/testing/references/guide.md` › Pinned hash of a live fixture).
 - **Read the contract before posting an ask.** Behaviour that looks like a gap can be required there. Name exactly which requests are affected.
 
 ## Posting the findings

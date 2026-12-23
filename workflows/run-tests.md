@@ -81,9 +81,14 @@ npm test -- --coverage                       # Node
 ## Step 5: Verify results
 
 - **All tests must pass** before proceeding.
-- If a test fails, diagnose the root cause and fix before continuing.
+- If a test fails, diagnose the root cause and fix before continuing. If it also fails on main, fix it in its own MR (`skills/ticket-review/references/lessons-from-review-comments.md` › A test is red on your MR).
 - Re-run after every fix to confirm.
 - In a cloud sandbox a pass is partial (registries may return 403, the toolchain may lag the target versions): run the definitive suite on the user's machine and log each step's name, exit code and toolchain versions as evidence. (sig: env-constraint/sandbox-egress-blocks-registries)
+
+### Multi-module build: did your module's tests run?
+- By default a Maven multi-module build stops at the first module that fails, and the later modules are reported as `SKIPPED`: their tests never ran. "Only module A fails" then says nothing about module B.
+- Read the reactor summary, and confirm that the module you care about shows a test count of its own.
+- If it was skipped, run it separately (`mvn test -pl <module> -am`). When a module it depends on is the one with failing tests, add `-Dmaven.test.failure.ignore=true` and read the test reports, because the build then ends green despite failures.
 
 ### Failure classification
 - Separate the product verdict from the environment or harness verdict in the final report.

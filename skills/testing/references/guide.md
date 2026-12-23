@@ -253,6 +253,10 @@ After a new overload is added to a mocked port, an existing `verify(mock).method
 
 Before documenting or testing what an operator returns (is-empty, exists, any), check how the producer stores "nothing": no row or attribute at all, or an empty set or list. The two give different results, so test both shapes.
 
+### Pinned hash of a live fixture
+
+A test that pins the hash of a fixture other changes also edit (a catalogue, a schema, seed data) breaks on every such change and says nothing about the code under test. Pin a small frozen vector instead: an input file kept only for this test in the test resources, with its expected hash. In a review, ask for the frozen vector, not for a new hash value, because the new value goes stale at the next change.
+
 ## Coverage & Test Pyramid
 
 ### The Test Pyramid
