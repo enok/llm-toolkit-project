@@ -72,6 +72,7 @@ class SecurityGateAuditTests(unittest.TestCase):
     def test_fully_pinned_file_is_audited_pin_by_pin(self):
         call = self.call_for("pip-audit", "skills/document-conversion/scripts/requirements.txt")
         self.assertIn("--disable-pip --no-deps", call)
+        self.assertIn("--ignore-vuln CVE-2026-137940", call)
 
     def test_range_requirements_are_resolved(self):
         call = self.call_for("pip-audit", "scripts/pdf-verify-requirements.txt")
