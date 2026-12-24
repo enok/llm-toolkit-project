@@ -1,6 +1,6 @@
 # Lessons from review comments: author's self-check
 
-Checks drawn mostly from review comments on about thirty merge/pull requests (MR/PR) of one backend team, plus a few lessons from closing that work. Run it before coding, and again before marking a change ready. Checks for reviewing somebody else's change are in `merge-request-review-checks.md` and `reviewing-for-a-human-reviewer.md`.
+Checks drawn mostly from review comments on about thirty merge/pull requests (MR/PR) of one backend team, plus a few lessons from closing that work. Run it before coding, and again before marking a change ready. Checks for reviewing somebody else's change are in `merge-request-review-checks.md` and `reviewing-for-a-human-reviewer.md`. If the change touches an access scope, several services, a shared list of allowed types, a seed or catalogue, a store of person IDs, or an endpoint that is registered only when configured, also run `multi-service-change-checks.md`.
 
 ## Learn from every review comment
 - After each review round, turn each valid comment into one checkable line in the project's own lessons file (project memory or knowledge base), with a link to the comment. If the line already exists, add the new MR to it: a repeated line is the one to fix first.

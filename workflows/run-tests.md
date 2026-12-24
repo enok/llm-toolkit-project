@@ -90,6 +90,10 @@ npm test -- --coverage                       # Node
 - Read the reactor summary, and confirm that the module you care about shows a test count of its own.
 - If it was skipped, run it separately (`mvn test -pl <module> -am`). When a module it depends on is the one with failing tests, add `-Dmaven.test.failure.ignore=true` and read the test reports, because the build then ends green despite failures.
 
+### Green job with a failed test in its JUnit report
+- A CI job can end with success while its JUnit report holds a failed test, for example when the script ignores the runner's exit code or a later command replaces it. Read the failure and error counts in the report, not only the job status.
+- Run that test on a clean checkout of the base branch before blaming the change, and report the job's masking as its own problem.
+
 ### Failure classification
 - Separate the product verdict from the environment or harness verdict in the final report.
 - If scenario assertions pass and cleanup or teardown fails later, report the behavioral proof and the cleanup blocker separately.

@@ -7,6 +7,7 @@ Plain-English prompts map to the shared rules, workflows, skills, and subagents 
 | Ask in plain English | Primary capability | Type | Helpers |
 | --- | --- | --- | --- |
 | review my changes / review this PR | `ticket-review` | workflow + skill | `run-tests`, `rubrics/architecture.md` |
+| review a change across several services / an access-scope change / a rollout or seed change | `ticket-review` | skill | `skills/ticket-review/references/multi-service-change-checks.md` |
 | pre-PR check this branch / ready for PR | `pre-pr-check` | workflow + skill | `changed-code-quality-gate`, `ticket-review`, `doc-delta`, `ui-verify` |
 | run the quality gate on my changed code / Sonar / Semgrep | `changed-code-quality-gate` | workflow | `rules/changed-code-quality-gate-required.md`, `scripts/changed_code_quality_gate.py` |
 | validate this PR / is PR #123 ready to approve / approve or block | `pr-validator-validation` | workflow + skill | `pr-validator`, `tool-subagents/pr-validator.md` |

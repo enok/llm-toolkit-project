@@ -19,7 +19,8 @@ Checks and posting conventions for a review that a human reviewer will act on, f
 - **Contract bounds.** Compare request header and size bounds and the declared status codes (for example 429 versus 503 on a full admission pool) with the API contract. A timeout answer that can follow a commit should say that a retry with the same idempotency key is safe.
 - **Retryable or not.** A failure that a retry cannot fix must not use a "temporary, try again" status, and a new refusal needs its own named code in the contract.
 - **New limits.** Check that a tenant already above a new limit can still update what it has, that a new cap does not shorten a configured route timeout, and that a size budget drops optional facts before required ones.
-- **Replays.** A replayed request returns the recorded result and does not decide again.
+- **Replays.** A replayed request returns the recorded result and does not decide again, but still checks expiry and revocation (`multi-service-change-checks.md`).
+- **Access scope, several services, seeds, person IDs, config-gated endpoints or shared type lists.** Apply `multi-service-change-checks.md`: missing settings, refusal reasons, recovery sweeps, deploy order, seeds.
 - **Clocks.** A time check between two services allows a small skew.
 - **Contract text.** It states what the operation does, not how one deployment is configured or "not enforced yet". Ids use the owner's pattern with a rejection example, and a shared version reference stays a reference.
 - **Pinned hash of a live fixture.** Ask for a small frozen vector instead of a new hash value (`skills/testing/references/guide.md` › Pinned hash of a live fixture).
