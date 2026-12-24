@@ -4,7 +4,7 @@ Use when you review someone else's pull/merge request (PR/MR) and a human will r
 
 ## Hidden CI gates
 - List the pipeline's jobs before giving any verdict. A green pipeline does not prove the gates ran.
-- Look for test and schema/migration-check jobs configured as manual and allowed to fail (in CI systems that support manual jobs, e.g. `when: manual` with `allow_failure: true`). They show green without running, and a red result would not block the merge. The same holds for an automatic job that is allowed to fail: open it and read its result, because a green pipeline can hide a failed unit job.
+- Look for test and schema/migration-check jobs configured as manual and allowed to fail (in CI systems that support manual jobs, e.g. `when: manual` with `allow_failure: true`). They show green without running, and a red result would not block the merge. The same holds for an automatic job that is allowed to fail: open it and read its result, because a green pipeline can hide a failed unit job. A job that itself shows success can also hold a failed test: read its test report (`workflows/run-tests.md` › Green job with a failed test in its JUnit report).
 - Play every such gate job (unit tests, schema/migration checks) on the latest merge-result pipeline and wait for the result.
 - State in the review which jobs you played and link them.
 - When a played job's log is cut at the size cap (4 MiB on GitLab) before the failures, read them from the pipeline's test report instead: the Tests tab, `.../-/pipelines/<id>/test_report?job_name=<job>` in the browser, or `GET /projects/:id/pipelines/:pipeline_id/test_report` through the API.
