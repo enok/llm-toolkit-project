@@ -20,7 +20,7 @@ The rule that builds a list and the rule that validates a choice from that list 
 - "There is no value" is not "the value is withheld", and "expired, fetch a new one" is not "never allowed". The caller does something different for each, so each has its own code.
 
 ## A dependency's 403 is a refusal, not an outage
-- Pass a 403 from a dependency on as a refusal, with no `Retry-After`. Keep "temporary, try again" for timeouts and 5xx. Some APIs also signal a rate limit with 403: only that documented case is temporary.
+- Pass a 403 from a dependency on as a refusal, with no `Retry-After`. Keep "temporary, try again" for timeouts, 5xx and 429. Some APIs signal a rate limit with 403 instead: only that documented case is temporary.
 
 ## Missing wiring: park the work instead of retrying
 Work that fails because a setting, a route or a credential is missing cannot fix itself between attempts. Park it with the reason and alert, instead of using up its retries.
