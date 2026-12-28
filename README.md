@@ -20,7 +20,7 @@ The toolkit is the single source of truth. Consumer projects link to it (symlink
 | --- | --- | --- |
 | Rules | `rules/` | 23 short constraints (15 always-on, 8 loaded on demand): git, security gates, knowledge base first, request orchestration, model selection, human-reply gate, external-write authorization, CLI-over-MCP, cross-platform scripts, workflow authoring, workflow self-improvement |
 | Workflows | `workflows/` | 72 sequenced procedures: review, knowledge-base sync, PR/ticket validation, releases, specialist validation/evolution pairs, docs and diagrams, study-to-publication and run retrospectives, infrastructure and log investigation, data-science and thesis work |
-| Skills | `skills/` | 64 on-demand capabilities with progressive disclosure (`SKILL.md` + `references/`, `rules/`, `scripts/`, `agents/`) |
+| Skills | `skills/` | 65 on-demand capabilities with progressive disclosure (`SKILL.md` + `references/`, `rules/`, `scripts/`, `agents/`) |
 | Tool subagents | `tool-subagents/` | 15 shared subagent prompts (`.md`) rendered into `.cursor/agents`, `.claude/agents`, and `.codex/agents` (generated TOML), led by `agent-orchestrator` |
 | Rubrics | `rubrics/` | Architecture severity calls and the technical-content scoring rubric |
 | Integrations | `integrations/` | Jira, Confluence, AWS CLI, Slack CLI and monday.com setup guides |
@@ -150,7 +150,7 @@ Each catalog lives in exactly one file, so the lists cannot disagree. This READM
 | --- | --- | --- |
 | Rules | [`rules/README.md`](rules/README.md) | All 23 rules with their scope: 15 always-on, 8 loaded on demand, plus consumer templates in `rules/examples/` |
 | Workflows | [`docs/catalog/workflows.md`](docs/catalog/workflows.md) | All 72 workflows by area, with a one-line "use when" for each |
-| Skills | [`skills/README.md`](skills/README.md) | All 64 skills by area, with their purpose and authoring conventions |
+| Skills | [`skills/README.md`](skills/README.md) | All 65 skills by area, with their purpose and authoring conventions |
 | Tool subagents | [`tool-subagents/README.md`](tool-subagents/README.md) | All 15 subagents and the delegation contract |
 | Intents | [`INTENTS.md`](INTENTS.md) | Plain-English asks mapped to the workflow, skill and rules that handle them |
 

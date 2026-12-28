@@ -115,6 +115,12 @@ Skills are on-demand capabilities. Each skill lives in `skills/<skill-name>/SKIL
 | --- | --- |
 | **jupyter-notebook** | Notebook hygiene: kernel state, cell order, outputs, review, promotion to scripts |
 
+### Finance And Accounting
+
+| Skill | Purpose |
+| --- | --- |
+| **brazil-accounting-tax** | Brazilian accounting and company tax for small companies: check IRPJ/CSLL guides, quotas and late charges, Simples and factor R, pró-labore and profits, exported services, CBS/IBS in 2027, blocked certificates, month close; calculations via `br_tax.py` |
+
 ### Career And Job Search
 
 | Skill | Purpose |

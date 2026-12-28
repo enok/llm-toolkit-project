@@ -152,6 +152,12 @@ Plain-English prompts map to the shared rules, workflows, skills, and subagents 
 | write the thesis / thesis chapter / submission | `thesis-writing-main` | workflow | `thesis-chapter-writing` |
 | plagiarism check before submission | `thesis-plagiarism-check` | workflow | - |
 
+## Finance And Accounting
+
+| Ask in plain English | Primary capability | Type | Helpers |
+| --- | --- | --- | --- |
+| check this DARF / my accountant sent the guides / IRPJ, CSLL, Simples or pró-labore question / my CND is blocked / what changes with CBS in 2027 / close the month | `brazil-accounting-tax` | skill | `skills/brazil-accounting-tax/scripts/br_tax.py`, `rules/human-comment-reply-gate.md` |
+
 ## Career And Job Search
 
 | Ask in plain English | Primary capability | Type | Helpers |
