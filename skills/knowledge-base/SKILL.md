@@ -45,3 +45,13 @@ Run from the toolkit root: `python3 scripts/kb.py <command>` (Windows:
 ### Removed files stay in the index until a full index
 
 The watcher's re-scan adds and updates files but did not drop files that were moved out of a corpus folder or deleted. After deleting or moving files, run the full `index` through the gate and confirm with a search that they no longer appear (in one case 86 moved files dropped the index from 6,347 to 5,178 chunks).
+
+### Check that search finds a new lesson before opening the PR
+
+Before you open a pull request that adds a lesson, check that search finds the new lesson. A lesson that search misses after the merge needs a second pull request. In one batch search missed two new lessons although their headings looked right.
+
+### How to measure search distance without the running service
+
+- Split the changed files and their neighbours with the KB's own chunker (`chunk_document` in `kb/service/kb_core.py`), embed the chunks and a few short queries with the KB's embedding model, and compare the cosine distances with the cut-off (0.55 by default).
+- Aim for a clear margin (under 0.53) and first place. If a lesson misses, reword it as Known pitfalls above describes (plain user words, own short heading). Never change the cut-off to make a query pass.
+- Run the queries of the sections you extended too: added text can push an older lesson past the cut-off.

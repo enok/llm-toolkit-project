@@ -11,7 +11,7 @@ Do this right before the ticket closes, as its own step.
 1. List every MR/PR of the ticket, merged and closed ones included. Read all comments on each, page by page: line threads, top-level comments and review bodies, from people and from bots (code review, linters, scanners).
 2. Keep each valid comment that would apply again. Leave out bot findings that were checked and found wrong, and say how many comments were read and how many were kept.
 3. Save each lesson in two places: the project's own lessons file and knowledge base, with a link to the comment; and this toolkit, in the asset that owns the topic, in general form with no project or person names. If the lesson is already there, add the new case in the project file only.
-4. Check that a search in each knowledge base finds the lesson. A lesson in an open toolkit PR is not available yet: link the PR in the ticket's closing notes and say it waits for the merge.
+4. Check that a search in each knowledge base finds the lesson, before the PR is opened where you can (`skills/knowledge-base/SKILL.md` › How to measure search distance without the running service). A lesson in an open toolkit PR is not available yet: link the PR in the ticket's closing notes and say it waits for the merge.
 
 Pushing, opening and merging that PR need the user's authorization (`rules/external-write-authorization.md`). Without it, report the lesson as pending and leave the ticket open.
 
@@ -40,6 +40,9 @@ Before writing "X already reaches Y", "never twice" or "answers unknown", open t
 ## Version, seed and schema numbers after a rebase
 Search the whole repository for the old number: config comments, every README, code comments, test pins and fixture hashes. Check open MRs as well as the main branch for the next free number.
 
+## "No conflicts" goes stale: check again right before the merge
+A "no conflicts" result for a merge request goes stale each time main moves, and quickly in a repository where many files carry the same version number. Repeat the check right before the merge, against the current main. Then search the merged result for the old version number: a line that your change does not touch goes stale without a conflict.
+
 ## A wording or count fixed in the docs: search the subject
 - Search for the subject ("defines N operations"), not only the old value: another place may hold an even older number.
 - Look in the sibling schemas (the request body beside the read model) and in the sources that the docs are generated from. Fix the source, regenerate, then search again.
@@ -47,6 +50,15 @@ Search the whole repository for the old number: config comments, every README, c
 
 ## A test is red on your MR: run it on main first
 Run the same test on the current main branch before changing anything. If main is red too, fix it in its own MR and say so in yours. Main's own pipeline may not show the failure, because some projects do not run the unit job there.
+
+## Unknown enum value rejected by a closed schema: use a reader schema
+When a client must accept enum values that a server adds later, look at what checks the response first. A closed schema rejects an unknown enum value before the mapper sees it, so a plain string field in the client's class does not help. Validate responses with a reader schema: a copy that opens only the members documented as extensible and stays strict for the rest. Test it with an unknown value in an extensible member (accepted) and in a closed one (refused).
+
+## Name a helper after what it knows
+A helper that reads a status another service reported is named after that fact (`isReportedValid`), not after a decision that is made later or elsewhere (`isUsable`). The wrong name invites a caller to skip the real check.
+
+## Idempotency key on a start route: say what a retry answers
+A route that starts work and takes an idempotency key documents what a retry with the same key answers: the status code, the body (the first result or the current state), how long the key is kept, and what the same key with a different body gets.
 
 ## Values that expire
 For a new operator or a new input: what happens when either side is stale, and what ends a cached "allow" when the fact behind it ends? Cover every evaluation path.

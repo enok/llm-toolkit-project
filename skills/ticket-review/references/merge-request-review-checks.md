@@ -21,10 +21,17 @@ Checks and posting conventions for a review that a human reviewer will act on, f
 - **New limits.** Check that a tenant already above a new limit can still update what it has, that a new cap does not shorten a configured route timeout, and that a size budget drops optional facts before required ones.
 - **Replays.** A replayed request returns the recorded result and does not decide again, but still checks expiry and revocation (`multi-service-change-checks.md`).
 - **Access scope, several services, seeds, person IDs, config-gated endpoints or shared type lists.** Apply `multi-service-change-checks.md`: missing settings, refusal reasons, recovery sweeps, deploy order, seeds.
+- **Idempotency key on a start route.** The contract says what a retry answers (`lessons-from-review-comments.md`).
 - **Clocks.** A time check between two services allows a small skew.
 - **Contract text.** It states what the operation does, not how one deployment is configured or "not enforced yet". Ids use the owner's pattern with a rejection example, and a shared version reference stays a reference.
 - **Pinned hash of a live fixture.** Ask for a small frozen vector instead of a new hash value (`skills/testing/references/guide.md` › Pinned hash of a live fixture).
 - **Read the contract before posting an ask.** Behaviour that looks like a gap can be required there. Name exactly which requests are affected.
+
+## A gate: which thresholds can fail with the default settings
+For a change that adds a gate, list each threshold with its default value and say whether it can fail a run at all. One that is unset, null, or compares a count that is always zero for this kind of input never fails. Then take the main risk that the gate exists for, and check that a run showing it fails with the defaults. If it passes, ask for a default, or for the owner's decision to rely on another control.
+
+## A contract cites an owner decision: find it on the ticket
+When a contract or description cites an owner's decision, look for that decision on the ticket. If it is not there, ask the author to record it, with who decided and when. A date in the contract alone cannot be checked later.
 
 ## Posting the findings
 
@@ -38,6 +45,14 @@ Placement, wording and approval rules are in `reviewing-for-a-human-reviewer.md`
 ### GitLab diff note error "Line code can't be blank"
 
 The API answers "Line code can't be blank" when a diff note's line number is outside the diff or wrong: a line counted by eye was off by one. Count from line 1 of the file at the MR head and pick a line the diff adds or shows.
+
+### GitLab refuses a line note when the file's diff is too large
+
+The error is the same ("Line code can't be blank") although the line is correct. Put the note on a smaller file of the same MR that shows the same text, such as a bundled copy, and name the real file and line in it.
+
+### One note of a batch failed: read back before retrying
+
+When one note of a batch fails, the notes before it are already posted. Read back what was created before you retry, and send only the missing ones.
 
 ## Reading chat for context
 
