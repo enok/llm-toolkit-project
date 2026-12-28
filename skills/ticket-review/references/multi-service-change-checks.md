@@ -34,7 +34,8 @@ Work that fails because a setting, a route or a credential is missing cannot fix
 ## Recovery sweep: cover every tenant the entry path admits
 Compare the filter of the background sweep with the condition that lets work in. A tenant admitted by the entry path but skipped by the sweep keeps its stuck items for ever. Use one shared condition, or test with a tenant of each admitted kind.
 
-## Before a feature is called on: configuration, deploy order, existing rows
+## Before a feature is called on: deploy order, existing rows, configuration
+Before you call a feature on, check its deploy order, its configuration and what happens to existing rows.
 - Merged code is not a feature that can be switched on. List every key, issuer and route version it reads, and check that the infrastructure code sets each one in the environment where the acceptance criterion is measured.
 - Write the exact deploy order across the services in the description, and what a request gets between two steps.
 - Say what happens to rows that already exist: migrated, refused or left as they are.
@@ -55,4 +56,4 @@ A new table, cache, log or event that holds person IDs joins the erasure process
 - Prove that customised data survives. A custom deny that was active before the seed is still active after it, and still denies.
 
 ## A shared definition gains another member type
-When validation accepts only what all listed types have in common, adding a type can silently narrow what is accepted. Compare the common set before and after. If something was lost, say so in the description and the release note, and name the stored items that a new version would now refuse.
+A shared definition, such as a list of allowed types, gains another member type. When validation accepts only what all listed types have in common, adding a type can silently narrow what is accepted. Compare the common set before and after. If something was lost, say so in the description and the release note, and name the stored items that a new version would now refuse.
