@@ -73,8 +73,8 @@ which guide was paid.
 
 Compare the plan's monthly cost with the bank credit it avoids. Voluntary disclosure
 before any audit: CTN art. 138 as reworded in 2026 (LC 236/2026) excludes liability
-"inclusive em relação à multa de mora"; ask the accountant or a lawyer before paying a fine on tax never declared
-`[confirm]`.
+"inclusive em relação à multa de mora"; ask the accountant or a lawyer before paying a
+fine on tax never declared `[confirm]`.
 
 ## Time limits
 

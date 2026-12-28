@@ -197,6 +197,9 @@ def simples(year: int, annex: str, rbt12: Decimal, month_revenue: Decimal, payro
                       "sublimit case. PGDAS-D is the official calculation."}
     if rbt12 > SIMPLES_CEILINGS[4]:
         result["warning"] = "RBT12 above R$ 3.6 million: ICMS/ISS leave the DAS and the sublimit rules apply."
+    if year == 2027:
+        result["note_2027"] = ("January and February: no guidance was found on the annex and tables while IPI and "
+                               "PIS/Cofins continue; confirm in PGDAS-D.")
     if factor is not None:
         result["factor_r"] = factor.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
         result["payroll12_needed_for_annex_iii"] = money(rbt12 * Decimal("0.28"))

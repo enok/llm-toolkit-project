@@ -98,6 +98,8 @@ class SimplesTests(unittest.TestCase):
         das = [br_tax.simples(y, "I", D(4000000), D(300000))["das"] for y in (2026, 2027, 2028)]
         self.assertEqual(das, [D("28650.00"), D("28350.00"), D("28350.00")])
         self.assertEqual(br_tax.simples(2027, "II", D(4000000), D(1))["nominal_percent"], D("29.9"))
+        self.assertIn("note_2027", br_tax.simples(2027, "I", D(100000), D(1)))
+        self.assertNotIn("note_2027", br_tax.simples(2026, "I", D(100000), D(1)))
 
     def test_refuses_unchecked_years(self):
         for year in (2017, 2029):

@@ -14,8 +14,9 @@ All read on 2026-12-28. "Official" means the text of the law or the public body;
 | Quota payment and DARF codes | [Receita, Perguntas PJ 2021, ch. XV](https://www.gov.br/receitafederal/pt-br/assuntos/orientacao-tributaria/declaracoes-e-demonstrativos/ecf/perguntas-e-respostas-pessoa-juridica-2021-arquivos/capitulo-xv-irpj-pagamento-2021.pdf) | official, old edition |
 | Presumption, 16% option, exempt profit, bookkeeping | [Receita, Perguntas PJ 2020, ch. XIII](https://www.gov.br/receitafederal/pt-br/assuntos/orientacao-tributaria/declaracoes-e-demonstrativos/ecf/perguntas-e-respostas-pessoa-juridica-2020-arquivos/capitulo-xiii-irpj-lucro-presumido-2020.pdf) | official, old edition |
 | Uplift 10% then 20% | [LC 224/2025](https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp224.htm), [LC 239/2026](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp239.htm) | official |
-| Uplift: quarterly limit, carryover, fourth-quarter check | [IN RFB 2.306/2025](https://www.normaslegais.com.br/legislacao/instrucao-normativa-rfb-2306-2025.htm) | reproduction of official text |
+| Uplift: quarterly limit, carryover, fourth-quarter check | [IN RFB 2.306/2026](https://www.normaslegais.com.br/legislacao/instrucao-normativa-rfb-2306-2025.htm) | reproduction of official text |
 | DARF codes 2089 and 2372, year-end due date | [Receita, agenda 30/12/2025](https://www.gov.br/receitafederal/pt-br/assuntos/agenda-tributaria/2025/dezembro/dia-30-12-2025) | official, 2025 edition |
+| IPI kept until 28/02/2027 | [Contábeis](https://www.contabeis.com.br/noticias/81977/toffoli-homologa-acordo-e-adia-cobranca-da-cbs-das-novas-aliquotas-do-ibs-e-do-imposto-seletivo-para-1o-de-marco/) | secondary |
 | December 2026 due dates | [Jettax](https://www.jettax.com.br/blog/agenda-de-obrigacoes-fiscais-acessorias-dezembro-2026/) | secondary |
 | Status of the uplift at the STF (14/12/2026) | [KSF Advogados](https://ksfadvogados.com.br/blog/lc-224-acrescimo-presuncao) | secondary |
 | Simples annexes, factor R | [LC 155/2016 changing LC 123/2006](https://www2.camara.leg.br/legin/fed/leicom/2016/leicomplementar-155-27-outubro-2016-783850-normaatualizada-pl.html) | official, 2018 to 2026 |
@@ -27,7 +28,7 @@ All read on 2026-12-28. "Official" means the text of the law or the public body;
 | CBS 2027 rate | [Resolução do Senado 61/2026](https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html) | official |
 | CBS start on 1 March 2027 | [Migalhas](https://www.migalhas.com.br/depeso/471143/stf-adia-para-marco-de-2027-nova-etapa-de-cobranca-do-ibs-e-da-cbs), [Lefosse](https://lefosse.com/noticias/alerta/stf-adia-cobranca-cbs-ibs-imposto-sel/) | secondary |
 | Exported services, PIS/Cofins | [SC Cosit 179/2025](https://www.normaslegais.com.br/legislacao/solucao-de-consulta-cosit-179-2025.htm), [SC Cosit 160/2024](https://www.normaslegais.com.br/legislacao/solucao-de-consulta-cosit-160-2024.htm) | reproduction of official text |
-| Exported services, funds kept abroad | SC Cosit 34/2026, read only in a summary | secondary |
+| Exported services: receipt in reais, intermediary, funds kept abroad | [SC Cosit 34/2026, summary](https://rotadajurisprudencia.com.br/2026/03/receita-federal-detalha-quando-ha-nao-incidencia-de-pis-e-cofins-em-servicos-prestados-ao-exterior/) | secondary |
 | Exported services, CBS/IBS and ISS | [Agilize](https://agilize.com.br/blog/gestao-contabil-e-fiscal/exportacao-de-servicos) | secondary |
 | DCTFWeb deadline, MIT taxes | [gov.br service page](https://www.gov.br/pt-br/servicos/declarar-debitos-e-creditos-tributarios-federais) | official |
 | Quotas inside MIT | [CRC-CE slides](https://www.crc-ce.org.br/crcnovo/files/DCTFWEB_MIT_11082026.pdf) | secondary |

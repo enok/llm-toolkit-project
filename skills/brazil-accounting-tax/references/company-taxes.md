@@ -123,10 +123,14 @@ intellectual services use Annex III; below, Annex V. Raising pró-labore to reac
 costs INSS and IRRF: compare the total and only for real work done.
 
 The script holds the five annex tables for 2018 to 2026 and for 2027 and 2028, when only
-the sixth-bracket rate falls 0.1 point; `--year` is required. From 2027 industry in
-general moves to Annex I and Annex II stays for goods still subject to IPI. The script
-refuses first-year companies and warns above the R$ 3.6 million sublimit. PGDAS-D is the
-official calculation.
+the sixth-bracket rate falls 0.1 point; `--year` is required. It refuses first-year
+companies and warns above the R$ 3.6 million sublimit. PGDAS-D is the official
+calculation.
+
+By law, from 2027 industry in general moves to Annex I; Annex II stays only for goods
+whose IPI is kept under ADCT art. 126. IPI continues in January and February 2027 by the
+STF order, and no guidance was found on the Simples annex or on the 2027 tables for those
+two months `[confirm]` in PGDAS-D.
 
 ## Calendar and declarations
 
@@ -154,8 +158,9 @@ moves **later**. For any other item use the date on the guide.
 - **PIS/Cofins** (until they end): not due when the service is for a person or company
   resident abroad **and** the payment brings in foreign currency. Receipt in reais in
   Brazil can qualify, and so can funds legally kept abroad (Lei 11.371/2006); an
-  intermediary must act as agent of the foreign client. Keep the
-  chain contract, invoice, exchange contract or statement, and bank credit (SC Cosit 160/2024, 179/2025, 34/2026).
+  intermediary must act as agent of the foreign client. Keep the chain
+  contract, invoice, exchange contract or statement, and bank credit (SC Cosit 160/2024,
+  179/2025, 34/2026).
 - **ISS:** not due on exports, unless the service is developed in Brazil and its result
   is verified here (LC 116/2003 art. 2). Cities read "result" differently.
 - **CBS/IBS:** exports are immune; the test becomes foreign resident plus consumption
