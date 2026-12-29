@@ -16,6 +16,7 @@ person's own computer.
 - [Consolidation: pause only enabled repository writers](#consolidation-pause-only-enabled-repository-writers)
 - [Orphaned worktrees from parallel save requests](#orphaned-worktrees-from-parallel-save-requests)
 - [Prompt size cap](#prompt-size-cap)
+- [Default model](#default-model)
 - [Where a task can be edited](#where-a-task-can-be-edited)
 - [Edit a long prompt from the live text](#edit-a-long-prompt-from-the-live-text)
 - [Draft instead of send: notify the person](#draft-instead-of-send-notify-the-person)
@@ -138,6 +139,23 @@ Rule: `workflows/automation-maintenance.md` › Unsaved-work sweep. Parallel "sa
 
 Some schedulers cap the stored prompt of a scheduled task; one capped a task's prompt at about 2,000 bytes (observed when moving a task with a long prompt into a project). Keep the full run instructions in a file the run can read, versioned or in a shared folder, and make the stored prompt a short pointer to that file plus the hard limits that must hold even if the file cannot be read (what the run may write, what needs the owner's approval). To change what a run does, edit the file; edit the prompt only when the pointer or the limits change.
 
+## Default model
+
+Owner's standing default: create every scheduled task on Sonnet 5.6
+(`claude-sonnet-5-6`). Use a stronger model only when the job really needs it,
+and name the model and the reason when reporting the task.
+
+1. Create the task. `create_trigger` has no model field, so the task starts on
+   the creating session's model, often a more expensive one.
+2. Set the model at once with `update_trigger` (`model: claude-sonnet-5-6`),
+   before the first run. The standing default is the owner's request for this
+   change on new tasks only, not on existing ones.
+3. Read the task back and report the model it shows.
+4. A task that requires a computer refuses a model change through the API. Give
+   the owner the exact step (that computer's desktop app, the task's settings,
+   the model) and report the current model until it is done.
+5. A task bound to an existing session keeps that session's model.
+
 ## Where a task can be edited
 
 Where the edit is made decides whether it takes effect.
@@ -149,8 +167,8 @@ Where the edit is made decides whether it takes effect.
   conversation linked to that same computer. Name, schedule and enabled state
   change freely. Computer use cannot drive the desktop app itself, so hand the
   model change to the user with the exact setting named.
-- A task created from a session starts on that session's model. Set the model
-  explicitly (on the owner's request) when it should run on a cheaper one.
+- A task created from a session starts on that session's model; see "Default
+  model".
 - Why: each of these limits is enforced by the scheduler or the app, so a
   retry from another surface fails the same way.
 

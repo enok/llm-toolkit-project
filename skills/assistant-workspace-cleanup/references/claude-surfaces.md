@@ -101,8 +101,10 @@ click.
   deleting is not.
 - **Create.** `create_trigger` has no model field, so a new task starts on the
   creating session's model (an older note said the server default), often an
-  expensive one, even when it replaces cheaper tasks. `update_trigger` may change the model only on the owner's explicit
-  request. Put the model question inside the approval gate.
+  expensive one, even when it replaces cheaper tasks. Default to Sonnet 5.6 and set it
+  right after creating (`scheduled-task-lessons.md` › Default model).
+  Changing the model of an existing task needs the owner's explicit
+  request; put that question inside the approval gate.
 - **Polling loops.** A poll implemented as chained one-shot `send_later`
   every few minutes leaves one fired, disabled one-shot per poll (dozens in
   one afternoon). Clean them up when the loop ends, and prefer one recurring task
