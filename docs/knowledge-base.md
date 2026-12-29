@@ -80,6 +80,12 @@ Windows (PowerShell):
 Without the wrappers: `python3 scripts/kb.py <command>` (POSIX) or
 `python scripts\kb.py <command>` (PowerShell).
 
+The indexer walks the corpus folder without reading `.gitignore`: untracked and
+ignored files are indexed too when they pass the filters under
+[What gets indexed](#what-gets-indexed).
+When your checkout holds output folders or linked worktrees, pass a separate
+clean clone with `--corpus`, and keep it up to date with `git pull --ff-only`.
+
 `--data-dir` is optional; the default is `~/.llm-toolkit/kb-data`. `init`
 also accepts `--toolkit-dir <path>`, `--corpus <path>` and `--port <n>`
 (the service port). `--toolkit-dir` re-points `LLM_KB_TOOLKIT_DIR`, for

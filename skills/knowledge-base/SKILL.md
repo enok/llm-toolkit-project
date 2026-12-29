@@ -48,6 +48,29 @@ Run from the toolkit root: `python3 scripts/kb.py <command>` (Windows:
 
 The watcher's re-scan adds and updates files but did not drop files that were moved out of a corpus folder or deleted. After deleting or moving files, run the full `index` through the gate and confirm with a search that they no longer appear (in one case 86 moved files dropped the index from 6,347 to 5,178 chunks).
 
+### First index is slow or finds files that are not in the repository
+
+The indexer walks the folder; it does not read `.gitignore` or
+`.git/info/exclude`. Untracked output folders and linked worktrees inside a
+working checkout are indexed too, unless they sit in a folder the indexer skips
+(hidden folders, `node_modules`, `__pycache__`). In one case a first scan was still
+running after 80 minutes with 13,000 chunks, against about 5,400 for the
+repository alone, and a search returned scratch files first. Before the first
+`up`, point the corpus at a separate clean clone
+(`kb.py init --corpus <clean-clone>`). If a wrong scan has already started, get
+the owner's yes to stop it, run `down`, then `init --corpus <clean-clone>`:
+
+- Toolkit database (no `--project`) that is new, with `inbox/` and `archive/`
+  empty: rename the data folder between `down` and `init`, then run `up` (done
+  once, on a bind-mounted folder).
+- Otherwise keep the data folder (it holds the inbox and the archive): run `up`,
+  then `index --allow-mass-delete`, which drops the chunks of files that the
+  clean clone does not have. With `--project NAME`, always take this path and
+  pass the flag to every command, because renaming the folder leaves its
+  database volume in place. A scan stopped by `down` can leave its lock: if
+  `index` exits 75 with `stale lock`, have the owner check that nothing else
+  runs and run `lock clear`, then repeat `index` (from the code, not tried).
+
 ### Find generated files that a skip by folder name missed
 
 Machine reports such as JaCoCo coverage XML can bloat the search index. A skip list of folder names misses a generated report saved in any other folder. After an index run, list the files with the most chunks. In one case three coverage XML files in evidence folders were about 25 percent of the index. Skip them by path and save a summary instead.
