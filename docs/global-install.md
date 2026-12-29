@@ -189,8 +189,10 @@ Re-run with `--apply`/`-Apply` when:
 - `scripts/templates/global-agent-directive.md` changed and you want the
   managed block in each global instruction file to reflect it.
 
-Each of these re-runs is idempotent: re-running is always safe, and anything
-already correct reports `unchanged`.
+Each of these re-runs is idempotent: anything already correct reports
+`unchanged`, and your own notes outside the markers are never touched. Text
+inside the markers is replaced; see "Load new knowledge on every machine"
+before you re-render it.
 
 To make this automatic, set `LLM_KB_REFRESH_SURFACES=1` in the knowledge
 base configuration (`docs/knowledge-base.md`): the scheduled index refresh
@@ -214,6 +216,12 @@ refresh: in one case its managed block had fallen behind the template with no
 warning, so run the installer there by hand. Sessions that were already open
 keep the text they started with; they read the new text when they re-read the
 file or in the next session.
+
+Before you re-render the managed block, compare it with the template you are
+about to install. Another session may have loaded a rule there whose pull
+request is not merged yet, and a re-render replaces everything between the
+markers: in one case it removed six such lines. Keep a backup of the file, and
+put back every line that the new template lacks and an open pull request adds.
 
 ## Uninstalling
 
