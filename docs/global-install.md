@@ -297,6 +297,42 @@ orchestrator" directive instead lives in the user's Claude memory
 (a saved preference) and in the relevant Claude Projects' project docs,
 so it travels with the user across chats rather than with a machine.
 
+## Toolkit skills not showing in a Claude Code cloud session
+
+When a Claude Code cloud session or cloud thread does not list the toolkit's
+skills, attaching the repository to it is not enough. A clone brings
+`CLAUDE.md` and `AGENTS.md`, but not the skills or agents: `.claude/skills` and
+`.claude/agents` are gitignored links that the installer creates. Run the
+installer in the cloud container with the setup script below.
+
+### Load the skills with the cloud environment's setup script
+
+Save this as the cloud environment's setup script, so that every new session
+starts with the skills and agents loaded:
+
+```bash
+#!/bin/bash
+set -o pipefail
+T="$HOME/llm/llm-toolkit-project"
+if [ -d "$T/.git" ]; then
+  git -C "$T" pull --ff-only -q || echo "toolkit: pull failed, using the existing copy"
+else
+  mkdir -p "$HOME/llm" && git clone -q --depth 1 https://github.com/enok/llm-toolkit-project "$T" || echo "toolkit: clone failed"
+fi
+if [ -x "$T/scripts/install-global-surfaces.sh" ]; then
+  "$T/scripts/install-global-surfaces.sh" --tools claude --apply | tail -n 1 || echo "toolkit: install failed"
+fi
+exit 0
+```
+
+- The script runs when a container is built, not when a session resumes, and
+  its result can be cached. After a toolkit merge, a session can therefore
+  hold an older copy: run the same commands in the session to update it.
+- The local knowledge base (`scripts/kb.py`) is not reachable from the
+  container; sessions there read the files directly.
+- Checked on 2026-12-29 by running the script in a cloud session: a new
+  `claude -p` process listed the toolkit's skills.
+
 ## Optional: provider-rendered agent copies
 
 The installer links `~/.claude/agents` and `~/.cursor/agents` straight to
