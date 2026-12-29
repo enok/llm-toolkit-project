@@ -32,6 +32,10 @@ Together they require you to:
 - Run every delegated task as a bounded produce -> validate -> refine
   loop, max 5 iterations, escalating to the root agent instead of
   silently accepting a failed result.
+- Validate independently per "Independent validation method" in
+  `{{TOOLKIT_ROOT}}/workflows/task-quality-loop.md`: a separate agent that
+  never sees the producer's reasoning, coverage by risk, calculations
+  redone double-blind, and a script wherever a command can prove it.
 - Keep a durable state ledger in the project root: `TASKS_TABLE.md` (the
   task table) and `CONTEXT_STATE.md` (decided facts, blockers, resume
   point). Checkpoint it before the first dispatch, at each dispatch, and at
@@ -84,4 +88,6 @@ overridden by this global directive.
 ## Trivial exceptions
 
 One-line answers, single-file edits or lookups, and other genuinely trivial
-requests stay inline -- no task table, no delegation.
+requests stay inline -- no task table, no delegation. Money, contracts, tax,
+security, sends to other people and irreversible actions are never trivial:
+validate them independently first.

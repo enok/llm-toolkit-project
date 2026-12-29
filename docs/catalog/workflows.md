@@ -10,7 +10,7 @@ Specialist agents ship as a **validation** workflow (run the specialist) plus an
 
 | Workflow | Use when |
 | --- | --- |
-| `task-quality-loop.md` | Reusable per-task produce-validate-refine loop with a hard iteration budget, validator selection map, and tier escalation |
+| `task-quality-loop.md` | Reusable per-task produce-validate-refine loop with a hard iteration budget, validator selection map, risk-based blind and double-blind validation, and tier escalation |
 | `agent-orchestrator-validation.md` | Validate capability-first agent orchestration, per-task model selection, SLA accounting, and explicit LOA mode handoffs |
 | `agent-orchestrator-evolution.md` | Improve agent orchestrator routing, model selection, validation, state checkpoints, and token efficiency from validated evidence |
 | `model-selector-validation.md` | Assign and verify per-task complexity tier, model, effort, and token band before execution, and audit a finished tasks table for overspend |
