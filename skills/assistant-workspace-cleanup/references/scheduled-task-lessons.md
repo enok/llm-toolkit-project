@@ -184,6 +184,12 @@ Where the edit is made decides whether it takes effect.
   conversation linked to that same computer. Name, schedule and enabled state
   change freely. Computer use cannot drive the desktop app itself, so hand the
   model change to the user with the exact setting named.
+- A task inside an app project runs on that project's model. Setting a model on
+  such a task was refused (observed once, five tasks: one from inside its own
+  project, four from outside theirs), so do not retry. For a new task, step 4
+  of "Default model" still applies; the owner's step is the project's model
+  setting, which may also change the model of the project's new chats.
+  Recreating the task outside the project was not tested.
 - A task created from a session starts on that session's model; see "Default
   model".
 - Why: each of these limits is enforced by the scheduler or the app, so a
