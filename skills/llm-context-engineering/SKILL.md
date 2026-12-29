@@ -48,7 +48,7 @@ Use progressive disclosure:
 
 ## When not to use shared toolkit files
 
-If guidance contains real internal hostnames, Jira ticket IDs, customer data, repo-specific commands, or product-specific business rules, place it in the consumer repository or in a learning with enough context to remain evidence rather than policy.
+If guidance contains real internal hostnames, Jira ticket IDs, customer data, repo-specific commands, or product-specific business rules, place it in the consumer repository (its `docs/llm/`), with enough context to remain evidence rather than policy.
 
 ## Known pitfalls
 

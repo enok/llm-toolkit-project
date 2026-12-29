@@ -344,7 +344,7 @@ the quoted passage.
    searchable at once, marked pending.
 3. The agent sync workflow (`workflows/knowledge-base-sync.md`) promotes
    each item to the matching asset (skill, rule, workflow, agent or
-   learning) on a branch and opens a pull request. An agent automation
+   script) on a branch and opens a pull request. An agent automation
    that the owner schedules separately runs it. The OS scheduler does not;
    it only refreshes the index. Before promoting, the workflow re-checks an
    inbox item with `check <inbox file> --source repo --json`. When

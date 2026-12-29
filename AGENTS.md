@@ -217,6 +217,6 @@ If a validation failure reveals a reusable toolchain gotcha, write it into its o
 ## After Completing Tasks
 
 - If code changed, run the **changed-code-quality-gate** workflow before **ticket-review** or **pre-pr-check** can pass.
-- Before adding any new skill, workflow, agent or rule, pass `workflows/resource-value-check.md` (mandatory; learnings are exempt).
+- Before adding any new skill, workflow, agent or rule, pass `workflows/resource-value-check.md` (mandatory).
 - If rules, workflows, skills, or subagents changed, update the indexes (`README.md`, `INTENTS.md`, the folder `README.md`, and this file when a rule, a mandatory route or a validation command changes) in the same change; consumer repos using links get updates automatically.
 - Keep root `AGENTS.md`, `README.md`, and `INTENTS.md` as indexes, not playbooks (`skills/llm-context-engineering/SKILL.md`).

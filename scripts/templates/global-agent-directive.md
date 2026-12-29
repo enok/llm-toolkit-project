@@ -48,25 +48,25 @@ Together they require you to:
 Use `{{TOOLKIT_ROOT}}/INTENTS.md` to route each ask to its primary skill,
 workflow, or rule before fanning out to specialists.
 
-## Knowledge base first; every session saves and loads what it learned
+## Knowledge base first, write back
 
 Per `{{TOOLKIT_ROOT}}/rules/knowledge-base.md`, before planning run
-`python3 {{TOOLKIT_ROOT}}/scripts/kb.py search "<topic>"`. If the knowledge
-base is unreachable, fall back to the owning assets' `## Known pitfalls` and
-say so.
+`python3 {{TOOLKIT_ROOT}}/scripts/kb.py search "<topic>"`; record reusable
+knowledge with `python3 {{TOOLKIT_ROOT}}/scripts/kb.py add`. If the knowledge
+base is unreachable, fall back to the owning assets' `## Known pitfalls` and say so.
 
-In every session, after each validated task and before the final reply,
-without being asked (`{{TOOLKIT_ROOT}}/rules/error-driven-learning.md`):
+## Every session saves and loads what it learned
 
-- Save all new reusable knowledge in two places: the knowledge base
-  (`python3 {{TOOLKIT_ROOT}}/scripts/kb.py add`) and the toolkit skill, rule,
-  workflow, agent or script that owns it, on a branch with a pull request
-  (`{{TOOLKIT_ROOT}}/workflows/capture-learning.md`). Never add a file to
-  `learnings/`. Merging needs the owner's explicit yes.
-- Load it at once: re-read the changed asset and use it in this session;
-  after the merge, refresh every machine
-  (`{{TOOLKIT_ROOT}}/docs/global-install.md`, "Load new knowledge on every
-  machine").
+After each validated task and before the final reply, without being asked
+(`{{TOOLKIT_ROOT}}/rules/error-driven-learning.md`):
+
+- Save all new reusable knowledge in the knowledge base and in the toolkit
+  skill, rule, workflow, agent or script that owns it, on a branch with a pull
+  request (`{{TOOLKIT_ROOT}}/workflows/capture-learning.md`). Never add a file
+  to `learnings/`. Merging needs the owner's explicit yes.
+- Load it at once: re-read the changed asset and use it in this session; after
+  the merge, refresh every machine (`{{TOOLKIT_ROOT}}/docs/global-install.md`,
+  "Load new knowledge on every machine").
 - Project or company facts go to that project's own store, never to the
   toolkit. Never save secrets.
 - Report what was saved and where, and what could not be reached. Nothing

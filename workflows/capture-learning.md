@@ -26,7 +26,7 @@ Summarize in one sentence what you just discovered. If you cannot state it clear
 
 ### 2. Find the owner
 
-Name the skill, rule, workflow, agent, script or test whose work the lesson changes (`python3 scripts/kb.py search` helps, and `kb.py check <file>` names the nearest asset). No clear owner: take the nearest asset. If none fits at all, a new asset passes `workflows/resource-value-check.md` first.
+Name the skill, rule, workflow, agent, script or test whose work the lesson changes (`python3 scripts/kb.py search` helps, and `kb.py check <file>` names the nearest asset; when it suggests `learning`, that is a knowledge-base kind, not the `learnings/` folder). No clear owner: take the nearest asset. If none fits at all, a new asset passes `workflows/resource-value-check.md` first.
 
 ### 3. Write it into the owner
 
@@ -69,7 +69,7 @@ If your LLM tool has built-in memory, store a brief pointer to the owning asset 
 
 ### 7. Approval Gate (MANDATORY)
 
-- **Edit, commit, branch, pull request:** a standing instruction from the owner to save what every session learned covers these. Without one, stop, present the change and wait for approval.
+- **Edit, commit, branch, pull request:** a standing instruction from the owner to save what every session learned covers these. Without one, stop, present the change and wait for approval. An explicit hold from the user always wins (`rules/external-write-authorization.md`).
 - **Merge:** always needs the owner's explicit yes, after an independent validation.
 
 ### 8. Commit
