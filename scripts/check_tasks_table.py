@@ -47,10 +47,10 @@ MAX_SLA_MINUTES = 30
 C_WAVE, C_TASK, C_ASSETS, C_COMPLEXITY, C_MODEL, C_STATUS, C_VALIDATION = 0, 1, 2, 3, 4, 5, 6
 C_KB, C_TOKENS, C_SLA, C_REMAINING = 9, 10, 12, 13
 
-# Evidence labels of workflows/task-quality-loop.md, plus the two states a row has without one.
+# Evidence labels of workflows/task-quality-loop.md, plus "pending" and the label of a validation row.
 VALIDATIONS = (
     "pass", "fail", "reviewed, not re-run", "machine-verified", "self, at source", "unvalidated",
-    "pending", "n/a",
+    "pending", "n/a (validator)",
 )
 OPEN_VALIDATIONS = frozenset({"pending", "fail"})
 WEAK_VALIDATIONS = frozenset({"reviewed, not re-run", "self, at source", "unvalidated"})
@@ -70,11 +70,13 @@ NOT_A_MODEL = frozenset({
 FAMILY_RANK = {"haiku": 0, "sonnet": 1, "opus": 2}
 TIER_RANK = {"light": 0, "standard": 1, "deep": 2}
 MIN_ROWS_FOR_DISTINCT_CHECK = 3
+# A narrower table that starts with `Wave` is a plan or a note, not the tasks table.
+MIN_TASKS_TABLE_COLUMNS = 10
 
 SESSION_RE = re.compile(r"^##\s+Session:")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 WAVE_RE = re.compile(r"^W\d+$")
-TASK_NUMBER_RE = re.compile(r"^(\d+)\.\s+\S")
+TASK_NUMBER_RE = re.compile(r"^0*(\d+)\.\s+\S")
 HHMM_RE = re.compile(r"^(\d{2,3}):([0-5]\d)$")
 TOKEN_RE = re.compile(r"^(~?)(\d+(?:\.\d)?)([KM])$")
 EST_RE = re.compile(r"^est\.\s*\S")
@@ -158,7 +160,7 @@ def split_sections(text: str, default_label: str) -> list:
 
 
 def find_table(lines: list):
-    """Return (start_index, table_lines) of the first table whose first header cell is `Wave` (or the older `#`)."""
+    """Return (start_index, table_lines) of the first tasks table: a wide one starting with `Wave`, or the older `#` one."""
     runs = []
     run = []
     start = 0
@@ -181,7 +183,8 @@ def find_table(lines: list):
     if run:
         runs.append((start, run))
     for start, run in runs:
-        if norm(split_cells(run[0])[0]) in ("wave", "#"):
+        first = [norm(c) for c in split_cells(run[0])]
+        if first[0] == "#" or (first[0] == "wave" and len(first) >= MIN_TASKS_TABLE_COLUMNS):
             return start, run
     return None
 
@@ -205,7 +208,7 @@ def parse_status(cell: str):
 
 
 def parse_task_number(cell: str):
-    match = TASK_NUMBER_RE.match(bare(cell))
+    match = TASK_NUMBER_RE.match(cell.replace("*", "").strip())
     return match.group(1) if match else None
 
 

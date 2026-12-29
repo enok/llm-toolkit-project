@@ -413,6 +413,18 @@ class CheckTasksTableTests(unittest.TestCase):
         self.assert_fails(ledger(rows=rows), "row (table line 2): Task", "must start with the row number")
         rows[1] = row(2, "W1", "completed", "20.5K", "00:20", "00:00", task="1. Reused number")
         self.assert_fails(ledger(rows=rows), "duplicate row number 1")
+        rows[1] = row(2, "W1", "completed", "20.5K", "00:20", "00:00", task="01. Same number, padded")
+        self.assert_fails(ledger(rows=rows), "duplicate row number 1")
+        rows[1] = row(2, "W1", "completed", "20.5K", "00:20", "00:00", task="**2.** Bold number")
+        code, out = self.run_check(ledger(rows=rows))
+        self.assertEqual(code, 0, out)
+
+    def test_narrow_wave_table_before_the_tasks_table_is_skipped(self) -> None:
+        plan = "| Wave | Task | SLA |\n| --- | --- | --- |\n| W0 | Plan | 00:05 |\n"
+        text = ledger().replace(MANIFEST + "\n", MANIFEST + "\n\n" + plan)
+        code, out = self.run_check(text)
+        self.assertEqual(code, 0, out)
+        self.assertIn("checked 1 section(s): 0 fail, 0 warn", out)
 
     def test_validation_labels(self) -> None:
         for validation in ("PASS", "PASS (iteration 2 of 5)", "machine-verified", "n/a (validator)"):
@@ -422,7 +434,7 @@ class CheckTasksTableTests(unittest.TestCase):
                 code, out = self.run_check(ledger(rows=rows))
                 self.assertEqual(code, 0, out)
                 self.assertIn("0 fail, 0 warn", out)
-        for validation in ("looks good", "passed", "pass-ish"):
+        for validation in ("looks good", "passed", "pass-ish", "n/a", "n/a (skipped)"):
             with self.subTest(rejected=validation):
                 rows = default_rows()
                 rows[1] = row(2, "W1", "completed", "20.5K", "00:20", "00:00", validation=validation)

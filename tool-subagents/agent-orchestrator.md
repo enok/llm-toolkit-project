@@ -640,7 +640,8 @@ exception is the LOA chat print (above):
   source), `reviewed, not re-run`, `machine-verified`, `self, at source`,
   `unvalidated`; `pending` until a verdict exists; `n/a (validator)` on a row
   that is itself the validation. A `completed` row never shows `pending`, `FAIL`
-  or `—`.
+  or `—`; `reviewed, not re-run`, `self, at source` and `unvalidated` do not
+  complete a task, so the checker warns about them there.
 - `PR/CI links`: the pull request and CI run links, joined by ` · `.
 - `Tokens`: tokens the task actually spent (see "Tokens per task" below).
 - `SLA`: the baseline allotment (HH:MM) fixed at split time, at most 00:30. It

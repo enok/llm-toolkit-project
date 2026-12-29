@@ -86,7 +86,8 @@ Status vocabulary:
 
 ## Waves
 
-Print the tasks table first (wave, task, tier, explicit model, validator, SLA).
+Print the tasks table first, in the 14 columns of the "Tasks table contract"
+(`tool-subagents/agent-orchestrator.md`). This plan supplies its rows:
 
 | Wave | Task | Tier | Validator |
 | --- | --- | --- | --- |

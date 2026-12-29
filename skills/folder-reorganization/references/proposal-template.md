@@ -113,19 +113,25 @@ Update them after each wave, not only at the end.
 ````markdown
 # TASKS_TABLE.md
 
-| # | Wave | Task | Tier / model | Status | Evidence | Next |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | 0 | List dependent automations (read-only; pause now only if the owner asked) | light / haiku | todo | | |
-| 2 | 1 | Inventory + reference scan (read-only lanes) | standard / sonnet | todo | | |
-| 3 | 2 | Proposal (includes the pause) + independent validation against the scan | standard / sonnet | todo | | |
-| 4 | 3 | Owner approval (own message, question in a separate turn) | root | todo | | |
-| 5 | 4 | Pause automations, write recovery record (right after approval) | light / haiku | todo | | |
-| 6 | 4 | preflight, snapshot, run, edits | standard / sonnet | todo | | |
-| 7 | 5 | verify + live-consumer checks | standard / sonnet | todo | | |
-| 8 | 6 | Update prompts, hand settings to the owner, resume automations | standard / sonnet | todo | | |
-| 9 | 7 | Report, external references, capture learning | standard / sonnet | todo | | |
+Route: folder reorganization → `folder-reorganization` · Rules in force: `external-write-authorization` · Agents: <lanes and their models> · Helpers: <scripts>
 
-Status values: todo, running, done, blocked, breached (kept in the table).
+| Wave | Task | Assets | Complexity | Model/Effort | Status | Validation | Evidence | PR/CI links | Used vector DB | Tokens | % Complete | SLA | Remaining SLA |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| W0 | 1. List dependent automations (read-only; pause now only if the owner asked) | skill:folder-reorganization | light | <exact model> / <effort> | pending | pending | — | — | no | — | 0 | 00:10 | 00:10 |
+| W1 | 2. Inventory + reference scan (read-only lanes) | skill:folder-reorganization | standard | <exact model> / <effort> | pending | pending | — | — | no | — | 0 | 00:30 | 00:30 |
+| W2 | 3. Proposal (includes the pause) + independent validation against the scan | skill:folder-reorganization | standard | <exact model> / <effort> | pending | pending | — | — | no | — | 0 | 00:30 | 00:30 |
+| W3 | 4. Owner approval (own message, question in a separate turn) | skill:folder-reorganization | light (root inline) | <exact model> / <effort> | pending | pending | — | — | no | — | 0 | 00:10 | 00:10 |
+| W4 | 5. Pause automations, write recovery record (right after approval) | skill:folder-reorganization | light | <exact model> / <effort> | pending | pending | — | — | no | — | 0 | 00:10 | 00:10 |
+| W4 | 6. preflight, snapshot, run, edits | skill:folder-reorganization | standard | <exact model> / <effort> | pending | pending | — | — | no | — | 0 | 00:30 | 00:30 |
+| W5 | 7. verify + live-consumer checks | skill:folder-reorganization | standard | <exact model> / <effort> | pending | pending | — | — | no | — | 0 | 00:30 | 00:30 |
+| W6 | 8. Update prompts, hand settings to the owner, resume automations | skill:folder-reorganization | standard | <exact model> / <effort> | pending | pending | — | — | no | — | 0 | 00:20 | 00:20 |
+| W7 | 9. Report, external references, capture learning | skill:folder-reorganization | standard | <exact model> / <effort> | pending | pending | — | — | no | — | 0 | 00:20 | 00:20 |
+| **Total (all tasks)** | 9 | | | | | | | | | — | | 03:10 | |
+| **Total (remaining/not completed)** | 9 | | | | | | | | | | | | 03:10 |
+| **Remaining SLA to complete all tasks (critical path)** | 1 → 9 | | | | | | | | | | | | 03:10 |
+
+Columns, status values and Validation labels: "Tasks table contract" in
+`tool-subagents/agent-orchestrator.md`. A breached row stays, set to `failed`.
 
 # CONTEXT_STATE.md
 
