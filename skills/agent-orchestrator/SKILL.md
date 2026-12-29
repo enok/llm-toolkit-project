@@ -178,6 +178,7 @@ Any LLM tool loading only this skill still owes all of these duty sets from
 
 - Anchor every ledger edit (`TASKS_TABLE.md`, `CONTEXT_STATE.md`) to the current run's own section or unique row text, never to a bare row number, and assert the neighbouring rows before writing. (sig: coordination/ledger-row-edit-not-scoped-to-session)
 - Re-derive any count that gates a decision with a deterministic command instead of accepting a lane's summary.
+- Name the exemption in `Complexity` before the root runs a light inventory, hash or scan inline. Needing the user's machine is not by itself a root-only-tool exemption, because lanes can reach the device-bridge tools. (sig: tier-misassignment/inline-light-read-without-named-exemption)
 
 ## Related
 
