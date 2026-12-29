@@ -73,7 +73,7 @@ inspection at any time (for example in a script or CI step).
 | Codex | `~/.agents/skills/<name>` -- one link per skill directory (shared with Cursor and Windsurf) | `~/.codex/agents` -> `tool-subagents/.generated/codex/` (rendered from the `.md` by the installer; a legacy link to `tool-subagents/` is re-pointed) | `~/.codex/AGENTS.md` (managed block; created if missing or empty) |
 | Cursor | `~/.agents/skills/<name>` (shared; no `~/.cursor/skills` link) | `~/.cursor/agents` -> `tool-subagents/` | None -- Cursor has no global rules file. The script prints the directive text to paste into **Cursor Settings > Rules > User Rules**. |
 | Windsurf | `~/.agents/skills/<name>` (shared; no `~/.codeium/windsurf/skills` link) | -- | `~/.codeium/windsurf/memories/global_rules.md` (managed block; directories created if missing) |
-| Gemini CLI | `~/.gemini/skills` -> `skills/` | -- | `~/.gemini/GEMINI.md` (managed block) |
+| Gemini CLI | `~/.gemini/skills/<name>` -- one link per skill directory inside a real `~/.gemini/skills` directory | -- | `~/.gemini/GEMINI.md` (managed block) |
 | OpenCode | `~/.config/opencode/skills` -> `skills/` | -- | -- |
 | Antigravity | `~/.gemini/antigravity/skills` -> `skills/` | -- | -- |
 
@@ -97,8 +97,10 @@ your home directory and not into the toolkit checkout. An older install left
 that link with a real directory plus per-skill links (only the link is
 removed; the toolkit's `skills/` is untouched). An existing real
 `~/.claude/skills` directory keeps all its contents and only gains the links.
-Gemini CLI, OpenCode and Antigravity still use one directory link to
-`skills/`.
+`~/.gemini/skills` works the same way. Other tools install their own skills
+there, so the folder is often a real one: never replace it as a whole, which
+would hide those skills from Gemini. OpenCode and Antigravity still use one
+directory link to `skills/`.
 
 On Windows, a link is a directory junction (`New-Item -ItemType
 Junction`) -- no admin rights or Developer Mode required. On non-Windows
@@ -175,8 +177,9 @@ contents, so pulling toolkit updates (new skills, an updated
 `tool-subagents/agent-orchestrator.md`, and so on) is visible to every
 tool immediately for the linked agents directories and for edits to an
 existing skill. A skill added or removed in the toolkit is NOT visible to
-Claude Code, Codex, Cursor or Windsurf until the installer runs again,
-because `~/.claude/skills` and `~/.agents/skills` hold one link per skill:
+Claude Code, Codex, Cursor, Windsurf or Gemini CLI until the installer runs
+again, because `~/.claude/skills`, `~/.agents/skills` and `~/.gemini/skills`
+hold one link per skill:
 run `scripts/install-global-surfaces.sh --apply` (PowerShell:
 `scripts/install-global-surfaces.ps1 -Apply`).
 
@@ -185,7 +188,8 @@ Re-run with `--apply`/`-Apply` when:
 - A new tool's home directory now exists and you want it picked up
   (`auto` mode only re-scans on each run).
 - A skill was added or removed in the toolkit (the user-level roots
-  `~/.claude/skills` and `~/.agents/skills` need one link per skill).
+  `~/.claude/skills`, `~/.agents/skills` and `~/.gemini/skills` need one link
+  per skill).
 - `scripts/templates/global-agent-directive.md` changed and you want the
   managed block in each global instruction file to reflect it.
 
