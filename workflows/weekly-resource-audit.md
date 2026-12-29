@@ -180,6 +180,9 @@ End the report with the `Self-improvement:` line from
 
 - A family model name (`opus`) in the CSV hides which version raced; record the
   exact id, or every later audit treats the row as stale.
+- Switching the schedule to another model makes every row raced on the old one
+  stale, and keep or remove verdicts then hold only for the new model. Confirm
+  with the owner that it is the model the resources are mainly used with.
 - Probe rows (plain arm graded, no with-arm count) are not races; the plan puts
   them first so they get a full race.
 - The current set survived earlier removals, so its lift is biased upward;
