@@ -25,7 +25,7 @@ The toolkit is the single source of truth. Consumer projects link to it (symlink
 | Rubrics | `rubrics/` | Architecture severity calls and the technical-content scoring rubric |
 | Integrations | `integrations/` | Jira, Confluence, AWS CLI, Slack CLI and monday.com setup guides |
 | Clients | `clients/` | Provider overlay guidance and client sync commands |
-| Learnings | `learnings/` | Short-lived intake for lessons whose owning skill, rule or workflow is not yet clear; migrated and deleted (normally empty) |
+| Learnings | `learnings/` | Closed to new files: lessons go into the skill, rule or workflow that owns them |
 | Scripts | `scripts/` | Setup, link repair, sync, machine bootstrap, security gate, index validation, changed-code quality gate, LLM-surface scan, PDF export, plugin catalog and scan (`scripts/plugins.py`, guide `docs/plugins.md`) |
 | Tests and CI | `tests/`, `.github/workflows/` | Unit tests for the validators and scripts, and GitHub Actions that run the full gate on every pull request and on `main` |
 | Knowledge base | `kb/`, `scripts/kb.py` | Local vector index of this toolkit plus a pending inbox; agents search it first and write reusable knowledge back (`rules/knowledge-base.md`) |
@@ -41,7 +41,7 @@ workflows/         manually invoked procedures (<= 12,000 characters each)
 skills/            on-demand capabilities
 tool-subagents/    reusable subagent prompts (.md; Codex TOML generated, not committed)
 rubrics/           review scoring and checklists
-learnings/         short-lived lesson intake (learnings/INDEX.md: pending items)
+learnings/         closed to new files; lessons go into the owning asset
 
 .agents/skills .claude/skills                                                 -> skills/
 .agent/skills .gemini/skills .opencode/skills                                 -> skills/
@@ -230,7 +230,7 @@ The gate checks skill frontmatter, referenced paths, the 12,000-character workfl
 - `docs/catalog/workflows.md`, `skills/README.md`, `rules/README.md`, `tool-subagents/README.md` - catalogs
 - `docs/README.md` - index of the guides in `docs/`
 - `docs/diagrams/README.md` - the architecture figures, their alt text and how to re-render them
-- `learnings/INDEX.md` - pending learning intake items (normally none)
+- `learnings/INDEX.md` - leftover learning items awaiting migration (normally none)
 - `docs/knowledge-base.md` - local vector knowledge base: setup, CLI, scheduled sync
 - `docs/plugins.md` - plugin catalog, security scan, recommend, and decision register (`scripts/plugins.py`)
 - `docs/tool-compatibility-paths.md` - provider path map

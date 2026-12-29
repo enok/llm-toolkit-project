@@ -8,10 +8,11 @@ This repository is the shared source of truth for local LLM-assisted development
 
 Apply these to every task.
 
-### 1. Knowledge Base First, Then Learnings
+### 1. Knowledge Base First, Save And Load What You Learn
 
 - Query the toolkit knowledge base (`python3 scripts/kb.py search`) before reading catalog or source files, open only what the hits point to, and write reusable knowledge back through the intake gate (`rules/knowledge-base.md`); when it is unreachable, say so and read directly.
-- Then read the owning asset's `## Known pitfalls` for the task, and `learnings/INDEX.md` for pending intake items (`rules/error-driven-learning.md`).
+- Then read the owning asset's `## Known pitfalls` for the task.
+- Every session saves its new reusable knowledge to the knowledge base and the owning asset, never to `learnings/`, and loads it at once (`rules/error-driven-learning.md`).
 - Every non-trivial workflow or agent run also closes the self-improvement loop: preflight known pitfalls, capture mistakes with stable signatures, record the run, promote recurring mistakes, and read the trend (`rules/workflow-self-improvement.md`, `workflows/run-retrospective.md`).
 
 ### 2. Think Before Coding
@@ -77,7 +78,7 @@ llm-toolkit-project/
 ├── rubrics/                   # Architecture and technical-content rubrics
 ├── integrations/              # Jira, Confluence, AWS CLI, Slack CLI
 ├── clients/                   # Provider overlay guidance and sync commands
-├── learnings/                 # Short-lived lesson intake (INDEX.md: pending items)
+├── learnings/                 # Closed to new files; lessons go into the owning asset
 ├── kb/                        # Local vector knowledge-base runtime (Docker); CLI scripts/kb.py, guide docs/knowledge-base.md
 ├── docs/                      # Guides indexed in docs/README.md; workflow catalog in docs/catalog/; docs/llm/ is this repo's own LLM config
 ├── scripts/                   # Setup, sync, validation, security gate, quality gate, PDF export, plugin catalog (plugins.py, guide docs/plugins.md), token accounting (token_usage.py), task result cache (task_cache.py)
@@ -211,11 +212,11 @@ npm run validate
 git ls-files | grep -E ' \([0-9]+\)\.' && echo "BLOCKED: remove duplicate files" && exit 1
 ```
 
-If a validation failure reveals a reusable toolchain gotcha, write it into its owning asset (`workflows/capture-learning.md`) after user approval.
+If a validation failure reveals a reusable toolchain gotcha, write it into its owning asset (`workflows/capture-learning.md`).
 
 ## After Completing Tasks
 
 - If code changed, run the **changed-code-quality-gate** workflow before **ticket-review** or **pre-pr-check** can pass.
-- Before adding any new skill, workflow, agent or rule, pass `workflows/resource-value-check.md` (mandatory; learnings are exempt).
+- Before adding any new skill, workflow, agent or rule, pass `workflows/resource-value-check.md` (mandatory).
 - If rules, workflows, skills, or subagents changed, update the indexes (`README.md`, `INTENTS.md`, the folder `README.md`, and this file when a rule, a mandatory route or a validation command changes) in the same change; consumer repos using links get updates automatically.
 - Keep root `AGENTS.md`, `README.md`, and `INTENTS.md` as indexes, not playbooks (`skills/llm-context-engineering/SKILL.md`).

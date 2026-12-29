@@ -17,7 +17,7 @@ Use progressive disclosure:
 2. **Rules** — short behavioral constraints that apply broadly.
 3. **Workflows** — manually invoked step-by-step procedures.
 4. **Skills** — automatically matched capabilities with optional references/templates/scripts.
-5. **Known pitfalls** — trial-and-error lessons in the owning asset; `learnings/` holds only short-lived intake whose owner is not yet clear.
+5. **Known pitfalls** — trial-and-error lessons in the owning asset; `learnings/` takes no new files.
 
 ## Decisions
 
@@ -27,7 +27,7 @@ Use progressive disclosure:
 | Specialized repeatable task | Skill |
 | Human-triggered runbook | Workflow |
 | One-off project detail | Consumer repo docs or `docs/llm/` |
-| Failed attempts and happy path | `## Known pitfalls` of the owning asset (intake in `learnings/` until the owner is clear) |
+| Failed attempts and happy path | `## Known pitfalls` of the owning asset (never a new file in `learnings/`) |
 | Provider-specific discovery | Thin compatibility pointer or symlink |
 
 ## Checklist
@@ -48,7 +48,7 @@ Use progressive disclosure:
 
 ## When not to use shared toolkit files
 
-If guidance contains real internal hostnames, Jira ticket IDs, customer data, repo-specific commands, or product-specific business rules, place it in the consumer repository or in a learning with enough context to remain evidence rather than policy.
+If guidance contains real internal hostnames, Jira ticket IDs, customer data, repo-specific commands, or product-specific business rules, place it in the consumer repository (its `docs/llm/`), with enough context to remain evidence rather than policy.
 
 ## Known pitfalls
 

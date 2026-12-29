@@ -1,16 +1,8 @@
 # Learnings
 
-Short-lived intake for trial-and-error lessons whose owning skill, rule or workflow is not yet clear. A lesson whose owner is clear is written straight into that owner (a skill `## Known pitfalls` bullet or reference, one workflow bullet, or one rule line) and gets no file here. This directory therefore normally holds only this README and [`INDEX.md`](./INDEX.md).
+**Closed to new files.** Every session writes what it learned into the knowledge base and into the skill, rule, workflow, agent or script that owns it (`workflows/capture-learning.md`, `rules/error-driven-learning.md`), where it is loaded and used. This directory normally holds only this README and [`INDEX.md`](./INDEX.md).
 
-> **Entry point:** [`INDEX.md`](./INDEX.md) lists the pending intake items (normally none). Governance is in `rules/error-driven-learning.md` and `skills/error-driven-learning/SKILL.md` (always-on). Capture is via `workflows/capture-learning.md`.
-
-## How it works
-
-1. An LLM (any tool) hits a problem and recovers after multiple attempts.
-2. It writes the lesson into the asset that owns it; only when no owner is clear does it capture an intake file here, with its `INDEX.md` line.
-3. The intake file is migrated into its owner and deleted, together with its `INDEX.md` line, in the change that migrates it — at the latest in the next toolkit maintenance pass. A migrated learning never keeps its file, and nothing may reference a learning file that does not exist.
-
-**This is not tool-specific.** Any LLM that can read files benefits.
+An item that still turns up here (for example from an older branch) is migrated into its owner and deleted, together with its `INDEX.md` line, in the same change. Nothing may reference a learning file that does not exist. The format below is kept so the validators can check such leftovers.
 
 ## Intake file format
 
