@@ -59,13 +59,19 @@ click.
 - **Archive.** Item menu in Recents -> Archive, matched by the ID in the URL.
   Archive is reversible (Archived filter), so it is the default for finished
   or superseded sessions.
-- **Archive in Recents (observed 2026-12-29).** The list held every session,
-  chats inside projects included, with its link in the page tree. Select mode
-  had no bulk Archive, only pin, unread, project, section and Delete; Archive was in each item's own menu, with the key `A` while the menu is
-  open (safer than clicking next to Delete). Claude in Chrome refused scripts on
-  the page, so read the list with the page tools. The first archive opened a
-  "Sign in to continue" device check: only the owner completes it, so ask for it
-  before starting a long archive run.
+- **Archive many sessions at once (observed 2026-12-29, 112 sessions).** In the
+  library page's Chats tab, right-click the first row and choose Select, scroll
+  to the last row of the range and shift-click its checkbox. Compare the
+  "N selected" count with your approved list before you click the Archive icon;
+  Delete is the icon beside it. The list is sorted by last update and includes
+  chats inside projects. Stop each range before a row marked Shared. The archive
+  runs for some seconds and ends with "N chats archived" and an Undo button.
+  - An older layout seen the same day (Recents with a Select button) had no bulk
+    Archive. There, use each item's own menu, with the key `A` while it is open.
+  - The first archive opened a "Sign in to continue" device check. Only the owner
+    can complete it, so ask for it before a long archive run.
+  - Claude in Chrome refused scripts on the page in auto mode; read the list with
+    the page tools.
 - **Read a session in the browser.** Page-text extraction returned a single
   message of a long chat (seen in several chats of one run). Find the
   "Message N of M" articles in the page tree and read each one by its element
