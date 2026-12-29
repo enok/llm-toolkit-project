@@ -90,7 +90,7 @@ git commit -m "docs: Add learning — <short description>"
 ### 9. Load it now
 
 1. In this session: re-read the changed asset and apply it from here on.
-2. After the merge: refresh every machine (`docs/global-install.md` "Load new knowledge on every machine").
+2. After the merge: update every client on every machine, and hand over the commands for what you cannot reach (`docs/global-install.md` "After every toolkit merge").
 3. Report what was saved, where, and each machine or knowledge base not reached.
 
 ### 10. Process what `learnings/` holds (every toolkit pull request)
