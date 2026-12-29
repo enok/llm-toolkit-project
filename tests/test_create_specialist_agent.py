@@ -266,6 +266,29 @@ class CodexTomlGenerationTests(unittest.TestCase):
             for key in ("name", "description", "developer_instructions"):
                 self.assertTrue(parsed.get(key), f"{toml_file.name}: {key}")
 
+    def test_claude_and_cursor_render_reject_a_file_without_frontmatter(self) -> None:
+        repo = self.root / "repo"
+        (repo / "scripts").mkdir(parents=True)
+        for name in ("create-specialist-agent.js", "subagent-render.js"):
+            shutil.copy(REPO_ROOT / "scripts" / name, repo / "scripts" / name)
+        source = repo / "tool-subagents" / "plain.md"
+        source.parent.mkdir()
+        for provider in ("claude", "cursor"):
+            for text, code in (("No frontmatter\n", 1), ("\ufeff---\nname: plain\nmodel: inherit\n---\n\nBody\n", 0)):
+                with self.subTest(provider=provider, code=code):
+                    source.write_text(text, encoding="utf-8")
+                    out = self.root / f"{provider}-{code}"
+                    result = subprocess.run(
+                        ["node", str(repo / "scripts" / "create-specialist-agent.js"),
+                         "--apply-subagents", provider, "--target", str(out)],
+                        cwd=repo, capture_output=True, text=True, timeout=60,
+                    )
+                    self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+                    if code:
+                        self.assertIn("has no YAML frontmatter", result.stderr)
+                    else:
+                        self.assertNotIn("inherit", (out / "plain.md").read_text(encoding="utf-8"))
+
     def test_subagents_check_warns_on_a_stale_codex_link(self) -> None:
         repo = self.root / "repo"
         (repo / "scripts").mkdir(parents=True)
