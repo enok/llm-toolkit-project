@@ -41,15 +41,19 @@ def table_row(cells):
 
 
 def row(num, wave, status, tokens, sla, remaining, assets="skill:example-skill · script:scripts/example_check.py",
-        kb="no", complexity=None, model=None):
+        kb="no", complexity=None, model=None, validation=None, task=None):
     # Alternate tiers by row so a default table passes the distinct-value check.
     if complexity is None:
         complexity = "light" if num % 2 else "standard"
     if model is None:
         model = "Claude Haiku 5.5 / low" if complexity.startswith("light") else "Claude Sonnet 5.5 / medium"
+    if validation is None:
+        validation = "PASS" if status == "completed" else "pending"
+    if task is None:
+        task = f"{num}. Task {num}"
     return table_row([
-        str(num), wave, f"Task {num}", assets, kb, complexity, model, status,
-        "first-pass; notes/out.md", "—", "—", tokens, "0", sla, remaining,
+        wave, task, assets, complexity, model, status, validation,
+        "first-pass; notes/out.md", "—", kb, tokens, "0", sla, remaining,
     ])
 
 
@@ -58,7 +62,7 @@ def footer(
     path="3 → 4", path_sla="00:12",
 ):
     def line(label, third, tok="", sla_cell="", rem=""):
-        return table_row([label, "", str(third), "", "", "", "", "", "", "", "", tok, "", sla_cell, rem])
+        return table_row([label, str(third), "", "", "", "", "", "", "", "", tok, "", sla_cell, rem])
 
     return [
         line("Total (all tasks)", count, tokens, sla),
@@ -208,13 +212,13 @@ class CheckTasksTableTests(unittest.TestCase):
 
     def test_misordered_columns_fail(self) -> None:
         header = list(COLUMNS)
-        header[3], header[4] = header[4], header[3]
+        header[2], header[3] = header[3], header[2]
         self.assert_fails(ledger(header=header), "out of order")
 
     def test_row_with_missing_cell_fails(self) -> None:
         rows = default_rows()
         rows[1] = table_row(rows[1].strip("| ").split(" | ")[:-1])
-        self.assert_fails(ledger(rows=rows), "row 2: has 14 cells, expected 15")
+        self.assert_fails(ledger(rows=rows), "row 2: has 13 cells, expected 14")
 
     def test_bad_wave_empty_assets_and_status_fail(self) -> None:
         rows = default_rows()
@@ -401,7 +405,45 @@ class CheckTasksTableTests(unittest.TestCase):
     def test_vector_db_used_must_say_yes_or_no(self) -> None:
         rows = default_rows()
         rows[0] = row(1, "W0", "completed", "10.0K", "00:05", "00:00", kb="—")
-        self.assert_fails(ledger(rows=rows), "Vector DB used")
+        self.assert_fails(ledger(rows=rows), "Used vector DB")
+
+    def test_task_must_start_with_a_unique_row_number(self) -> None:
+        rows = default_rows()
+        rows[1] = row(2, "W1", "completed", "20.5K", "00:20", "00:00", task="Task without a number")
+        self.assert_fails(ledger(rows=rows), "row (table line 2): Task", "must start with the row number")
+        rows[1] = row(2, "W1", "completed", "20.5K", "00:20", "00:00", task="1. Reused number")
+        self.assert_fails(ledger(rows=rows), "duplicate row number 1")
+
+    def test_validation_labels(self) -> None:
+        for validation in ("PASS", "PASS (iteration 2 of 5)", "machine-verified", "n/a (validator)"):
+            with self.subTest(accepted=validation):
+                rows = default_rows()
+                rows[1] = row(2, "W1", "completed", "20.5K", "00:20", "00:00", validation=validation)
+                code, out = self.run_check(ledger(rows=rows))
+                self.assertEqual(code, 0, out)
+                self.assertIn("0 fail, 0 warn", out)
+        for validation in ("looks good", "passed", "pass-ish"):
+            with self.subTest(rejected=validation):
+                rows = default_rows()
+                rows[1] = row(2, "W1", "completed", "20.5K", "00:20", "00:00", validation=validation)
+                self.assert_fails(ledger(rows=rows), "row 2: Validation")
+
+    def test_completed_row_needs_a_verdict(self) -> None:
+        for validation in ("pending", "FAIL", "—", ""):
+            with self.subTest(validation=validation):
+                rows = default_rows()
+                rows[1] = row(2, "W1", "completed", "20.5K", "00:20", "00:00", validation=validation)
+                self.assert_fails(ledger(rows=rows), "row 2: Status completed requires a Validation verdict")
+
+    def test_weak_validation_on_a_completed_row_warns(self) -> None:
+        for validation in ("self, at source", "reviewed, not re-run", "unvalidated"):
+            with self.subTest(validation=validation):
+                rows = default_rows()
+                rows[1] = row(2, "W1", "completed", "20.5K", "00:20", "00:00", validation=validation)
+                code, out = self.run_check(ledger(rows=rows))
+                self.assertEqual(code, 0, out)
+                self.assertIn("WARN", out)
+                self.assertIn("does not complete a task", out)
 
     def test_sla_at_cap_passes(self) -> None:
         rows = default_rows()
@@ -428,6 +470,15 @@ class CheckTasksTableTests(unittest.TestCase):
         code, out = self.run_check(LEGACY, "--strict")
         self.assertEqual(code, 1, out)
         self.assertIn("FAIL Old row header: legacy schema", out)
+
+    def test_numbered_15_column_header_is_legacy(self) -> None:
+        old = ("## Session: Older\n\n| # | Wave | Task | Assets | Vector DB used |\n"
+               "| --- | --- | --- | --- | --- |\n| 1 | W0 | Do it | none (inline) | no |\n")
+        code, out = self.run_check(old)
+        self.assertEqual(code, 0, out)
+        self.assertIn("WARN Older row header: legacy schema (| # | Wave | Task | ...)", out)
+        code, out = self.run_check(old, "--strict")
+        self.assertEqual(code, 1, out)
 
     def test_session_filter_selects_sections(self) -> None:
         good = ledger(name="alpha run")

@@ -486,7 +486,7 @@ against one shared task state. This is mandatory in every mode, not optional:
   Read-modify-write the whole file: update the rows your run owns, keep every
   other chat's rows intact — merge, never clobber, and never renumber or drop
   rows another session wrote. Refresh the last-updated stamp on every write.
-- **Exact schema** — the 15-column table, assets manifest, and three footer
+- **Exact schema** — the 14-column table, assets manifest, and three footer
   rows defined in "Tasks table contract" below; the same table serves chat
   prints and this file; a notification mirror carries what the route's
   approval names (the full table only when that is what was approved). `SLA` and `Remaining SLA` are time allotments (HH:MM), not
@@ -586,25 +586,33 @@ and ends with the same three footer rows.
 
 ### Columns: all of them, every print
 
-The table has exactly these 15 columns, in this order, in every normal-mode
+The table has exactly these 14 columns, in this order, in every normal-mode
 chat print, in `TASKS_TABLE.md`, and in a notification mirror whose approval
 names the full table. The only
 exception is the LOA chat print (above):
 
-| # | Wave | Task | Assets | Vector DB used | Complexity | Model/Effort | Status | Evidence | PR link(s) | CI/CD run link(s) | Tokens | % Complete | SLA | Remaining SLA |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Wave | Task | Assets | Complexity | Model/Effort | Status | Validation | Evidence | PR/CI links | Used vector DB | Tokens | % Complete | SLA | Remaining SLA |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 - **No column is dropped, merged, or renamed to save width.** A print missing a
   column is a defect even when every cell in it is empty; empty cells read `—`.
   Narrow hosts may abbreviate cell content (`wf:` for `workflow:`), never the
   column set.
+- **Older ledgers.** A section written with the earlier 15 columns (first column
+  `#`) stays readable: the checker reports it as legacy, a warning unless
+  `--strict`. Convert your own open section when you next write it; never
+  rewrite another session's section.
 - `Wave`: `W0`, `W1`, and so on. Rows that share a wave run in parallel; this
   column is where parallel-by-default is visible.
+- `Task`: the row number, a dot, and the task, for example
+  `4. Implement module B`. The number is the row's identity: the critical path,
+  the print triggers and `yes - via row N` point to it. It is unique in the
+  section and never reused.
 - `Assets`: the toolkit assets the row uses, each prefixed by kind and joined by
   ` · `: `skill:<name>`, `rule:<name>`, `workflow:<name>`, `agent:<name>`,
   `script:<path>`, `INTENTS`. A row that genuinely uses none says
   `none (inline)`.
-- `Vector DB used`: whether the task read the project's vector knowledge base
+- `Used vector DB`: whether the task read the project's vector knowledge base
   and that reading fed the work: `yes - N searches; <what was used>`,
   `yes - via row N` when it relies on another row's findings, or `no`. A search
   made only to verify the knowledge base is `no (test searches only)`; indexing
@@ -627,6 +635,13 @@ exception is the LOA chat print (above):
 - `Status`: `pending`, `running`, `validating`, `refining`, `blocked`,
   `paused`, `completed`, `failed`, or `escalated`. Older wording elsewhere maps
   onto these: `in progress` means `running`, `done` means `completed`.
+- `Validation`: the evidence label from `workflows/task-quality-loop.md`, plus a
+  short detail when useful: `PASS` or `FAIL` (a separate agent reached the
+  source), `reviewed, not re-run`, `machine-verified`, `self, at source`,
+  `unvalidated`; `pending` until a verdict exists; `n/a (validator)` on a row
+  that is itself the validation. A `completed` row never shows `pending`, `FAIL`
+  or `—`.
+- `PR/CI links`: the pull request and CI run links, joined by ` · `.
 - `Tokens`: tokens the task actually spent (see "Tokens per task" below).
 - `SLA`: the baseline allotment (HH:MM) fixed at split time, at most 00:30. It
   is the budget the SLA-breach rule measures elapsed time against, so it is not
@@ -638,7 +653,7 @@ exception is the LOA chat print (above):
 
 The table always ends with these three footer rows, in this order:
 
-| Footer row (first cell) | Third cell | `Tokens` cell | `SLA` cell | `Remaining SLA` cell |
+| Footer row (`Wave` cell) | `Task` cell | `Tokens` cell | `SLA` cell | `Remaining SLA` cell |
 | --- | --- | --- | --- | --- |
 | `Total (all tasks)` | row count | sum of all rows | sum of baselines | — |
 | `Total (remaining/not completed)` | count of non-completed rows | — | — | sum of `Remaining SLA` |
@@ -708,7 +723,7 @@ Measure, by kind of row:
 
 ### Print cadence: the whole table, every time
 
-Print the full table (the manifest, all 15 columns, every row this run owns,
+Print the full table (the manifest, all 14 columns, every row this run owns,
 and the three footer rows):
 
 1. after planning, before the first dispatch;
@@ -1093,7 +1108,7 @@ Safety notes:
 ```
 
 Include the tasks table in the same response, in the exact shape defined in
-"Tasks table contract" (manifest, 15 columns, three footer rows), ordered to
+"Tasks table contract" (manifest, 14 columns, three footer rows), ordered to
 maximize safe parallelism (independent tasks in the same wave; a task with no
 unmet dependency starts in the earliest possible wave). What the columns carry
 for each row:

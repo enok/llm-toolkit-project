@@ -3,7 +3,7 @@
 
 The contract lives in tool-subagents/agent-orchestrator.md, section "Tasks table
 contract: columns, assets, tokens, prints, checkpoints (MANDATORY)". This script
-is the mechanical guard for it: 15 exact columns, per-row cell rules, the three
+is the mechanical guard for it: 14 exact columns, per-row cell rules, the three
 footer rows with their arithmetic, and the assets manifest above the table.
 
 Usage:
@@ -25,10 +25,12 @@ import sys
 from pathlib import Path
 
 COLUMNS = (
-    "#", "Wave", "Task", "Assets", "Vector DB used", "Complexity", "Model/Effort", "Status",
-    "Evidence", "PR link(s)", "CI/CD run link(s)", "Tokens", "% Complete", "SLA", "Remaining SLA",
+    "Wave", "Task", "Assets", "Complexity", "Model/Effort", "Status", "Validation",
+    "Evidence", "PR/CI links", "Used vector DB", "Tokens", "% Complete", "SLA", "Remaining SLA",
 )
-LEGACY_PREFIX = ("#", "task", "model/effort")
+# Earlier formats start with a `#` column: the short `| # | Task | Model/Effort |`
+# table and the numbered `| # | Wave | Task |` one that preceded this contract.
+LEGACY_PREFIXES = (("#", "task", "model/effort"), ("#", "wave", "task"))
 STATUSES = frozenset({
     "pending", "running", "validating", "refining", "blocked", "paused",
     "completed", "failed", "escalated",
@@ -42,8 +44,16 @@ FOOTERS = (
 FOOTER_KEYS = tuple(f.casefold() for f in FOOTERS)
 MAX_SLA_MINUTES = 30
 
-C_NUM, C_WAVE, C_TASK, C_ASSETS, C_KB, C_COMPLEXITY, C_MODEL, C_STATUS = 0, 1, 2, 3, 4, 5, 6, 7
-C_TOKENS, C_SLA, C_REMAINING = 11, 13, 14
+C_WAVE, C_TASK, C_ASSETS, C_COMPLEXITY, C_MODEL, C_STATUS, C_VALIDATION = 0, 1, 2, 3, 4, 5, 6
+C_KB, C_TOKENS, C_SLA, C_REMAINING = 9, 10, 12, 13
+
+# Evidence labels of workflows/task-quality-loop.md, plus the two states a row has without one.
+VALIDATIONS = (
+    "pass", "fail", "reviewed, not re-run", "machine-verified", "self, at source", "unvalidated",
+    "pending", "n/a",
+)
+OPEN_VALIDATIONS = frozenset({"pending", "fail"})
+WEAK_VALIDATIONS = frozenset({"reviewed, not re-run", "self, at source", "unvalidated"})
 
 COMPLEXITY_TIERS = ("light", "standard", "deep")
 # Model/Effort names the exact model that ran and its effort: "<model name with version> / <effort>".
@@ -64,6 +74,7 @@ MIN_ROWS_FOR_DISTINCT_CHECK = 3
 SESSION_RE = re.compile(r"^##\s+Session:")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 WAVE_RE = re.compile(r"^W\d+$")
+TASK_NUMBER_RE = re.compile(r"^(\d+)\.\s+\S")
 HHMM_RE = re.compile(r"^(\d{2,3}):([0-5]\d)$")
 TOKEN_RE = re.compile(r"^(~?)(\d+(?:\.\d)?)([KM])$")
 EST_RE = re.compile(r"^est\.\s*\S")
@@ -147,7 +158,7 @@ def split_sections(text: str, default_label: str) -> list:
 
 
 def find_table(lines: list):
-    """Return (start_index, table_lines) of the first table whose first header cell is `#`."""
+    """Return (start_index, table_lines) of the first table whose first header cell is `Wave` (or the older `#`)."""
     runs = []
     run = []
     start = 0
@@ -170,7 +181,7 @@ def find_table(lines: list):
     if run:
         runs.append((start, run))
     for start, run in runs:
-        if norm(split_cells(run[0])[0]) == "#":
+        if norm(split_cells(run[0])[0]) in ("wave", "#"):
             return start, run
     return None
 
@@ -190,6 +201,20 @@ def parse_status(cell: str):
     word = re.match(r"[a-z]+", bare(cell).strip("`_").casefold())
     if word and word.group(0) in STATUSES:
         return word.group(0)
+    return None
+
+
+def parse_task_number(cell: str):
+    match = TASK_NUMBER_RE.match(bare(cell))
+    return match.group(1) if match else None
+
+
+def parse_validation(cell: str):
+    """Return the label a Validation cell starts with, or None."""
+    text = norm(cell)
+    for name in VALIDATIONS:
+        if text == name or (text.startswith(name) and not text[len(name)].isalnum() and text[len(name)] != "-"):
+            return name
     return None
 
 
@@ -310,8 +335,20 @@ def check_model_spread(facts: list, add) -> None:
             "assign each row its own tier and model (distinct-value check)")
 
 
+def check_validation(cell: str, status, label: str, add) -> None:
+    """Validation holds a known evidence label, and a completed row has a verdict."""
+    validation = parse_validation(cell)
+    empty = bare(cell) in ("", "\u2014", "-")
+    if validation is None and not empty:
+        add("FAIL", label, f"Validation '{short(cell)}' must start with one of: " + "; ".join(VALIDATIONS))
+    elif status == "completed" and (empty or validation in OPEN_VALIDATIONS):
+        add("FAIL", label, f"Status completed requires a Validation verdict, got '{short(cell) or 'empty'}'")
+    elif status == "completed" and validation in WEAK_VALIDATIONS:
+        add("WARN", label, f"Validation '{short(cell)}' does not complete a task (workflows/task-quality-loop.md)")
+
+
 def check_task_row(cells: list, label: str, manifest: str, add):
-    """Check one 15-cell task row; return its parsed facts for the footer arithmetic."""
+    """Check one 14-cell task row; return its parsed facts for the footer arithmetic."""
     facts = {"status": None, "tokens": None, "sla": None, "rem": None,
              "tier": None, "model": bare(cells[C_MODEL]).casefold()}
     if not WAVE_RE.match(cells[C_WAVE]):
@@ -325,7 +362,7 @@ def check_task_row(cells: list, label: str, manifest: str, add):
 
     kb = norm(cells[C_KB])
     if not (kb.startswith("yes") or kb.startswith("no")):
-        add("FAIL", label, f"Vector DB used '{short(cells[C_KB])}' must start with 'yes' (what was used) or 'no'")
+        add("FAIL", label, f"Used vector DB '{short(cells[C_KB])}' must start with 'yes' (what was used) or 'no'")
     tier = norm(cells[C_COMPLEXITY]).split(" ", 1)[0].rstrip(":,;")
     if tier not in COMPLEXITY_TIERS:
         add("FAIL", label, f"Complexity '{short(cells[C_COMPLEXITY])}' must start with one of: " + ", ".join(COMPLEXITY_TIERS))
@@ -339,6 +376,7 @@ def check_task_row(cells: list, label: str, manifest: str, add):
     if status is None:
         add("FAIL", label, f"Status '{short(cells[C_STATUS])}' is not one of: " + ", ".join(sorted(STATUSES)))
     terminal = status in TERMINAL
+    check_validation(cells[C_VALIDATION], status, label, add)
 
     sla = parse_hhmm(cells[C_SLA])
     rem = parse_hhmm(cells[C_REMAINING])
@@ -456,12 +494,12 @@ def check_section(section: Section, strict: bool) -> list:
     header = split_cells(run[0])
     header_norm = [norm(c) for c in header]
 
-    if tuple(header_norm[:3]) == LEGACY_PREFIX:
+    if tuple(header_norm[:3]) in LEGACY_PREFIXES:
         add("FAIL" if strict else "WARN", "header",
-            "legacy schema (| # | Task | Model/Effort |); migrate to the 15-column Tasks table contract")
+            f"legacy schema (| {' | '.join(header[:3])} | ...); migrate to the 14-column Tasks table contract")
         return findings
-    if header_norm[:2] != ["#", "wave"]:
-        add("FAIL", "header", "unrecognised table header (expected '| # | Wave | Task | ...')")
+    if header_norm[:2] != ["wave", "task"]:
+        add("FAIL", "header", "unrecognised table header (expected '| Wave | Task | Assets | ...')")
         return findings
 
     above = "\n".join([section.header] + section.lines[:start])
@@ -481,6 +519,7 @@ def check_section(section: Section, strict: bool) -> list:
     footer_seen = []
     footer_cells = {}
     task_count = 0
+    seen_numbers = set()
     rows_ok = header_ok
     for raw in body:
         cells = split_cells(raw)
@@ -501,8 +540,9 @@ def check_section(section: Section, strict: bool) -> list:
         if key.startswith("total") or key.startswith("remaining sla to complete"):
             add("FAIL", "footer", f"unrecognised footer row '{short(first)}'")
             continue
-        label = first or "?"
         task_count += 1
+        number = parse_task_number(cells[C_TASK]) if len(cells) > C_TASK else None
+        label = number or f"(table line {task_count})"
         if footer_seen:
             add("FAIL", label, "task row appears after the footer rows")
         if len(cells) != len(COLUMNS):
@@ -511,6 +551,11 @@ def check_section(section: Section, strict: bool) -> list:
             continue
         if not header_ok:
             continue
+        if number is None:
+            add("FAIL", label, f"Task '{short(cells[C_TASK])}' must start with the row number, e.g. '4. Implement module B'")
+        elif number in seen_numbers:
+            add("FAIL", label, f"duplicate row number {number}")
+        seen_numbers.add(number)
         facts.append(check_task_row(cells, label, above, add))
 
     for name in FOOTERS:
@@ -553,7 +598,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--session", default="",
                         help="check only sections whose '## Session:' header line contains this text (case-insensitive)")
     parser.add_argument("--strict", action="store_true",
-                        help="treat a legacy '| # | Task | Model/Effort |' table as FAIL instead of WARN")
+                        help="treat a table in an earlier format (first column '#') as FAIL instead of WARN")
     return parser
 
 

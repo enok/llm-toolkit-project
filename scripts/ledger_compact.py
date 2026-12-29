@@ -10,8 +10,8 @@ Selection rules:
 
 * A TASKS_TABLE section is archived when its `Total (remaining/not completed)`
   footer row says 0 and its session name is not in `--keep`. The count is the
-  first non-empty cell after the label, so both the current 15-column footer
-  (`| **Total (remaining/not completed)** |  | 0 | ... |`, count in the Task
+  first non-empty cell after the label, so both the current 14-column footer
+  (`| **Total (remaining/not completed)** | 0 | ... |`, count in the Task
   column) and the short form (`| Total (remaining/not completed) | 0 |`) work.
   Header wording such as "all waves complete" is never consulted: it can be
   stale while rows are still open. Footer-like lines inside code fences are

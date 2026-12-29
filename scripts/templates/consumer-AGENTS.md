@@ -73,9 +73,10 @@ the shared toolkit rules (`rules/request-orchestration.md`) and does not replace
    time so every delegated task gets a complexity tier, a concrete model,
    and a reasoning-effort tier. Cheapest capable tier wins; the session
    model is NOT the default for delegated work.
-3. **Tasks tables record what actually ran.** The table has the 15 columns
-   (`#`, `Wave`, `Task`, `Assets`, `Vector DB used`, `Complexity`, `Model/Effort`, `Status`, `Evidence`,
-   `PR link(s)`, `CI/CD run link(s)`, `Tokens`, `% Complete`, `SLA`,
+3. **Tasks tables record what actually ran.** The table has the 14 columns
+   (`Wave`, `Task`, `Assets`, `Complexity`, `Model/Effort`, `Status`,
+   `Validation`, `Evidence`, `PR/CI links`, `Used vector DB`, `Tokens`,
+   `% Complete`, `SLA`,
    `Remaining SLA`), three footer rows, and an assets manifest, and the
    FULL table is reprinted after every task completion (contract: "Tasks
    table contract" in the orchestrator prompt). `Complexity` holds the tier; `Model/Effort`

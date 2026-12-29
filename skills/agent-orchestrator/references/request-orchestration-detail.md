@@ -189,7 +189,7 @@ before the affected task can be marked done.
 - In normal mode the root stays on the strongest available model. In explicit
   LOA mode the parent remains a reconciliation/final checker while each async
   task uses the coordinator's economical, platform-confirmed tier mapping.
-- Present the delegation plan as the 15-column tasks table defined in `tool-subagents/agent-orchestrator.md` "Tasks table contract: columns, assets, tokens, prints, checkpoints" (wave, assets, model/effort, status, evidence, tokens, baseline and remaining SLA), so the user can see the fanout before it runs and track it while it runs. Do not restate or trim the columns here.
+- Present the delegation plan as the 14-column tasks table defined in `tool-subagents/agent-orchestrator.md` "Tasks table contract: columns, assets, tokens, prints, checkpoints" (wave, assets, model/effort, status, evidence, tokens, baseline and remaining SLA), so the user can see the fanout before it runs and track it while it runs. Do not restate or trim the columns here.
 - Inside a quality loop, escalate the producer one tier after 2 consecutive `reasoning`-classed failures; `mechanical` failures refine at the same tier.
 
 ## Per-task quality loop

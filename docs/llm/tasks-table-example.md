@@ -12,7 +12,7 @@ Every tasks table print of the agent-orchestrator is this complete, in the chat 
 
 1. **Header line:** session name, print number, timestamp with timezone, and what triggered the print (`planning`, `row 4 completed`, `row 6 blocked`, `final`, `resumed from <timestamp>`).
 2. **Manifest, five lines:** `Route`, `Rules in force`, `Agents` (each with its model), `Helpers`, and `Mirror` (the notification channel and whether the send succeeded; `none configured` when there is no mirror).
-3. **Table with all 15 columns, none dropped:** `# | Wave | Task | Assets | Vector DB used | Complexity | Model/Effort | Status | Evidence | PR link(s) | CI/CD run link(s) | Tokens | % Complete | SLA | Remaining SLA`. Empty cells read `—`.
+3. **Table with all 14 columns, none dropped:** `Wave | Task | Assets | Complexity | Model/Effort | Status | Validation | Evidence | PR/CI links | Used vector DB | Tokens | % Complete | SLA | Remaining SLA`. The Task cell starts with the row number (`4. Implement module B`). Empty cells read `—`.
 4. **Complexity cell:** the tier (`light`, `standard`, `deep`), then the trigger in italics for rows above the standard tier (`*(trigger: ...)*`) and the exemption in italics on root-inline rows (`*(exempt: ...)*`).
 5. **Model/Effort cell:** the exact model that runs the row and its effort, `<model name and version> / <effort>`; never a tier word, family alias or role.
 6. **Failed or re-split rows stay in the table** with their cause in Evidence; the replacement rows are added, not substituted, and the failed row shows Remaining SLA `00:00`.
@@ -29,23 +29,23 @@ Every tasks table print of the agent-orchestrator is this complete, in the chat 
 **Helpers:** `script:check_tasks_table.py`, `script:mvn verify`, `script:gh pr checks`, `skill:run-tests`
 **Mirror:** `<notification-channel>`, send succeeded
 
-| # | Wave | Task | Assets | Vector DB used | Complexity | Model/Effort | Status | Evidence | PR link(s) | CI/CD run link(s) | Tokens | % Complete | SLA | Remaining SLA |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | W1 | Read `learnings/INDEX.md`, map uploader call sites | `rule:request-orchestration` | yes - 2 searches; call-site map from past uploads | light | Claude Haiku 5.5 / low | completed | `CONTEXT_STATE.md#recon` (14 call sites) | — | — | 8.2K | 100% | 00:10 | 00:00 |
-| 2 | W1 | Pull current SDK retry documentation | `skill:run-tests` | no | light | Claude Haiku 5.5 / low | completed | `notes/sdk-retry.md` | — | — | 6.4K | 100% | 00:10 | 00:00 |
-| 3 | W2 | Design retry policy (backoff with jitter, idempotency) | `agent:task-quality-judge` · `workflow:task-quality-loop` | yes - via row 1 | deep *(trigger: ambiguous idempotency contract)* | Claude Opus 5.5 / high | completed | `docs/retry-policy.md`; judge pass on iteration 2 of 5 | — | — | 41.7K | 100% | 00:25 | 00:00 |
-| 4 | W3 | Implement retrying uploader and config | `skill:best-practices` · `agent:java-change-validator` | no | standard | Claude Sonnet 5.5 / medium | failed | breached (cause: scope too large), re-split into #5 and #6; `feat/retry@a1b2c3d` partial | — | — | 52.3K | 50% | 00:30 | 00:00 |
-| 5 | W3 | `RetryingUploader` class and unit tests | `skill:best-practices` · `agent:java-change-validator` | no | standard | Claude Sonnet 5.5 / medium | completed | `feat/retry@d4e5f6a`; 18 tests green | — | — | 22.9K | 100% | 00:20 | 00:00 |
-| 6 | W3 | Wire config properties and the Spring bean | `agent:java-change-validator` | no | light | Claude Haiku 5.5 / low | completed | `feat/retry@9f8e7d6` | — | — | 9.1K | 100% | 00:15 | 00:00 |
-| 7 | W4 | Full test suite and failure triage | `agent:test-runner` · `script:mvn verify` | no | light | Claude Haiku 5.5 / low | completed | `mvn verify` 412 of 412 pass | — | — | 11.8K | 100% | 00:15 | 00:00 |
-| 8 | W4 | Diff code review | `workflow:task-quality-loop` | no | standard | Claude Sonnet 5.5 / medium | completed | 0 blockers, 2 nits fixed | — | — | 27.5K | 100% | 00:20 | 00:00 |
-| 9 | W5 | Push branch and open PR | `rule:external-write-authorization` · `skill:pre-pr-check` | no | standard *(exempt: root-only write)* | Claude Opus 5.5 / medium | completed | push approved 11:48 | [#42](https://github.com/example-org/upload-service/pull/42) | — | 5.3K | 100% | 00:10 | 00:00 |
-| 10 | W6 | Watch CI and PR readiness | `agent:pr-validator` · `script:gh pr checks` | no | light | Claude Haiku 5.5 / low | running | 3 of 5 checks green | [#42](https://github.com/example-org/upload-service/pull/42) | [run 9183](https://github.com/example-org/upload-service/actions/runs/9183) | 3.1K | 25% | 00:20 | 00:12 |
-| 11 | W6 | CHANGELOG and README retry section | `agent:task-quality-judge` | no | light | Claude Haiku 5.5 / low | validating | `CHANGELOG.md`, `README.md` diff | [#42](https://github.com/example-org/upload-service/pull/42) | — | 6.2K | 75% | 00:15 | 00:04 |
-| 12 | W7 | Final validation and ledger compaction | `script:check_tasks_table.py` | no | standard | Claude Sonnet 5.5 / medium | pending | — | — | — | est. 10-15K | 0% | 00:10 | 00:10 |
-| **Total (all tasks)** | | **12** | | | | | | | | | **194.5K** | | **03:20** | |
-| **Total (remaining/not completed)** | | **4** | | | | | | #4 (failed), #10, #11, #12 | | | | | | **00:26** |
-| **Remaining SLA to complete all tasks (critical path)** | | #10 (longest W6 lane) → #12 | | | | | | | | | | | | **00:22** |
+| Wave | Task | Assets | Complexity | Model/Effort | Status | Validation | Evidence | PR/CI links | Used vector DB | Tokens | % Complete | SLA | Remaining SLA |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| W1 | 1. Read `learnings/INDEX.md`, map uploader call sites | `rule:request-orchestration` | light | Claude Haiku 5.5 / low | completed | PASS | `CONTEXT_STATE.md#recon` (14 call sites) | — | yes - 2 searches; call-site map from past uploads | 8.2K | 100% | 00:10 | 00:00 |
+| W1 | 2. Pull current SDK retry documentation | `skill:run-tests` | light | Claude Haiku 5.5 / low | completed | PASS | `notes/sdk-retry.md` | — | no | 6.4K | 100% | 00:10 | 00:00 |
+| W2 | 3. Design retry policy (backoff with jitter, idempotency) | `agent:task-quality-judge` · `workflow:task-quality-loop` | deep *(trigger: ambiguous idempotency contract)* | Claude Opus 5.5 / high | completed | PASS (iteration 2 of 5) | `docs/retry-policy.md`; judge pass on iteration 2 of 5 | — | yes - via row 1 | 41.7K | 100% | 00:25 | 00:00 |
+| W3 | 4. Implement retrying uploader and config | `skill:best-practices` · `agent:java-change-validator` | standard | Claude Sonnet 5.5 / medium | failed | FAIL | breached (cause: scope too large), re-split into #5 and #6; `feat/retry@a1b2c3d` partial | — | no | 52.3K | 50% | 00:30 | 00:00 |
+| W3 | 5. `RetryingUploader` class and unit tests | `skill:best-practices` · `agent:java-change-validator` | standard | Claude Sonnet 5.5 / medium | completed | PASS | `feat/retry@d4e5f6a`; 18 tests green | — | no | 22.9K | 100% | 00:20 | 00:00 |
+| W3 | 6. Wire config properties and the Spring bean | `agent:java-change-validator` | light | Claude Haiku 5.5 / low | completed | PASS | `feat/retry@9f8e7d6` | — | no | 9.1K | 100% | 00:15 | 00:00 |
+| W4 | 7. Full test suite and failure triage | `agent:test-runner` · `script:mvn verify` | light | Claude Haiku 5.5 / low | completed | machine-verified | `mvn verify` 412 of 412 pass | — | no | 11.8K | 100% | 00:15 | 00:00 |
+| W4 | 8. Diff code review | `workflow:task-quality-loop` | standard | Claude Sonnet 5.5 / medium | completed | n/a (validator) | 0 blockers, 2 nits fixed | — | no | 27.5K | 100% | 00:20 | 00:00 |
+| W5 | 9. Push branch and open PR | `rule:external-write-authorization` · `skill:pre-pr-check` | standard *(exempt: root-only write)* | Claude Opus 5.5 / medium | completed | machine-verified | push approved 11:48 | [#42](https://github.com/example-org/upload-service/pull/42) | no | 5.3K | 100% | 00:10 | 00:00 |
+| W6 | 10. Watch CI and PR readiness | `agent:pr-validator` · `script:gh pr checks` | light | Claude Haiku 5.5 / low | running | pending | 3 of 5 checks green | [#42](https://github.com/example-org/upload-service/pull/42) · [run 9183](https://github.com/example-org/upload-service/actions/runs/9183) | no | 3.1K | 25% | 00:20 | 00:12 |
+| W6 | 11. CHANGELOG and README retry section | `agent:task-quality-judge` | light | Claude Haiku 5.5 / low | validating | pending | `CHANGELOG.md`, `README.md` diff | [#42](https://github.com/example-org/upload-service/pull/42) | no | 6.2K | 75% | 00:15 | 00:04 |
+| W7 | 12. Final validation and ledger compaction | `script:check_tasks_table.py` | standard | Claude Sonnet 5.5 / medium | pending | pending | — | — | no | est. 10-15K | 0% | 00:10 | 00:10 |
+| **Total (all tasks)** | **12** |  |  |  |  |  |  |  |  | **194.5K** |  | **03:20** |  |
+| **Total (remaining/not completed)** | **4** |  |  |  |  |  | #4 (failed), #10, #11, #12 |  |  |  |  |  | **00:26** |
+| **Remaining SLA to complete all tasks (critical path)** | #10 (longest W6 lane) → #12 |  |  |  |  |  |  |  |  |  |  |  | **00:22** |
 
 Vector DB: 2 of 12 tasks used it (2 searches: rows 1 and 3 via row 1).
 

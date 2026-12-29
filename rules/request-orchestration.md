@@ -18,7 +18,7 @@ Apply this rule at the start of every non-trivial chat request; its Trace sectio
 
 ## Tasks table (MANDATORY)
 
-- Before the first task runs, print the assets manifest and the full wave-ordered tasks table with all 15 columns in order: `#`, `Wave`, `Task`, `Assets`, `Vector DB used`, `Complexity`, `Model/Effort`, `Status`, `Evidence`, `PR link(s)`, `CI/CD run link(s)`, `Tokens`, `% Complete`, `SLA`, `Remaining SLA`, plus the three footer rows. Reprint the full table, never a delta, after every completion, failure or escalation, at once on a block or SLA breach, and at the end.
+- Before the first task runs, print the assets manifest and the full wave-ordered tasks table with all 14 columns in order: `Wave`, `Task`, `Assets`, `Complexity`, `Model/Effort`, `Status`, `Validation`, `Evidence`, `PR/CI links`, `Used vector DB`, `Tokens`, `% Complete`, `SLA`, `Remaining SLA`, plus the three footer rows. Reprint the full table, never a delta, after every completion, failure or escalation, at once on a block or SLA breach, and at the end.
 - Ledger: `TASKS_TABLE.md` + `CONTEXT_STATE.md` in the project root, never committed, checkpointed before each dispatch and at each completion so a dead run resumes. Tokens: `scripts/token_usage.py` (the Agent result counts one call). Contract: `tool-subagents/agent-orchestrator.md` "Tasks table contract: columns, assets, tokens, prints, checkpoints".
 
 ## Model selection contract (MANDATORY)
