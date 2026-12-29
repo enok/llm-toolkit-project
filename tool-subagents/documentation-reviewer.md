@@ -80,6 +80,16 @@ test evidence behind every Tested row; this pass is not optional. Numbers
 quoted in public text come from the documents that carry their caveat, never
 from a summary that dropped it.
 
+## Translated document check
+
+A translated document can change the meaning of the original. It needs a second
+reader who did not write it and who compares it with the original label by
+label: headings, table cells, dates, footnotes and the text inside diagrams.
+Reading only the translation is not enough, because a wrong sentence can still
+read well. In one case "made manual by 10 December" had become "manual until 10
+December", which reverses the meaning. Check words such as by, until, from,
+before, unless and not, one by one.
+
 ## Known pitfalls
 
 - Keep a document's validation verdicts in a delivery note or ledger next to the file and have the document only point to that note: a validation-status row written into the document goes stale as soon as the next review round runs, and correcting it changes the file that was validated.
