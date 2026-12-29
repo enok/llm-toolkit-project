@@ -177,8 +177,9 @@ contents, so pulling toolkit updates (new skills, an updated
 `tool-subagents/agent-orchestrator.md`, and so on) is visible to every
 tool immediately for the linked agents directories and for edits to an
 existing skill. A skill added or removed in the toolkit is NOT visible to
-Claude Code, Codex, Cursor or Windsurf until the installer runs again,
-because `~/.claude/skills` and `~/.agents/skills` hold one link per skill:
+Claude Code, Codex, Cursor, Windsurf or Gemini CLI until the installer runs
+again, because `~/.claude/skills`, `~/.agents/skills` and `~/.gemini/skills`
+hold one link per skill:
 run `scripts/install-global-surfaces.sh --apply` (PowerShell:
 `scripts/install-global-surfaces.ps1 -Apply`).
 
@@ -187,7 +188,8 @@ Re-run with `--apply`/`-Apply` when:
 - A new tool's home directory now exists and you want it picked up
   (`auto` mode only re-scans on each run).
 - A skill was added or removed in the toolkit (the user-level roots
-  `~/.claude/skills` and `~/.agents/skills` need one link per skill).
+  `~/.claude/skills`, `~/.agents/skills` and `~/.gemini/skills` need one link
+  per skill).
 - `scripts/templates/global-agent-directive.md` changed and you want the
   managed block in each global instruction file to reflect it.
 
