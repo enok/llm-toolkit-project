@@ -213,16 +213,20 @@ finished until each machine is updated or handed over.
 1. **Run it first.** On every machine the session can reach, run the block for
    its system below. It stops unless the checkout is a clean `main` equal to
    `origin/main`, backs up the global instruction files, updates the clients,
-   and prints what changed in those files.
+   and prints what changed in those files. If the owner has put the global
+   instructions on hold, ask before running it: the installer rewrites them.
 2. **Read the printed changes.** A line marked `<` (PowerShell: `<=`) was
    removed. If the new template does not replace it and an open pull request
    adds it, put it back from the `.bak-` file (see the end of the next section).
 3. **Verify.** The last installer run lists at least one row for each client in
-   use on that machine, and no `created`, `updated` or `blocked` row. Report a
+   use on that machine, and no `created`, `updated` or `blocked` row, except a
+   path the owner is known to keep blocked: name it as not updated. Report a
    `skipped` row as not updated; Cursor's manual row is step 5.
 4. **Hand over the rest.** Tell the owner which machines and clients were not
    reached and why, and give the matching block with the real checkout path
-   filled in. Never report a machine as updated without its output.
+   filled in. Give the knowledge-base step as a separate command, so a
+   `blocked` path does not stop it. Never report a machine as updated without
+   its output.
 5. **Reload the clients.** Open sessions keep the text they started with: start
    a new session, or restart the app, in each client. The installer does not
    reach these, so update them or hand them over by name:
@@ -237,7 +241,8 @@ finished until each machine is updated or handed over.
 The final report has one row per machine (Windows, Linux, macOS) and client
 with its result: updated and verified, commands handed over, or not in use.
 
-Linux and macOS (the block stops at the first failure):
+Linux and macOS (the block stops at the first failure, except in the installer's
+apply run: that only prints a warning, so the changes are still shown):
 
 ```bash
 (
@@ -251,7 +256,7 @@ Linux and macOS (the block stops at the first failure):
   for f in .claude/CLAUDE.md .codex/AGENTS.md .codeium/windsurf/memories/global_rules.md .gemini/GEMINI.md; do
     if [ -f "$HOME/$f" ]; then cp -p "$HOME/$f" "$HOME/$f.bak-$stamp"; fi
   done
-  ./scripts/install-global-surfaces.sh --apply
+  ./scripts/install-global-surfaces.sh --apply || echo "WARNING: installer exit $?, read its blocked rows"
   for f in .claude/CLAUDE.md .codex/AGENTS.md .codeium/windsurf/memories/global_rules.md .gemini/GEMINI.md; do
     if [ -f "$HOME/$f.bak-$stamp" ]; then echo "== changes in $f"; diff "$HOME/$f.bak-$stamp" "$HOME/$f" || true; fi
   done
@@ -277,7 +282,7 @@ Windows PowerShell:
     ForEach-Object { Join-Path $HOME $_ } | Where-Object { Test-Path -LiteralPath $_ }
   foreach ($f in $files) { Copy-Item -LiteralPath $f -Destination "$f.bak-$stamp" }
   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-global-surfaces.ps1 -Apply
-  if ($LASTEXITCODE) { throw 'installer reported blocked paths' }
+  if ($LASTEXITCODE) { Write-Warning "installer exit $LASTEXITCODE, read its blocked rows" }
   foreach ($f in $files) {
     "== changes in $f"
     Compare-Object @(Get-Content -LiteralPath "$f.bak-$stamp" -Encoding UTF8) @(Get-Content -LiteralPath $f -Encoding UTF8) |
@@ -303,7 +308,8 @@ machine only after these steps, so run them on each one after the merge:
    with a `kb.py search` for the new lesson.
 
 With `LLM_KB_REFRESH_SURFACES=1` and the schedule installed, all three happen
-at the next scheduled refresh. A machine without the knowledge base has no such
+at the next scheduled refresh, also while the owner has the global instructions
+on hold: say so, and let the owner decide whether to switch it off. A machine without the knowledge base has no such
 refresh: in one case its managed block had fallen behind the template with no
 warning, so run the installer there by hand. Sessions that were already open
 keep the text they started with; they read the new text when they re-read the

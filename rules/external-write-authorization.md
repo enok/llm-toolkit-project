@@ -5,10 +5,8 @@ description: Bind every external mutation (Jira, GitHub metadata, Confluence, Sl
 
 # External write authorization
 
-Terminal language expresses persistence toward an outcome, not permission for
-side effects in other systems. External records and replies affect other
-people, workflows, and audit history, so their authorization boundary must be
-checked independently from the technical task.
+A request for an outcome is not permission for side effects in other systems:
+external records and replies affect other people, workflows and audit history.
 
 - Before every external mutation, bind the exact action and target to a current
   user instruction. "Finish", "do the same", or a ticket reference is not
@@ -18,7 +16,8 @@ checked independently from the technical task.
   An automated hook, scheduled prompt, or standing authorization (for example
   a stop hook that demands commit and push) never lifts an explicit user hold
   on that action or target: keep the hold, skip the write, and state the hold
-  in the report.
+  in the report. A hold on a file also covers installers and sync scripts that
+  rewrite it or a copy of its text; if its scope is unclear, ask first.
 - Deployment authority covers only the named environment, branch, pipeline, and
   validation work. It does not implicitly cover Jira, GitHub metadata (labels,
   state, reviews), Confluence, Slack, email, or other human-facing systems.
