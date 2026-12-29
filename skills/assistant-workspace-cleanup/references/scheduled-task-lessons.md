@@ -145,16 +145,32 @@ Owner's standing default: create every scheduled task on Sonnet 5.6
 (`claude-sonnet-5-6`). Use a stronger model only when the job really needs it,
 and name the model and the reason when reporting the task.
 
-1. Create the task. `create_trigger` has no model field, so the task starts on
+1. Create the task, due late enough to set the model first. `create_trigger` has no model field, so the task starts on
    the creating session's model, often a more expensive one.
-2. Set the model at once with `update_trigger` (`model: claude-sonnet-5-6`),
-   before the first run. The standing default is the owner's request for this
-   change on new tasks only, not on existing ones.
-3. Read the task back and report the model it shows.
-4. A task that requires a computer refuses a model change through the API. Give
-   the owner the exact step (that computer's desktop app, the task's settings,
-   the model) and report the current model until it is done.
-5. A task bound to an existing session keeps that session's model.
+2. Set the model at once with `update_trigger` (`model: claude-sonnet-5-6`, or
+   the stronger model you named), before the first run. The standing default is
+   the owner's request for this change on new tasks only, not on existing ones.
+3. Read the task back and report the model it shows. An inherited model is
+   never accepted just because it is already there. If no model is shown, treat
+   it as not set.
+4. If the model shown is still not the right one, pause the task at once
+   (`enabled: false`), so that no run uses an inherited model. The owner's
+   standing rule covers this pause of a task you just created. It is the normal
+   case for a task that requires a computer: the API refuses to change its model.
+   - Give the owner the exact step: that computer's desktop app, the task's
+     settings, the model.
+   - Say plainly that the task is paused and will not run until the model is set.
+   - When the owner says it is done, read the task back. Turn it on only if it
+     shows the right model, and report the next run. If a one-shot's time has
+     passed, set a new one.
+5. A task bound to an existing session runs on that session's model, and setting
+   the task's model does not change it. Create a task that starts a fresh session
+   instead. If the owner needs the bound one, keep it enabled only if that session
+   runs Sonnet 5.6 or the owner accepts its model; otherwise pause it.
+   Exception: a `send_later` message that only continues this conversation's own
+   work (usage-limit resume, monitoring poll) needs this session's context, so it
+   keeps this session's model. Name the model and the reason when arming it, and
+   do not pause it. A new standalone job still starts a fresh session.
 
 ## Where a task can be edited
 
