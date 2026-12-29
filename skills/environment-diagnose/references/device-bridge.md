@@ -16,6 +16,7 @@ Detail for the Known pitfalls in `SKILL.md`. Covers a cloud session working with
 - [A here-document shell that starts a background job keeps repeating](#a-here-document-shell-that-starts-a-background-job-keeps-repeating)
 - [Approvals a device session accepts](#approvals-a-device-session-accepts)
 - [Docker Desktop crashes after an agent started it](#docker-desktop-crashes-after-an-agent-started-it)
+- [A file looks missing from cloud storage: compare the accounts](#a-file-looks-missing-from-cloud-storage-compare-the-accounts)
 
 ## Moving and refreshing files through the bridge mount
 
@@ -149,3 +150,7 @@ Recover:
 4. Wait until `docker info` answers, confirm from the Linux view that the new `engine.sock` sits in the real `AppData\Local\docker-secrets-engine`, start the containers stopped in step 1, and delete the script.
 
 Not a fix: renaming the parent `docker-secrets-engine` folder lets Docker start once, but the next start from an agent shell repeats the crash. Reinstalling Docker Desktop does not help either.
+
+## A file looks missing from cloud storage: compare the accounts
+
+When an upload does not show up for the assistant, the file may be in another account. Before you report that a file or backup did not reach cloud storage (Google Drive, for example), check which account the connector is signed in to and which account the device syncs. Observed once: a connector signed in to a personal account found no backups, while the computer had uploaded them all to the work account. A folder with the same name in the other account is not proof either. If the accounts differ, say "I can't see that account from here" and check on the device, for example in the sync app's own status.

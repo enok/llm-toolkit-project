@@ -100,6 +100,8 @@ Each rule file contains:
 - Store fixtures the changed-code gate cannot classify (HTML, Mermaid) under a `.txt` suffix. See `references/changed-code-gate-fixtures.md` (suffix, `{{SPACE}}`, `NON_CODE_NAMES` and `NON_CODE_SUFFIXES` rules).
 - When one defect shape repeats across many generated files, find the template or script that emits it, fix that generator first, then fix the instances in one change, and guard both sides: a contract test on the output and a lint on the generator source.
 - Mockito verify on an overloaded method: after a new overload is added to a mocked port, `verify`/`never()` still targets the old one, so `never()` passes vacuously. See `references/guide.md` § Mockito verify on an overloaded method.
+- Flaky test that times out on a cold start: give a test that is not about time its own generous limit. See `references/guide.md` § Time limit in a test that is not about time.
+- When a case needs a control, make them two rows of one parameterized test, with one call per run. See `references/guide.md` § Parameterize a case together with its control.
 
 ## Related Skills
 

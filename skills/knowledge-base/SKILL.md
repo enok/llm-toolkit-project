@@ -46,6 +46,10 @@ Run from the toolkit root: `python3 scripts/kb.py <command>` (Windows:
 
 The watcher's re-scan adds and updates files but did not drop files that were moved out of a corpus folder or deleted. After deleting or moving files, run the full `index` through the gate and confirm with a search that they no longer appear (in one case 86 moved files dropped the index from 6,347 to 5,178 chunks).
 
+### Find generated files that a skip by folder name missed
+
+Machine reports such as JaCoCo coverage XML can bloat the search index. A skip list of folder names misses a generated report saved in any other folder. After an index run, list the files with the most chunks. In one case three coverage XML files in evidence folders were about 25 percent of the index. Skip them by path and save a summary instead.
+
 ### Check that search finds a new lesson before opening the PR
 
 Before you open a pull request that adds a lesson, check that search finds the new lesson. A lesson that search misses after the merge needs a second pull request. In one batch search missed two new lessons although their headings looked right.
