@@ -186,14 +186,13 @@ function checkRulesRedirects() {
   pass("rules redirect/client overlay check completed");
 }
 
-const VALID_SUBAGENT_MODELS = new Set(["inherit", "haiku", "sonnet", "opus"]);
+const VALID_SUBAGENT_MODELS = new Set(["haiku", "sonnet", "opus"]);
 const VALID_SUBAGENT_TIERS = new Set(["light", "standard", "deep"]);
 const VALID_SUBAGENT_EFFORTS = new Set(["low", "medium", "high", "xhigh", "max"]);
-// A specialist runs on its tier's model, never on whatever the session runs:
+// An agent runs on its tier's model, never on whatever the session runs:
 // `model: inherit` (or no model) makes every dispatch that omits the model
-// parameter silently run on the root model. Only the coordinator inherits.
+// parameter silently run on the parent's model. No agent is exempt.
 const TIER_MODEL = { light: "haiku", standard: "sonnet", deep: "opus" };
-const INHERIT_ALLOWED = new Set(["agent-orchestrator"]);
 
 function checkOrchestratorFlags(agent, meta) {
   if (meta.readonly !== "false") {
@@ -218,21 +217,18 @@ function checkSubagents() {
     if (!meta.description) {
       fail(`${mdPath} missing description`);
     }
-    if (!VALID_SUBAGENT_MODELS.has(meta.model)) {
-      fail(`${mdPath} frontmatter model '${meta.model || ""}' must be one of inherit|haiku|sonnet|opus`);
+    if (meta.model === "inherit") {
+      fail(`${mdPath} frontmatter model 'inherit' runs the agent on the session model; set the model of its tier (light=haiku, standard=sonnet, deep=opus)`);
+    } else if (!VALID_SUBAGENT_MODELS.has(meta.model)) {
+      fail(`${mdPath} frontmatter model '${meta.model || ""}' must be one of haiku|sonnet|opus`);
     }
     if (meta.tier !== undefined && !VALID_SUBAGENT_TIERS.has(meta.tier)) {
       fail(`${mdPath} frontmatter tier '${meta.tier}' must be one of light|standard|deep`);
     }
-    if (!INHERIT_ALLOWED.has(agent)) {
-      if (meta.model === "inherit") {
-        fail(`${mdPath} frontmatter model 'inherit' runs the agent on the session model; set the model of its tier (light=haiku, standard=sonnet, deep=opus)`);
-      }
-      if (meta.tier === undefined) {
-        fail(`${mdPath} frontmatter is missing tier (light|standard|deep)`);
-      } else if (TIER_MODEL[meta.tier] && meta.model !== "inherit" && TIER_MODEL[meta.tier] !== meta.model) {
-        fail(`${mdPath} frontmatter model '${meta.model}' does not match tier '${meta.tier}' (expected ${TIER_MODEL[meta.tier]})`);
-      }
+    if (meta.tier === undefined) {
+      fail(`${mdPath} frontmatter is missing tier (light|standard|deep)`);
+    } else if (TIER_MODEL[meta.tier] && VALID_SUBAGENT_MODELS.has(meta.model) && TIER_MODEL[meta.tier] !== meta.model) {
+      fail(`${mdPath} frontmatter model '${meta.model}' does not match tier '${meta.tier}' (expected ${TIER_MODEL[meta.tier]})`);
     }
     if (meta.effort !== undefined && !VALID_SUBAGENT_EFFORTS.has(meta.effort)) {
       fail(`${mdPath} frontmatter effort '${meta.effort}' must be one of low|medium|high|xhigh|max`);

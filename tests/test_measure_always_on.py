@@ -147,9 +147,16 @@ class MeasureAlwaysOnTests(unittest.TestCase):
             "`light` (`haiku` / low",
             "`standard` (`sonnet` / medium)",
             "`deep` (`opus` / high)",
-            "`frontier` (session model / high)",
+            "root synthesis (session model / high)",
             "UI automation on an ID list",
             "learnings from a facts ledger",
+            # never inherit; selector first; default without a selector
+            "takes the parent's model by default",
+            "first checks the task's complexity, every time, then picks",
+            "a default that fell short",
+            "Sonnet 5.6 at least",
+            "No selector installed: default to Sonnet 5.6",
+            "load `model-selector` from the toolkit and let it pick",
             # inline exemptions
             "by its exact name in that row",
             "recorded on that row as a deviation, never left silent",

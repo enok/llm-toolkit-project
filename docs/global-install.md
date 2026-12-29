@@ -470,9 +470,12 @@ exit 0
 
 The installer links `~/.claude/agents` and `~/.cursor/agents` straight to
 `tool-subagents/`, so updates are live. If you prefer provider-rendered copies
-instead (light-tier agents get `model: haiku` for Claude Code and `model: fast`
-for Cursor, and the `tier:`/`readonly:` keys are stripped), remove the link and
-render explicitly; re-run after every toolkit update:
+instead (light-tier agents get `model: haiku` for Claude Code and
+`model: claude-haiku-5-5` for Cursor, and the `tier:`/`readonly:` keys are
+stripped), remove the link and render explicitly; re-run after every toolkit
+update. Do this for Cursor if you use it: its docs list only `inherit` and full
+model IDs, not the Claude aliases (`sonnet`) in the linked files, so a linked
+agent may run on another model than its tier's:
 
 ```bash
 node scripts/create-specialist-agent.js --apply-subagents claude --target ~/.claude/agents

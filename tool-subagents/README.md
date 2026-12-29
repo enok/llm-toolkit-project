@@ -37,7 +37,7 @@ Every agent is one source file, `<name>.md` (YAML frontmatter: `name`, `descript
   reconciliation/final checker while separately owned async agents perform
   user-authorized execution and LOA alone checkpoints a state file (for example
   `LLM-STATE.md` at the consumer repo root).
-- A task's complexity tier is applied through the platform's per-task mechanism (model/effort parameter, IDE picker, per-agent override), and doing so is mandatory whenever such a mechanism exists: every dispatch sets the model explicitly from the client model map in `tool-subagents/agent-orchestrator.md` (Claude Code Agent tool: `light` -> `haiku`, `standard` -> `sonnet`, `deep` -> `opus`). Omitting an available parameter so the child inherits the session default is a routing defect. Only when the platform has no mechanism does the task run at platform default, and that fact is stated, not silently assumed.
+- A task's complexity tier is applied through the platform's per-task mechanism (model/effort parameter, IDE picker, per-agent override), and doing so is mandatory whenever such a mechanism exists: every dispatch sets the model explicitly from the client model map in `tool-subagents/agent-orchestrator.md` (Claude Code Agent tool: `light` -> `haiku`, `standard` -> `sonnet`, `deep` -> `opus`). `model-selector` checks the task's complexity first; without it the default is the map's `standard` model (Sonnet 5.6 on Claude Code). Omitting an available parameter so the child inherits the session default is a routing defect. Only when the platform has no mechanism does the task run at platform default, and that fact is stated, not silently assumed.
 - `readonly` in agent frontmatter is an advisory contract, not platform-enforced
   everywhere. A mode-capable coordinator may declare writable authority, but
   its prompt must restrict writes and external effects to explicit LOA mode;
@@ -46,15 +46,16 @@ Every agent is one source file, `<name>.md` (YAML frontmatter: `name`, `descript
   comments, chat messages) stays a draft until the user approves it, per
   `rules/human-comment-reply-gate.md`.
 - Canonical `tool-subagents/*.md` frontmatter always carries a portable
-  `model:` value (`inherit`/`haiku`/`sonnet`/`opus` — never a provider-specific
-  word like Cursor's `fast`); an optional `tier:` (`light`/`standard`/`deep`)
-  is a cost hint layered on top, independent of the complexity tier a parent
+  `model:` value (`haiku`/`sonnet`/`opus`, never `inherit` and never a
+  provider-specific ID) and the matching `tier:` (`light`/`standard`/`deep`),
+  a cost hint independent of the complexity tier a parent
   agent assigns at dispatch time. `scripts/create-specialist-agent.js
   --apply-subagents` renders that hint per provider instead of copying it
-  verbatim: `tier: light` becomes `model: haiku` in `.claude/agents` renders
-  and `model: fast` in `.cursor/agents` renders, and the toolkit-only
-  `readonly`/`tier` keys are dropped from both, since Codex reads the generated
-  `.toml` only and never sees this rewrite.
+  verbatim: `tier: light` becomes `model: haiku` in `.claude/agents` renders,
+  `model: claude-haiku-5-5` in `.cursor/agents` renders and
+  `model = "gpt-6-luna"` in the Codex TOML. An agent with no tier gets the
+  `standard` model, never the session's. The toolkit-only `readonly`/`tier` keys
+  are dropped.
 
 Regenerate compatibility surfaces with:
 

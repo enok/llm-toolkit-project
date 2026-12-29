@@ -14,15 +14,18 @@ table should be audited for model overspend.
    per-task model/effort mechanism, and any user constraint on model choice.
 2. Split bundled tasks first: a row mixing mechanical and reasoning work inflates
    to the tier of its hardest part and overspends on the rest.
-3. Invoke or follow `tool-subagents/model-selector.md` to assign every task a
-   tier, model, effort, estimated token band, and rationale naming the matched
+3. Invoke or follow `tool-subagents/model-selector.md`: check the complexity of
+   every task first (work type, ambiguity, reach, cost of a mistake), then assign
+   its tier, model, effort, estimated token band, and rationale naming the matched
    lookup row or the escalation trigger.
 4. Check the assignment against the model selection contract in
    `rules/request-orchestration.md` (full text:
    `skills/agent-orchestrator/references/request-orchestration-detail.md`): cheapest capable model, escalation only on a
    recorded trigger, effort raised before a model tier is jumped, and no child
    assigned the session frontier model at split time.
-5. Flag routing defects: rows above their lookup tier with no named trigger, and
+5. Flag routing defects: a row with no recorded complexity check, a model that
+   is only the parent session's or thread's, a fork whose picked model is not the
+   parent's, rows above their lookup tier with no named trigger, and
    `light`/`standard` rows the root plans to run inline without qualifying for the
    conversation, single-trivial-tool-call, or user-facing-synthesis exemption.
 6. Print the assignment in the tasks table's `Model/Effort` column before any

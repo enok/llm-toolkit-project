@@ -4,7 +4,7 @@ description: "Assign every task a complexity tier, concrete model, effort, and t
 license: MIT
 metadata:
   author: dev-tools
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Model Selector
@@ -15,12 +15,37 @@ never explicitly assigned a model inherits the session's strongest one, and chea
 mechanical work bills at frontier rates while the tasks table records it as if
 that were the plan.
 
+## Never inherit, always check complexity first
+
+- Check the complexity of every new task before choosing its model: work type,
+  ambiguity, reach, and cost of a mistake (questions in
+  `tool-subagents/model-selector.md`, "Complexity check first"). Record the
+  result on the row, then pick the tier and the model.
+- Never take the model from the parent session or thread, from an earlier
+  similar task, or from an agent's frontmatter pin. When the check leads to the
+  model the parent runs on, name it for that reason.
+- This applies to subagents, forks, new threads and scheduled tasks. A fork
+  always runs on the parent's model, so use one only when the check picked it.
+- Scheduled tasks never go below Sonnet 5.6 (owner's standing default); there
+  the check only decides whether a stronger model is needed.
+
+## When this skill is not installed
+
+1. The default is Sonnet 5.6 (`claude-sonnet-5-6`; `sonnet` in the Claude Code
+   Agent tool). Other clients use the `standard` column of the client model map
+   in `tool-subagents/agent-orchestrator.md`.
+2. If the default is not enough for the task, load this skill from the toolkit
+   and let it pick the model, with the shortfall as the recorded trigger.
+3. If the toolkit cannot be reached either, go one tier up by the lookup in
+   `rules/request-orchestration.md` and record that no selector was available.
+
 ## Cheapest capable model
 
 Default DOWN to the least expensive model that can complete the task correctly.
 Escalate only on a defined trigger, recorded on the row:
 
-1. Two consecutive `reasoning`-classed validator failures at the current tier.
+1. Two consecutive `reasoning`-classed validator failures at the current tier, or
+   a recorded shortfall of the default model that ran without this skill.
 2. Security-sensitive judgment (auth, secrets, PII, injection surface, permission
    boundaries, security verdicts a human relies on).
 3. Cross-file architectural reasoning (service boundaries, contract impact across
@@ -34,8 +59,8 @@ invalid escalation reasons.
 
 1. Split the task list so no row bundles different kinds of work — a bundled row
    inflates to the tier of its hardest part and overspends on the rest.
-2. Match each row to the lookup table in `tool-subagents/model-selector.md` and
-   record the matched row.
+2. Run the complexity check on each row, match it to the lookup table in
+   `tool-subagents/model-selector.md`, and record the matched row.
 3. Apply the escalation triggers; a row above its lookup tier with no named
    trigger is a defect to report, not a preference to honor.
 4. Assign a concrete model and effort for the active client from the client model

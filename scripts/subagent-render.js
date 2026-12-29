@@ -6,7 +6,29 @@
 const fs = require("fs");
 const path = require("path");
 
-const REQUIRED_TOML_FIELDS = ["name", "description", "developer_instructions"];
+const REQUIRED_TOML_FIELDS = ["name", "description", "model", "model_reasoning_effort", "developer_instructions"];
+
+// The model of each tier per provider. An agent file with no model runs on the
+// parent's model in every provider, so each render names one. Same values as
+// the client model map in tool-subagents/agent-orchestrator.md.
+const DEFAULT_TIER = "standard";
+const PROVIDER_TIER_MODEL = {
+  claude: { light: "haiku", standard: "sonnet", deep: "opus" },
+  cursor: { light: "claude-haiku-5-5", standard: "claude-sonnet-5-6", deep: "claude-opus-5-6" },
+  codex: { light: "gpt-6-luna", standard: "gpt-6.2-sol", deep: "gpt-6.3-astra" },
+};
+// OpenAI recommends starting gpt-6-luna subagents at high effort.
+const CODEX_TIER_EFFORT = { light: "high", standard: "medium", deep: "high" };
+
+// The agent's tier, else the tier of its Claude alias, else the default tier.
+// `inherit`, an unknown value and a missing model all end at the default.
+function modelTier(meta) {
+  const claude = PROVIDER_TIER_MODEL.claude;
+  if (Object.hasOwn(claude, meta.tier || "")) {
+    return meta.tier;
+  }
+  return Object.keys(claude).find((tier) => claude[tier] === meta.model) || DEFAULT_TIER;
+}
 
 function splitFrontmatter(text) {
   const match = text.replace(/\r\n/g, "\n").match(/^---\n([\s\S]*?)\n---\n/);
@@ -57,6 +79,9 @@ function renderCodexToml(mdText, expectedName) {
     return { error: "prompt body is empty" };
   }
   const lines = [`name = ${tomlBasicString(meta.name)}`, `description = ${tomlBasicString(meta.description)}`];
+  const tier = modelTier(meta);
+  lines.push(`model = ${tomlBasicString(PROVIDER_TIER_MODEL.codex[tier])}`);
+  lines.push(`model_reasoning_effort = ${tomlBasicString(CODEX_TIER_EFFORT[tier])}`);
   // The Codex file carries only the keys Codex agent files are known to use.
   // `readonly` is emitted only when the .md declares `codex_readonly`; the
   // toolkit-side `readonly` / `external_side_effects` contract stays in the .md.
@@ -149,4 +174,4 @@ function renderCodexDir(sourceRoot, outDir, options = {}) {
   return { rendered, changed, errors };
 }
 
-module.exports = { REQUIRED_TOML_FIELDS, renderCodexToml, renderCodexDir, listAgentSources, splitFrontmatter };
+module.exports = { PROVIDER_TIER_MODEL, REQUIRED_TOML_FIELDS, modelTier, renderCodexToml, renderCodexDir, listAgentSources, splitFrontmatter };

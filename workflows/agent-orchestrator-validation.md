@@ -17,8 +17,9 @@ or explicit LOA-mode results before they are presented as final.
    platform's model/effort parameter from the client model map in
    `tool-subagents/agent-orchestrator.md` (Claude Code: `light` -> `haiku`,
    `standard` -> `sonnet`, `deep` -> `opus`). A row whose confirmed model is
-   the session default without a recorded tier-escalation justification is a
-   defect — fail the row until the dispatch is corrected; accept
+   the session's without a recorded complexity check that picked it is a
+   defect — fail the row until the dispatch is corrected. Without a selector,
+   the expected model is the map's `standard` one (Sonnet 5.6 on Claude Code); accept
    `platform default / unconfirmed` only where the platform exposes no
    per-task mechanism.
 3. Check the tasks table against "Tasks table contract: columns, assets,

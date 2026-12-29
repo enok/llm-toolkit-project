@@ -84,7 +84,8 @@ before the affected task can be marked done.
 2. **Cheapest capable model.** Default DOWN: assign the least expensive model
    that can complete the task correctly, then escalate only on a trigger below.
    Escalation triggers, each recorded on the row:
-   - two consecutive `reasoning`-classed validator failures at the current tier;
+   - two consecutive `reasoning`-classed validator failures at the current tier,
+     or a recorded shortfall of the default model that ran without a selector;
    - security-sensitive judgment (auth, secrets, PII, injection surface,
      permission boundaries, or a security verdict a human will rely on);
    - cross-file architectural reasoning (service boundaries, contract impact
@@ -99,8 +100,25 @@ before the affected task can be marked done.
    preferred over jumping a model tier. Judge cost per completed task, not per
    token: if a `light` row keeps failing validation, its lookup row was wrong —
    correct the assignment instead of looping at the wrong tier.
-3. **No silent inheritance.** A task never runs on the session/root model merely
-   because nobody set a parameter. Inline execution by the root of a task classed
+3. **Never inherit; check complexity first.** A task never runs on the
+   session/root model merely because nobody set a parameter. `model-selector`
+   checks the complexity of every new task (subagent, fork, new thread, scheduled
+   task) before it picks the model. A fork always runs on the parent's model, so
+   use one only when the selector picked exactly that model. A message that only
+   continues this conversation's own work is not a new task.
+
+   **No selector installed.** Use the default: Sonnet 5.6 on Claude, the
+   `standard` column of the client model map on other clients. If the default is
+   not enough, load `model-selector` from the toolkit and let it pick, with the
+   shortfall as the recorded trigger. If the toolkit cannot be reached, go one
+   tier up by the lookup in (4) and record that no selector was available.
+   The distinct-value and floor checks in (6) need a selector; without one, a
+   column of the default model is correct.
+
+   **Scheduled tasks** never go below Sonnet 5.6 (owner's standing default). The
+   complexity check there only decides whether a stronger model is needed.
+
+   **Inline work.** Inline execution by the root of a task classed
    `light` or `standard` is a routing defect unless it is pure conversation, a
    single trivial tool call, or user-facing synthesis. Executing a delegable task
    inline does not exempt it from this contract: if the root does the work
@@ -143,15 +161,15 @@ before the affected task can be marked done.
    | Architecture/design, contract impact across consumers, migration ordering | `deep` | `opus` / high |
    | Adversarial review, conflicting-evidence reconciliation, release go-no-go | `deep` | `opus` / high |
    | Governance authoring (rules, mandatory contracts, policy other agents obey) | `deep` | `opus` / high |
-   | Root-level final synthesis; reasoning with a recorded failure at `deep` | `frontier` | session frontier model / high |
+   | Root-level final synthesis; reasoning with a recorded failure at `deep` | `frontier` | root: its session model; task: the strongest model, set explicitly / high |
 
    `frontier` is reserved for the root's own synthesis and for a task with a
    concrete recorded failure at `deep`/high. It is never assigned to a child task
    at split time because the task looks hard in advance.
 5. **Verify the column.** The `Model/Effort` value is the assigned dispatch
    model, and after execution it must match what actually ran (the accepted
-   model parameter on the tool call). A row whose value is the session default
-   without a recorded task-specific escalation justification is a routing defect:
+   model parameter on the tool call). A row whose value is the session's model
+   without a recorded complexity check that picked it is a routing defect:
    flag it, correct the dispatch, and do not mark the row done. A whole table
    carrying one model on every row is prima facie evidence that tiering never
    happened — re-run the assignment through `model-selector` before reporting.

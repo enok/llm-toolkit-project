@@ -213,10 +213,15 @@ hand-edit anything reached through them; edit `skills/`, `rules/`,
 2. In one message, ask for parallel work (for example "run CI triage,
    contract analysis, and doc drift in parallel") so the agent issues
    several subagent tasks at once.
-3. The Cursor render of `tool-subagents/` writes `model: fast` for `light`
-   agents (log parsing, repo mapping, wide search) and `model: inherit` above
-   it, because Cursor runs the session model on any value it cannot resolve
-   (see [Subagents](https://cursor.com/docs/subagents)).
+3. The installers link `.cursor/agents/` to the canonical files, whose `model:`
+   is a Claude alias that Cursor does not document. So that no agent falls back
+   to the parent's model, use the Cursor render (`docs/global-install.md`,
+   "Optional: provider-rendered agent copies") or name the model at launch. The
+   render writes the model ID of each agent's
+   tier (`claude-haiku-5-5`, `claude-sonnet-5-6` or `claude-opus-5-6`), never
+   `inherit`, which would run it on the parent's model. Cursor swaps in another
+   model when a plan or an admin blocks the one named (see
+   [Subagents](https://cursor.com/docs/subagents)).
 4. Use `is_background: true` on long read-only slices so the parent keeps
    driving the critical path.
 5. Team-wide defaults also live in `rules/multi-agent-orchestration.md`.

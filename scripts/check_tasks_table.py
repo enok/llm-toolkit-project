@@ -67,7 +67,7 @@ NOT_A_MODEL = frozenset({
 
 # Claude families in cost order; a row may run above its tier's family only with
 # a recorded trigger in Complexity (text after the tier word).
-FAMILY_RANK = {"haiku": 0, "sonnet": 1, "opus": 2}
+FAMILY_RANK = {"haiku": 0, "sonnet": 1, "opus": 2, "fable": 3}
 TIER_RANK = {"light": 0, "standard": 1, "deep": 2}
 MIN_ROWS_FOR_DISTINCT_CHECK = 3
 # A narrower table that starts with `Wave` is a plan or a note, not the tasks table.

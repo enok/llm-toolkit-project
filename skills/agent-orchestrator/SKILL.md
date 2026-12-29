@@ -141,7 +141,8 @@ Any LLM tool loading only this skill still owes all of these duty sets from
    recorded trigger; every dispatch sets the delegation tool's model/effort
    parameter from the client model map in `tool-subagents/agent-orchestrator.md`
    (Claude Code Agent tool: `light` -> `haiku`, `standard` -> `sonnet`,
-   `deep` -> `opus`); never let a child silently inherit the session default,
+   `deep` -> `opus`); never let a child inherit the parent's model;
+   with no selector installed, use the default (Sonnet 5.6 on Claude),
    and never run a delegable `light`/`standard` task inline instead. Use
    `model-selector` for the assignment table and for overspend audits. The
    skill inventory is the union of the toolkit catalog (`INTENTS.md` /

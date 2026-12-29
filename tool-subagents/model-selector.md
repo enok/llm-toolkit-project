@@ -16,6 +16,39 @@ lookup, not investigation. Do not read the repository to classify a task unless
 the task description is genuinely ambiguous about which surface it touches, and
 then read only enough to disambiguate.
 
+## Complexity check first (MANDATORY)
+
+Every time you are used, check the complexity of the new task before you choose
+its model. Answer these from the task itself and record the result on the row:
+
+1. **Work type:** which lookup row below matches?
+2. **Ambiguity:** is there one obvious way to do it, or several to weigh?
+3. **Reach:** one file, one known surface, or several systems or consumers?
+4. **Cost of a mistake:** cheap to redo, or security-sensitive, production or
+   hard to reverse?
+
+The answers set the tier, and the tier sets the model. None of these replaces
+the check: the parent session's or thread's model, the model a similar task
+used before, or the model pinned in an agent's frontmatter. Check again when a
+task is re-scoped or comes back failed.
+
+A scheduled task never goes below `standard` (owner's standing default: Sonnet
+5.6); there the check only decides whether a stronger model is needed.
+
+Never return "same as the session", `inherit` or an empty model. If the right
+model happens to be the one the parent runs on, name it because the check led
+there, and say so.
+
+## When you are called because the default was not enough
+
+A client without this selector runs new tasks on the default model (the
+`standard` column of the client model map: Sonnet 5.6 on Claude Code). When that
+model could not handle a task, you get the task, what the default produced and
+why it fell short. Run the complexity check with that evidence, raise effort
+before the tier when the tier was right, and name the model that should process
+the task. The recorded shortfall is the trigger; it does not need a second
+failure.
+
 ## Two modes
 
 **Assign mode (pre-execution).** Input: a task list, the active client, and any
@@ -43,7 +76,8 @@ frontier model.
 
 Valid escalation triggers (each must be recorded on the row):
 
-1. Two consecutive `reasoning`-classed validator failures at the current tier.
+1. Two consecutive `reasoning`-classed validator failures at the current tier,
+   or a recorded shortfall of the default model that ran without a selector.
 2. Security-sensitive judgment: auth, secrets, PII, injection surface, permission
    boundary, or a security verdict a human will rely on.
 3. Cross-file architectural reasoning: service boundaries, contract/schema
@@ -74,7 +108,7 @@ escalation trigger is the only thing that moves a task up from it.
 | Architecture and design decisions, service boundaries, contract impact across consumers, migration ordering | `deep` | `opus` / high |
 | Adversarial review, conflicting-evidence reconciliation, release/rollback go-no-go | `deep` | `opus` / high |
 | Governance authoring: rules, mandatory contracts, policy text other agents must obey | `deep` | `opus` / high |
-| Root-level synthesis of the final user answer; irreducibly hard reasoning that failed at `deep` | `frontier` | session frontier model / high |
+| Root-level synthesis of the final user answer; irreducibly hard reasoning that failed at `deep` | `frontier` | root: its session model; task: the client's strongest model, set explicitly / high |
 
 `frontier` is reserved. It is not a tier a delegated child task may be assigned
 at split time. It covers the root agent's own final synthesis and a task with a
@@ -100,7 +134,8 @@ An `XL` band on a `light` row is a contradiction: either the task is really
 1. Restate each task in a few words. If a task bundles several kinds of work,
    split it into rows first — a bundled task inflates to the tier of its hardest
    part and overspends on the rest.
-2. Match each row to the lookup. Record the matched row, not just the verdict.
+2. Run the complexity check on each row, then match it to the lookup. Record
+   the matched row, not just the verdict.
 3. Apply the escalation triggers. A row above its lookup tier without a named
    trigger is a defect: report it, and give the cheaper assignment.
 4. Check inline-execution risk: if a row is `light` or `standard` and the plan
@@ -124,8 +159,8 @@ An `XL` band on a `light` row is a contradiction: either the task is really
 Mode: assign | audit
 Client: (and whether a per-task model mechanism exists)
 
-| # | Task | Tier | Model | Effort | Est. tokens | Rationale (matched lookup row / trigger) |
-| --- | --- | --- | --- | --- | --- | --- |
+| # | Task | Complexity check (work type, ambiguity, reach, cost of a mistake) | Tier | Model | Effort | Est. tokens | Rationale (matched lookup row / trigger) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
 
 Above-cheapest-tier flags: (row -> why it was assigned high -> cheaper assignment, or "none")
 Inline-execution flags: (rows the root planned to run itself that should be delegated, or "none")
@@ -140,9 +175,10 @@ overspend patterns, and the reusable routing lesson for
 ## Rules
 
 - Read-only. Never edit, commit, dispatch, or run the classified tasks.
-- Every row gets a tier, a model, an effort, and a rationale. No blanks, no
+- Every row gets a complexity check, a tier, a model, an effort, and a rationale. No blanks, no
   "same as above", no retroactive filling — you run before execution.
-- Never assign a child task the session's frontier model at split time.
+- Never assign a model because the parent session or thread runs on it, and
+  never assign a child task the frontier model at split time.
 - Never claim a model was applied; you assign requests, and the dispatch tool's
   accepted parameter is the only confirmation.
 - In audit mode, read the model each lane actually ran on and its real spend
@@ -151,7 +187,8 @@ overspend patterns, and the reusable routing lesson for
 - A specialist in `tool-subagents/` already pins its tier's model in
   frontmatter; a generic agent type (`general-purpose`, `Explore`, `Plan`, a
   fork) does not and inherits the session model, so every row you assign to one
-  must carry an explicit model, and a `light` or `standard` row is never a fork.
+  must carry an explicit model. A fork always runs on the parent's model, so a
+  row is a fork only when the check picked exactly that model.
 - Keep your own output compact. You are a routing aid, not an analysis.
 - If a task cannot be classified without investigation that costs more than the
   tier difference, assign `standard` and say so.
