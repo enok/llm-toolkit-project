@@ -21,6 +21,9 @@ job such as a backup on a person's own computer.
 - [Scheduled backup finds the database busy: retry, then fail](#scheduled-backup-finds-the-database-busy-retry-then-fail)
 - [Daily job on a laptop: schedule it when the laptop is awake](#daily-job-on-a-laptop-schedule-it-when-the-laptop-is-awake)
 - [A busy check by script name also matches harmless commands](#a-busy-check-by-script-name-also-matches-harmless-commands)
+- [Checks around a schedule change](#checks-around-a-schedule-change)
+- [Readers after writers](#readers-after-writers)
+- [Pid locks](#pid-locks)
 
 ## Attached folder rename
 
@@ -182,6 +185,13 @@ works only on AC power does not protect a night job on battery. After changing
 the time, check that the first scheduled run finished and that its output is
 good.
 
+An enabled task that has passed several slots with no recorded run is probably
+not doing its job: compare its creation date with its last run, and its hour
+with the hours the laptop is in use. On macOS, `pmset -g log` lists sleep, wake,
+and display on and off events. State how many days the log covers and whether
+they were normal working days. A missed slot suggests a sleeping laptop but does
+not prove it.
+
 ## A busy check by script name also matches harmless commands
 
 A check that searches every command line for a script's name (`pgrep -f`) can
@@ -190,3 +200,38 @@ an agent command that only mentions the file. Observed once: this made a
 backup run skip. Prefer the job's own lock. If the job has no lock, treat a
 name match as "maybe busy": look at what the process is before you skip or
 give up, and let the retry above absorb a short false match.
+
+## Checks around a schedule change
+
+- Next run. Read the next run time in the update result at once. A slot still
+  ahead today fires today, perhaps before the owner has settled an open question
+  such as the model. Pick a day whose next run leaves time for the decision, or
+  tell the owner. Observed once: a weekly job moved to the current weekday was
+  due two hours later; one weekday earlier put the first run in the next week.
+- Dropped calls. Several update calls sent in one batch can return that some did
+  not run (observed twice in one session). Read every result, resend only the
+  missing ones, one at a time, and list the schedules again at the end. Setting
+  a name or a cron to a fixed value is safe to repeat; a create call is not, so
+  list first.
+- Leftover text. The stored prompt often repeats the old hour, or another task's
+  old name, and does not change with the schedule. Search the task's prompt and
+  the prompts of tasks that refer to it. Correct by exact replacement from the
+  live text, or give the owner the find and replace pairs when the prompt is
+  long. A leftover time does not move the run, but it misleads readers.
+- Model. Before a model change across all tasks, single out jobs whose results
+  are recorded per model (benchmarks, resource audits): their earlier scores
+  become stale and new verdicts hold only for the new model. The owner picks the
+  model the resources are mainly used with.
+
+## Readers after writers
+
+Place a task that reads the result of other tasks after the longest expected run
+of the last writer. A daily usage or cost report belongs after the last task it
+reports on, or that task is always missing from the same day. Keep it clear of
+local jobs that take the same lock, such as an hourly re-index. Before moving a
+report, check whether its script assumes a fixed hour.
+
+## Pid locks
+
+- Remove a pid lock only as its owner: in the exit trap compare the pid in the lock with `$$`; an unconditional `rm` removes another job's lock. Treat a lock folder that has no pid yet as stale only after a grace period, because its run may be starting.
+- A pid in a lock can be reused after a reboot: treat the lock as stale when its mtime is older than the boot time (`sysctl -n kern.boottime` on macOS).

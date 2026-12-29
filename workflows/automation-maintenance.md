@@ -42,8 +42,10 @@ enough search context.
 
 ## Phase 3 - Mutate and verify
 
-1. Use the automation API update/delete/create operation.
-2. Re-read the saved automation after mutation.
+1. Use the automation API update/delete/create operation. Model change: read step 2's
+   file first.
+2. Re-read the saved automation after mutation and check the next run, dropped
+   calls and leftover text: skills/assistant-workspace-cleanup/references/scheduled-task-lessons.md › Checks around a schedule change.
 3. Verify the intended fields changed and preserved fields stayed unchanged.
 4. Report the automation ID, schedule, status, thread binding, and any changed
    fields.
@@ -115,7 +117,8 @@ Use when inventorying, consolidating, or tidying scheduled tasks.
   A run-now call may be denied; do not work around it, tell the user to press
   Run now.
 - A SUCCEEDED run lasting seconds for a job that needs real work is a finding:
-  open the run session.
+  open the run session. So is an enabled task with no recorded run after
+  several slots (`scheduled-task-lessons.md` › Daily job on a laptop).
 - Re-read live state before each change; an inventory snapshot goes stale.
 - Edit toolkit files in a separate worktree when the shared checkout is dirty.
 - Before creating a digest or other recurring task, inventory the existing
@@ -161,7 +164,7 @@ When one task consumes another's output:
   read) and stable names; update the contract and the consumer's routing
   together if a name changes.
 - Stagger schedules so the producer runs first; the consumer never writes under
-  the producer's folder.
+  the producer's folder (`scheduled-task-lessons.md` › Readers after writers).
 - Write shared state with an expectedMtime guard and verify the sha256 after
   commit.
 - Split ingest from consume: the ingest task alone downloads (silent when
@@ -202,8 +205,7 @@ archive" requests leave drafts in separate worktrees and in-progress ledger rows
 
 - Stored prompts can be capped: keep the instructions in a file (skills/assistant-workspace-cleanup/references/scheduled-task-lessons.md › Prompt size cap).
 - Backup, or daily job on a laptop: same file, sections of those names.
-- Remove a pid lock only as its owner: in the exit trap compare the pid in the lock with `$$`; an unconditional `rm` removes another job's lock. Treat a lock folder that has no pid yet as stale only after a grace period, because its run may be starting.
-- A pid in a lock can be reused after a reboot: treat the lock as stale when its mtime is older than the boot time (`sysctl -n kern.boottime` on macOS).
+- Pid locks (who may remove one, when one is stale): same file › Pid locks.
 
 ## Failure handling
 
