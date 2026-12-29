@@ -61,8 +61,7 @@ click.
   or superseded sessions.
 - **Archive in Recents (observed 2026-12-29).** The list held every session,
   chats inside projects included, with its link in the page tree. Select mode
-  offered no Archive for several items, only pin, unread, project, section and
-  Delete; Archive was in each item's own menu, with the key `A` while the menu is
+  had no bulk Archive, only pin, unread, project, section and Delete; Archive was in each item's own menu, with the key `A` while the menu is
   open (safer than clicking next to Delete). Claude in Chrome refused scripts on
   the page, so read the list with the page tools. The first archive opened a
   "Sign in to continue" device check: only the owner completes it, so ask for it

@@ -287,8 +287,8 @@ created. A task created without them cannot be bound later (observed twice), so
 the fix is a new task, with the old one disabled.
 
 - Pass the local-device flag and every folder a run touches in the same create
-  call, including sibling code and worktree folders. One run ended after about a
-  second with no output until the second folder was attached.
+  call, including sibling code and worktree folders. One task needed a sibling
+  worktree folder that was not attached, and it had to be recreated.
 - Read the task back after creating it: check the computer, the folders, the
   schedule and the next run.
 
@@ -313,8 +313,9 @@ The task list shows no token count per task. Read the usage page first to see
 which surface uses the limit. Then rank the tasks by runs per week, times model
 cost, times length of the last run, and start with the top of the list: fewer
 runs, a cheaper model, a cheap check before the expensive step. In one case
-scheduled work was 91 percent of the weekly use, about 190 runs a week, and most
-runs ended with nothing new.
+the usage page showed 91 percent for the surface that runs the scheduled tasks
+(it also holds interactive sessions). The list added up to about 190 runs a week,
+and many appeared to end with nothing new (an estimate, not measured).
 
 ## Pid locks
 
