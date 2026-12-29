@@ -94,6 +94,10 @@ npm test -- --coverage                       # Node
 - A CI job can end with success while its JUnit report holds a failed test, for example when the script ignores the runner's exit code or a later command replaces it. Read the failure and error counts in the report, not only the job status.
 - Run that test on a clean checkout of the base branch before blaming the change, and report the job's masking as its own problem.
 
+### Green build, but the integration tests skipped themselves
+- Integration tests that need an emulator, a container or a local service are often written to skip themselves when it is missing. The Maven build is still green, although none of those tests ran.
+- Read the skip count in the test reports (`Tests run: N, ... Skipped: N`) and the skip reasons before trusting the result. If the tests you rely on were skipped, start the missing service and run them again, or report them as not run.
+
 ### An old job shows zero tests: copy the totals on the day of the run
 CI test reports expire. When a run is evidence for a ticket, write its totals, commit, link and date down now (`skills/ticket-review/references/acceptance-criteria-evidence.md` › Copy the test totals when the pipeline runs).
 
