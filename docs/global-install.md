@@ -207,20 +207,31 @@ validations are complete. The update is part of the task: the task is not
 finished until each machine is updated or handed over.
 
 1. **Run it first.** On every machine the session can reach, run the block for
-   its system below. Before the installer replaces a
-   managed block, do the backup and comparison described at the end of the next
-   section.
-2. **Verify.** The checkout is at the merge commit, and the second installer
-   run reports no `created`, `updated` or `blocked` row.
-3. **Hand over the rest.** Tell the owner which machines and clients were not
+   its system below. It stops unless the checkout is a clean `main` equal to
+   `origin/main`, backs up the global instruction files, updates the clients,
+   and prints what changed in those files.
+2. **Read the printed changes.** A line marked `<` (PowerShell: `<=`) was
+   removed. If the new template does not replace it and an open pull request
+   adds it, put it back from the `.bak-` file (see the end of the next section).
+3. **Verify.** The last installer run lists at least one row for each client in
+   use on that machine, and no `created`, `updated` or `blocked` row. Report a
+   `skipped` row as not updated; Cursor's manual row is step 5.
+4. **Hand over the rest.** Tell the owner which machines and clients were not
    reached and why, and give the matching block with the real checkout path
    filled in. Never report a machine as updated without its output.
-4. **Reload the clients.** Open sessions keep the text they started with: start
-   a new session, or restart the app, in each client. Cursor also needs the
-   printed text pasted by hand (see "Cursor's manual step").
+5. **Reload the clients.** Open sessions keep the text they started with: start
+   a new session, or restart the app, in each client. The installer does not
+   reach these, so update them or hand them over by name:
+   - Cursor: paste the printed text by hand ("Cursor's manual step").
+   - Claude app and claude.ai: saved instructions, memory and project docs
+     ("Cowork / Claude.ai note").
+   - Claude Code cloud sessions: the environment's setup script ("Load the
+     skills with the cloud environment's setup script").
+   - Copilot and other tools set up per repository: run
+     `scripts/sync-tool-configs` in that repository.
 
-The final report has one row per machine (Windows, Linux, macOS) with its
-result: updated and verified, commands handed over, or no such machine.
+The final report has one row per machine (Windows, Linux, macOS) and client
+with its result: updated and verified, commands handed over, or not in use.
 
 Linux and macOS (the block stops at the first failure):
 
@@ -230,7 +241,16 @@ Linux and macOS (the block stops at the first failure):
   cd "<toolkit-root>"
   git switch main
   git pull --ff-only
+  if [ -n "$(git status --porcelain --untracked-files=no)" ]; then echo "STOP: uncommitted changes"; exit 1; fi
+  if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then echo "STOP: main differs from origin/main"; exit 1; fi
+  stamp=$(date +%Y%m%d%H%M%S)
+  for f in .claude/CLAUDE.md .codex/AGENTS.md .codeium/windsurf/memories/global_rules.md .gemini/GEMINI.md; do
+    if [ -f "$HOME/$f" ]; then cp -p "$HOME/$f" "$HOME/$f.bak-$stamp"; fi
+  done
   ./scripts/install-global-surfaces.sh --apply
+  for f in .claude/CLAUDE.md .codex/AGENTS.md .codeium/windsurf/memories/global_rules.md .gemini/GEMINI.md; do
+    if [ -f "$HOME/$f.bak-$stamp" ]; then echo "== changes in $f"; diff "$HOME/$f.bak-$stamp" "$HOME/$f" || true; fi
+  done
   ./scripts/install-global-surfaces.sh
   git log --oneline -1
 )
@@ -246,14 +266,27 @@ Windows PowerShell:
   if ($LASTEXITCODE) { throw 'git switch failed' }
   git pull --ff-only
   if ($LASTEXITCODE) { throw 'git pull failed' }
+  if (git status --porcelain --untracked-files=no) { throw 'uncommitted changes' }
+  if ((git rev-parse HEAD) -ne (git rev-parse origin/main)) { throw 'main differs from origin/main' }
+  $stamp = Get-Date -Format 'yyyyMMddHHmmss'
+  $files = '.claude/CLAUDE.md', '.codex/AGENTS.md', '.codeium/windsurf/memories/global_rules.md', '.gemini/GEMINI.md' |
+    ForEach-Object { Join-Path $HOME $_ } | Where-Object { Test-Path -LiteralPath $_ }
+  foreach ($f in $files) { Copy-Item -LiteralPath $f -Destination "$f.bak-$stamp" }
   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-global-surfaces.ps1 -Apply
   if ($LASTEXITCODE) { throw 'installer reported blocked paths' }
+  foreach ($f in $files) {
+    "== changes in $f"
+    Compare-Object @(Get-Content -LiteralPath "$f.bak-$stamp" -Encoding UTF8) @(Get-Content -LiteralPath $f -Encoding UTF8) |
+      ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }
+  }
   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-global-surfaces.ps1
+  if ($LASTEXITCODE) { throw 'installer plan run failed' }
   git log --oneline -1
 }
 ```
 
-Where the knowledge base runs, also re-index it (step 3 of the next section).
+Where the knowledge base runs, also re-index it from the checkout:
+`python3 scripts/kb.py index` (Windows: `python scripts\kb.py index`).
 
 ## Load new knowledge on every machine
 
