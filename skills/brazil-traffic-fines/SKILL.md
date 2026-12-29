@@ -59,7 +59,8 @@ user's language.
    days, not 180. A failed check on a camera fine is a lead, not a conclusion, because
    the term may run from the agency's knowledge. Windows: `py -3`.
 4. **Check the evidence** with
-   [evidence-and-defence.md](references/evidence-and-defence.md).
+   [evidence-and-defence.md](references/evidence-and-defence.md): the notices, then the
+   place on dated street imagery, then the user's own records for that hour.
 5. **Decide** with the table below and give one recommendation per fine.
 6. **Record** the decision, the dates and what was not verified; offer reminders
    a week before each deadline.
@@ -78,13 +79,17 @@ user's language.
 | Situation | Recommend |
 | --- | --- |
 | Evidence is sound, the user agrees it happened | 40% discount through SNE, by the due date |
-| A concrete defect or doubt, and cash allows | Pay with 20% off **and** appeal: keeps the discount and the right to a refund |
+| A concrete defect or doubt with better than a 25% chance (money test below), and cash allows | Pay with 20% off **and** appeal: keeps the discount and the right to a refund |
 | A concrete defect, cash is tight | Appeal by the deadline without paying; it has suspensive effect. State that the discount may be lost if the appeal fails |
 | Doubt that needs the file | Request the AIT copy and image now, decide at least 5 days before the deadline; an information request does not extend it |
 | NA issued over 30 days after the infraction, or NP over 180 days (360 with a timely defence) | Raise that ground first: in the defesa prévia while it is open, else in the appeal |
 | Leve or média, no other infraction in 12 months | The written warning is mandatory (art. 267): no fine, no points. Claim it if a fine was issued instead |
 | Someone else was driving, the indication term is open | Indicate the real driver, with that person's signature |
 | Points reach the limit, or the infraction itself suspends | Do not acknowledge; get legal advice before the deadline |
+
+Money test: paying 20% off and appealing beats the 40% discount only when the chance of
+winning is above 25%, for any amount (it risks 20% of the full value to recover 80%).
+It ignores points; say so when they are near the limit.
 
 An appeal with only "there is no photo" or "I do not remember" is weak: say so.
 
@@ -119,6 +124,8 @@ An appeal with only "there is no photo" or "I do not remember" is weak: say so.
   the Senatran portal or the agency's site. Pay only a slip issued there.
 - A draft mixed with internal notes gets filed as it is. Keep one clean file per filing
   and put notes elsewhere.
+- "The marking may not exist" was kept open until street imagery showed it a few metres
+  from the number given. Check the place before calling a ground promising.
 - Bank apps show the amount already reduced by 20%. The full value is in Senatran.
 - The Senatran page keeps the previous record on screen when only the URL
   changes. Go back to the list, open the item, and match the AIT before reading.

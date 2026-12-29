@@ -10,6 +10,9 @@ tags: [brazil, traffic-fines, evidence, appeal, jari, templates]
 - What counts as proof
 - Photo from automatic equipment
 - Agent's declaration
+- Check the place
+- Check presence before arguing absence
+- Two enforcement sheets (MBFT)
 - Grounds, strongest first
 - Questions for the user
 - Templates
@@ -34,6 +37,9 @@ lane, red light and "rodízio"; the text does not list them):
 | The authority checked that the regulatory signs comply before using it | art. 8 |
 | Model has conformity assessment | art. 3 |
 
+The Senatran PDFs may omit the art. 7 statement in both the NA and the NP. Treat that as
+an uncertain formal ground, not a win: compare with the agency's own notice first.
+
 Compare plate, model, date, time and restricted hours with the notice. The rule
 does not ask for the lane or sign to be visible, so a tight, dark image with a
 legible plate is still usable proof. Blacked-out windows are privacy masks.
@@ -45,6 +51,39 @@ proof. It is presumed true, and the user must show the contrary. A stop is neede
 only where the enforcement manual (MBFT, Resolução CONTRAN 985/2022 and updates)
 says so. Read the sheet for the code: "Constatação da infração", "Quando não
 autuar" and what "Observações" should contain.
+
+## Check the place
+
+Before advising on signs or markings, look at street-level imagery and write down each
+capture date.
+
+1. The house number is approximate: look along the block in both directions, not only
+   at the door. A marking absent at the number can be clear a few metres away.
+2. For a place given as "N metres after X", find that point in the direction of travel.
+3. Look for the sign with its hours, the painted legend, camera poles, solid or broken
+   line, driveways and right turns. On a viaduct or beside a wall, "I was turning" or
+   "I was reaching a property" has no support.
+4. An image from before the infraction shows that the marking existed, not its state on
+   the date. Say so.
+
+## Check presence before arguing absence
+
+Never offer "the car was not there" before checking the user's own records for that
+hour, with their permission: calendar (every calendar, not only the main one),
+appointment or health-plan confirmations, card charges, toll and parking. Google
+Timeline opens only in the phone app. Open only the date and place, not health results.
+Records that place the car nearby rule that defence out; they do not prove the
+infraction.
+
+## Two enforcement sheets (MBFT)
+
+Seen 2026-12: 758-70 in a public-consultation copy, 581-96 only in a secondary source;
+confirm both in the current manual.
+
+| Code | Do not fine when | Note |
+| --- | --- | --- |
+| 758-70, bus lane | R-32 sign or its complement is missing; entering to reach or leave an adjoining property, to turn where the line allows crossing, to board or drop off where allowed; force majeure with authorization; entering from an unsignalized cross street when the lane runs the same way; turning through a median opening made for it; mechanical aid to a broken-down bus or truck; vehicles authorized by the authority | Needs the sign and the road marking |
+| 581-96, channelizing marks | Marking worn out or barely visible (secondary source only) | Whole or part of the vehicle on the mark; can be seen without a stop |
 
 ## Grounds, strongest first
 
