@@ -112,8 +112,8 @@ Use when inventorying, consolidating, or tidying scheduled tasks.
   old ones until the new one has run well. Put the priority task hours (not
   minutes) after the digest window; retries and small start-time nudges hit the
   same shared usage limit.
-- Creation has no model field: ask the owner which model, or report the one the
-  task actually got.
+- New tasks run on Sonnet 5.6, stronger only if needed
+  (`scheduled-task-lessons.md` › Default model).
   A run-now call may be denied; do not work around it, tell the user to press
   Run now.
 - A SUCCEEDED run lasting seconds for a job that needs real work is a finding:
