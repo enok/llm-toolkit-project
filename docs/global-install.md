@@ -215,6 +215,12 @@ warning, so run the installer there by hand. Sessions that were already open
 keep the text they started with; they read the new text when they re-read the
 file or in the next session.
 
+Before you re-render the managed block, compare it with the template you are
+about to install. Another session may have loaded a rule there whose pull
+request is not merged yet, and a re-render replaces everything between the
+markers: in one case it removed six such lines. Keep a backup of the file, and
+put back every line that the new template lacks and an open pull request adds.
+
 ## Uninstalling
 
 There is no built-in uninstall subcommand; remove the links and the
