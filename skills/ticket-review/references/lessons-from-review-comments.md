@@ -51,6 +51,9 @@ A "no conflicts" result for a merge request goes stale each time main moves, and
 ## A test is red on your MR: run it on main first
 Run the same test on the current main branch before changing anything. If main is red too, fix it in its own MR and say so in yours. Main's own pipeline may not show the failure, because some projects do not run the unit job there.
 
+## A green pipeline hides a manual test job: start it on every new head
+The pipeline is green but the tests never ran: a test job that is manual and does not block the merge leaves the pipeline green without running. On your own MR, start it again after every push, on the new head commit, and read its test report: total, failed and skipped. Only then call the change ready to merge. A result from an earlier head does not count. Reviewers do the same (`reviewing-for-a-human-reviewer.md` › Hidden CI gates).
+
 ## Unknown enum value rejected by a closed schema: use a reader schema
 When a client must accept enum values that a server adds later, look at what checks the response first. A closed schema rejects an unknown enum value before the mapper sees it, so a plain string field in the client's class does not help. Validate responses with a reader schema: a copy that opens only the members documented as extensible and stays strict for the rest. Test it with an unknown value in an extensible member (accepted) and in a closed one (refused).
 
@@ -70,7 +73,7 @@ Write the deploy order, the revision to recover to if the rollout stalls after t
 A cache key includes every file that changes the result, build-wrapper settings included. Some build tools resolve a separate build classpath that the plain dependency list does not show: compare the framework's own dependency tree before and after.
 
 ## Plan evidence that needs live traffic early
-When an acceptance criterion needs a measurement in a live environment, check on day one that a test identity, its keys and its permission exist there. Observed once: neither existed at the end, so the criterion closed unproven. Measure from the start to the end that the criterion names, setup included. Keep a criterion open until its evidence is recorded, and get the owner's agreement before rewording it.
+When an acceptance criterion needs a measurement in a live environment, check on day one that a test identity, its keys and its permission exist there. Observed once: neither existed at the end, so the criterion closed unproven. Measure from the start to the end that the criterion names, setup included. Keep a criterion open until its evidence is recorded, and get the owner's agreement before rewording it. When the check waits for another ticket, see `acceptance-criteria-evidence.md`.
 
 ## A closing report claims only what was read back
 Every "done", count and time in a closing package comes from reading the source again after the change. Take message times from the message's own timestamp (a Slack link's `p<digits>` is the epoch time in microseconds), not from memory.

@@ -455,7 +455,9 @@ Schedule it with `schedule install --job backup [--at 02:30]`: a daily
 entry with its own name (launchd `dev.llm-toolkit.kb-backup`, cron marker
 `# llm-toolkit-kb-backup`, Windows task `llm-toolkit-kb-backup`, output in
 `state/backup.out.log`), independent of the index entry. Cron does not
-run a job missed while the machine slept; `doctor` fails `recent verified
+run a job missed while the machine slept, and a night job on a laptop that
+sleeps on battery can fail day after day: there, pass an `--at` time when the
+laptop is normally in use. `doctor` fails `recent verified
 backup` when the newest manifest is older than 36 hours.
 
 If a backup dies while the stack is stopped (killed, power loss), the

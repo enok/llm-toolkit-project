@@ -2,7 +2,8 @@
 
 Detail behind `workflows/automation-maintenance.md`. Read when renaming a
 folder a scheduled task uses, firing a catch-up, scheduling a deferred
-follow-up, building chained tasks, or consolidating tasks.
+follow-up, building chained tasks, consolidating tasks, or setting up a daily
+job such as a backup on a person's own computer.
 
 ## Contents
 
@@ -17,6 +18,9 @@ follow-up, building chained tasks, or consolidating tasks.
 - [Where a task can be edited](#where-a-task-can-be-edited)
 - [Edit a long prompt from the live text](#edit-a-long-prompt-from-the-live-text)
 - [Draft instead of send: notify the person](#draft-instead-of-send-notify-the-person)
+- [Scheduled backup finds the database busy: retry, then fail](#scheduled-backup-finds-the-database-busy-retry-then-fail)
+- [Daily job on a laptop: schedule it when the laptop is awake](#daily-job-on-a-laptop-schedule-it-when-the-laptop-is-awake)
+- [A busy check by script name also matches harmless commands](#a-busy-check-by-script-name-also-matches-harmless-commands)
 
 ## Attached folder rename
 
@@ -155,3 +159,34 @@ notification to the same change: what is waiting, where, and that the person
 must press Send. A sent message announces itself; a draft does not, so without
 the notification it goes unseen. For Slack's own draft limits see
 `integrations/slack-cli.md`.
+
+## Scheduled backup finds the database busy: retry, then fail
+
+A scheduled backup that finds the database busy waits and tries again for a
+set time, for example every minute for 30 minutes. If it is still busy, the
+job saved nothing, so it writes an error line to its log and exits with a
+non-zero code. Observed once: the script skipped the day and exited 0, so a
+missed backup looked like a good run. Skipping with exit 0 is fine only when
+the next run makes up for the missed one, such as a full re-index. Also check
+the age of the newest good backup, because a job that never started reports
+nothing.
+
+## Daily job on a laptop: schedule it when the laptop is awake
+
+Choose the hour of a cron or launchd job on a MacBook or other laptop with
+care: an hour when the person normally uses the laptop, not the night.
+Observed: a backup set for 03:17 failed three days in a row, because the
+laptop was asleep on battery and woke for only about 2 seconds every 15 to 18
+minutes. The same snapshot took 30 seconds when awake. A keep-awake agent that
+works only on AC power does not protect a night job on battery. After changing
+the time, check that the first scheduled run finished and that its output is
+good.
+
+## A busy check by script name also matches harmless commands
+
+A check that searches every command line for a script's name (`pgrep -f`) can
+say the job is running when it is not: it also matches an editor, a `grep` or
+an agent command that only mentions the file. Observed once: this made a
+backup run skip. Prefer the job's own lock. If the job has no lock, treat a
+name match as "maybe busy": look at what the process is before you skip or
+give up, and let the retry above absorb a short false match.

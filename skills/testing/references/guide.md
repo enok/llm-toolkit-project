@@ -257,6 +257,15 @@ Before documenting or testing what an operator returns (is-empty, exists, any), 
 
 A test that pins the hash of a fixture other changes also edit (a catalogue, a schema, seed data) breaks on every such change and says nothing about the code under test. Pin a small frozen vector instead: an input file kept only for this test in the test resources, with its expected hash. In a review, ask for the frozen vector, not for a new hash value, because the new value goes stale at the next change.
 
+### Parameterize a case together with its control
+
+- One unit test makes one call. Build the input and the expected result before the call under test. Then make the call, and check it.
+- When a case only means something next to its control (the rule applies, the rule does not apply), make both rows of one parameterized test. Each run then makes one decision, and a failure names the row. Do not run the case and its control one after the other in the same test body.
+
+### Time limit in a test that is not about time
+
+Code with a short default time limit makes unrelated tests flaky, often timing out only on the first run in CI: the first call on a cold JVM can take longer than, for example, 100 ms. A test that does not check timing sets its own generous limit. Prove that the limit is in use: cut it to almost zero, see the test fail, then put it back.
+
 ## Coverage & Test Pyramid
 
 ### The Test Pyramid

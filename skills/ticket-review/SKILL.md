@@ -53,6 +53,7 @@ The review is guided by `rubrics/architecture.md` and the categories and Red/Yel
 - `references/reviewing-for-a-human-reviewer.md` — hidden manual CI gates, version-gated CI guards, line-comment placement and wording, and head-pinned approval when reviewing a PR/MR for a human.
 - `references/merge-request-review-checks.md` — checks and posting conventions for reviewing other people's MRs
 - `references/lessons-from-review-comments.md` — author's self-check built from repeated reviewer comments; read before coding and before asking for review
+- `references/acceptance-criteria-evidence.md` — proving acceptance criteria from plan to close: checks that wait for other tickets, documents someone else keeps, test totals that expire, evidence tests that moved, closing with an item open
 - `references/multi-service-change-checks.md` — changes to access scopes, across several services, or to shared type lists, seeds, person-ID stores or config-gated endpoints: failing closed, refusals and retries, replay and recovery, rollout, seeds
 
 ## Known pitfalls

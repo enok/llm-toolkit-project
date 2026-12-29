@@ -30,6 +30,7 @@ The user will provide a **ticket ID** (e.g., `ABC-1234`). Replace `<TICKET>` bel
 Present a concise summary:
 - Number of files to change and which repos
 - Highest-risk step
+- Criteria whose check waits for another ticket or someone else's document (`skills/ticket-review/references/acceptance-criteria-evidence.md`)
 - Proposed implementation order
 - Estimated scope (small / medium / large)
 - Diagrams of the proposed solution: structure of what changes, and sequence diagrams of the same request before and after (`skills/git-conventions/SKILL.md § Solution Diagrams`)
@@ -98,7 +99,7 @@ Map every AC to at least one test. Add an AC coverage comment at the top of the 
 
 ### 9. Run tests and verify 100% pass
 
-Run the project's standard test command. Fix any failures immediately — do not proceed until green.
+Run the project's standard test command. Fix any failures immediately — do not proceed until green. Copy CI totals into the evidence that day.
 
 ### 10. Run full build
 
@@ -190,7 +191,7 @@ If the implementation deviated from the original plan (different files, differen
 
 ### 17. Before closing the ticket, learn from its MR/PR comments
 
-Read every comment, from bots and people, and save the lessons to the project's knowledge base and the toolkit: `skills/ticket-review/references/lessons-from-review-comments.md` › Before closing a ticket. The ticket closes only after this.
+Read every comment, from bots and people, and save the lessons to the project's knowledge base and the toolkit: `skills/ticket-review/references/lessons-from-review-comments.md` › Before closing a ticket. Then run the closing checks in `skills/ticket-review/references/acceptance-criteria-evidence.md`. The ticket closes only after both.
 
 ---
 
@@ -214,7 +215,6 @@ Read every comment, from bots and people, and save the lessons to the project's 
 - Before drafting a question to the team about a gap (for example from an audit), check who owns the ticket and re-read the latest status document and the ticket itself: ask only about the user's own tickets unless they say otherwise, and report gaps on others' or unowned tickets to the user instead. Observed once: an audit from the morning had two stale premises by evening (one gap already fixed, another's blocker already decided on the ticket).
 - Absent vs empty: before documenting what an operator returns (is-empty, exists, any), check how the producer stores "nothing" (no row or attribute at all vs an empty set or list), because the two give different results (`skills/testing/references/guide.md` § Absent vs empty values).
 - Regression tests need the team's OK: do not add regression or integration test suites to a feature MR without it; prove the change with docs and focused unit tests, or ask first.
-- An acceptance criterion that cannot be measured until another feature exists: move it to a follow-up ticket with an explicit trigger (what must ship first), tell the reviewer in their own thread, then close the ticket.
 
 ---
 
