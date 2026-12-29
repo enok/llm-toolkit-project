@@ -53,6 +53,14 @@ pages: 42
 ---
 ```
 
+## A Markdown export lost its drawings
+
+Exporting an online document to Markdown can drop its drawings and diagrams and keep only the words inside them, and nothing in the output says so. Count the drawings in the original and the images in the export. For each missing one:
+
+1. Export the drawing from the original as an image (PNG or SVG).
+2. Save it next to the Markdown file and link it at the place where the drawing was, with alt text that says what it shows.
+3. If you copy the files to another folder or machine, compare their checksums afterwards, then open the Markdown and check that every image shows.
+
 ## Security habits
 
 These tools run locally and send nothing to a server; keep it that way, because the documents often hold personal or unpublished work.

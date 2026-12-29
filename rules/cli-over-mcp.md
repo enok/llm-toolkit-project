@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: Load when choosing between a CLI (gh, aws, acli) and an MCP server or connector for Confluence, Jira, GitHub, Slack, AWS or monday.com, or when sending large writes to an external system.
+description: Load when choosing between a CLI (gh, aws, acli) and an MCP server or connector for Confluence, Jira, GitHub, Slack, AWS or monday.com, when sending large writes to an external system, or when unsure how a write tool behaves.
 ---
 
 # CLI over MCP
@@ -15,6 +15,12 @@ For an external system reachable through both a CLI and an MCP server, prefer a 
 - If a provider supports disabling individual integrations, disable or re-enable an MCP server only when the user or repository configuration authorizes that specific configuration change.
 - Integration choice does not authorize an external read or write; apply the same operation-specific authorization gates whichever transport is selected.
 - Record the concrete capability or safety reason whenever MCP is selected over an available CLI.
+
+## Never test a write tool with a placeholder
+
+- Do not send a placeholder to a write tool to see whether it is refused: the call may be accepted, and the placeholder is then saved in the real record. Observed once: an append to an existing file, sent with a version marker meant for new files, was saved instead of refused.
+- Read the tool's description and the current record first, and send only text you want to keep. If you must learn how the tool behaves, use a scratch record that you created for that.
+- If a placeholder was saved, read the record back, remove only your own text, and say what happened.
 
 ## Why
 
