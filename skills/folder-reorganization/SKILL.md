@@ -193,3 +193,19 @@ and read only their output files (see the pitfalls below).
   change made to those files after the edit. Check them first. If automations
   were already resumed, pause them again and revert their prompts before rolling
   back.
+- In a duplicate sweep of a cloud-synced folder, leave `desktop.ini` and pointer
+  files (`.gsheet`, `.gdoc`, `.gslides`) out of the hashing: every client-managed
+  `desktop.ini` can be byte-identical (observed: 16 copies, one SHA-256), so a
+  keep-one rule would delete them, and a pointer's bytes say nothing about its
+  document.
+- Pair a password-protected PDF with its unlocked copy by name, not by text hash:
+  without the password the text is empty (observed: 11 of 11 pairs). Confirm the
+  lock with `pikepdf.open` (`PasswordError`) before deleting the locked one.
+- Before a rename or delete that the brief justifies by content ("these two names
+  are swapped"), read each file's title and date and act only when they match the
+  claim. Observed once: both "swapped" files already matched their names.
+- Before planning a reorganization through a cloud-drive connector, check on a
+  sample file that it may edit (`canEdit`). In one case it was false for all of
+  about 126 files the connector had not created, so no rename or move was
+  possible; work in the locally synced folder instead. If a later automation must
+  update an index file through the connector, create that file through it.
