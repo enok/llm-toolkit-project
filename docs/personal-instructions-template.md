@@ -7,7 +7,7 @@ It is a copy to adapt, not a rule: nothing in the toolkit loads it. The toolkit'
 ## How to use it
 
 1. Copy the text in "The template" into your own file.
-2. Replace every placeholder below, or delete its line.
+2. Replace every placeholder below. If you have no value for one, follow the table's last column.
 3. Remove what you do not want. Wherever your copy differs from the toolkit's rules, your copy wins, whether it is stricter (approvals, stop after 2 FAILs) or looser (what counts as Light).
 4. Paste the result into the assistant's personal instructions (Claude: Settings), then start a new chat: open ones keep the old text.
 5. After a toolkit merge that changes one of those contracts, compare your copy with this page.
