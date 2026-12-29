@@ -94,15 +94,15 @@ installer runs again (`scripts/install-global-surfaces.sh --apply`, PowerShell
 | Codex | `~/.agents/skills/` (per-skill links) |
 | Cursor | `~/.agents/skills/` |
 | Claude Code | `~/.claude/skills/` (per-skill links inside a real directory) |
-| Gemini CLI | `~/.gemini/skills/` |
+| Gemini CLI | `~/.gemini/skills/` (per-skill links inside a real directory) |
 | OpenCode | `~/.config/opencode/skills/` |
 | Windsurf | `~/.agents/skills/` |
 
-Gemini CLI, OpenCode and Antigravity still use one directory link to the whole
-`skills/` folder (not yet changed to per-skill links). `~/.claude/skills` and
-`~/.agents/skills` are real directories, so a file another tool writes there
+OpenCode and Antigravity still use one directory link to the whole `skills/`
+folder (not yet changed to per-skill links). `~/.claude/skills`,
+`~/.gemini/skills` and `~/.agents/skills` are real directories, so a file another tool writes there
 lands in the home directory and not in the toolkit checkout; an old directory
-link at `~/.claude/skills` is replaced by the installer (only the link is
+link at `~/.claude/skills` or `~/.gemini/skills` is replaced by the installer (only the link is
 removed), and an existing real directory keeps its contents.
 
 GitHub Copilot is not in this table because the installer does not target it

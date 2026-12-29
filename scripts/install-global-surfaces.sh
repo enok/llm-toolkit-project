@@ -366,7 +366,8 @@ CURSOR_RULES_TEXT=""
 AGENTS_SKILLS_DONE=0
 
 # User-level skill roots that hold one link per skill inside a real directory
-# (~/.agents/skills, read by Codex, Cursor and Windsurf, and ~/.claude/skills):
+# (~/.agents/skills, read by Codex, Cursor and Windsurf, ~/.claude/skills and
+# ~/.gemini/skills):
 # never a link to the whole catalog, so anything another tool writes into the
 # root lands in the home directory and not in the toolkit checkout. Entries that
 # are not links into the toolkit's skills/ are left alone; an old directory link
@@ -573,7 +574,7 @@ install_windsurf() {
 
 install_gemini() {
   local base="$HOME_DIR/.gemini"
-  plan_link_surface "gemini" "skills" "$base/skills" "$TOOLKIT_ROOT/skills"
+  install_skill_dir "gemini" "$base/skills" ""
   managed_block_apply "gemini" "GEMINI.md" "$base/GEMINI.md"
 }
 

@@ -73,7 +73,7 @@ inspection at any time (for example in a script or CI step).
 | Codex | `~/.agents/skills/<name>` -- one link per skill directory (shared with Cursor and Windsurf) | `~/.codex/agents` -> `tool-subagents/.generated/codex/` (rendered from the `.md` by the installer; a legacy link to `tool-subagents/` is re-pointed) | `~/.codex/AGENTS.md` (managed block; created if missing or empty) |
 | Cursor | `~/.agents/skills/<name>` (shared; no `~/.cursor/skills` link) | `~/.cursor/agents` -> `tool-subagents/` | None -- Cursor has no global rules file. The script prints the directive text to paste into **Cursor Settings > Rules > User Rules**. |
 | Windsurf | `~/.agents/skills/<name>` (shared; no `~/.codeium/windsurf/skills` link) | -- | `~/.codeium/windsurf/memories/global_rules.md` (managed block; directories created if missing) |
-| Gemini CLI | `~/.gemini/skills` -> `skills/` | -- | `~/.gemini/GEMINI.md` (managed block) |
+| Gemini CLI | `~/.gemini/skills/<name>` -- one link per skill directory inside a real `~/.gemini/skills` directory | -- | `~/.gemini/GEMINI.md` (managed block) |
 | OpenCode | `~/.config/opencode/skills` -> `skills/` | -- | -- |
 | Antigravity | `~/.gemini/antigravity/skills` -> `skills/` | -- | -- |
 
@@ -97,8 +97,10 @@ your home directory and not into the toolkit checkout. An older install left
 that link with a real directory plus per-skill links (only the link is
 removed; the toolkit's `skills/` is untouched). An existing real
 `~/.claude/skills` directory keeps all its contents and only gains the links.
-Gemini CLI, OpenCode and Antigravity still use one directory link to
-`skills/`.
+`~/.gemini/skills` works the same way. Other tools install their own skills
+there, so the folder is often a real one: never replace it as a whole, which
+would hide those skills from Gemini. OpenCode and Antigravity still use one
+directory link to `skills/`.
 
 On Windows, a link is a directory junction (`New-Item -ItemType
 Junction`) -- no admin rights or Developer Mode required. On non-Windows
