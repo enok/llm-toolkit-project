@@ -2,8 +2,9 @@
 
 Detail behind `workflows/automation-maintenance.md`. Read when renaming a
 folder a scheduled task uses, firing a catch-up, scheduling a deferred
-follow-up, building chained tasks, consolidating tasks, or setting up a daily
-job such as a backup on a person's own computer.
+follow-up, building chained tasks, consolidating tasks, reviewing or renaming
+tasks, deleting paused ones, or setting up a daily job such as a backup on a
+person's own computer.
 
 ## Contents
 
@@ -23,6 +24,9 @@ job such as a backup on a person's own computer.
 - [A busy check by script name also matches harmless commands](#a-busy-check-by-script-name-also-matches-harmless-commands)
 - [Checks around a schedule change](#checks-around-a-schedule-change)
 - [Readers after writers](#readers-after-writers)
+- [Before an owner deletes paused tasks](#before-an-owner-deletes-paused-tasks)
+- [Renaming a task that looks itself up by name](#renaming-a-task-that-looks-itself-up-by-name)
+- [Reading the task list completely](#reading-the-task-list-completely)
 - [Pid locks](#pid-locks)
 
 ## Attached folder rename
@@ -212,7 +216,10 @@ give up, and let the retry above absorb a short false match.
   old name, and does not change with the schedule. Search the task's prompt and
   the prompts of tasks that refer to it. Correct by exact replacement from the
   live text, or give the owner the find and replace pairs when the prompt is
-  long. A leftover time does not move the run, but it misleads readers.
+  long. A leftover time does not move the run, but it misleads readers. In a new
+  prompt, leave the run time out unless a step depends on it.
+- Time zone. A cron with no time-zone prefix ran in UTC while its prompt named
+  local hours. Convert before comparing, and prefer an explicit time zone.
 - Model. Before a model change across all tasks, single out jobs whose results
   are recorded per model (benchmarks, resource audits): their earlier scores
   become stale and new verdicts hold only for the new model. The owner picks the
@@ -230,9 +237,45 @@ list first.
 
 Place a task that reads the result of other tasks after the longest expected run
 of the last writer. A daily usage or cost report belongs after the last task it
-reports on, or that task is always missing from the same day. Keep it clear of
+reports on, or that task is always missing from the same day. When the writer
+runs several times a day, check its last run, not its first (observed: a last
+run set 47 minutes after the report that reads it). Keep it clear of
 local jobs that take the same lock, such as an hourly re-index. Before moving a
 report, check whether its script assumes a fixed hour.
+
+## Before an owner deletes paused tasks
+
+Observed once: while the owner deleted paused tasks by hand, an enabled task
+also disappeared from the list (cause not confirmed). It could be rebuilt only
+because its full definition had been read earlier.
+
+- Before the cleanup, keep the id, name, schedule, enabled state and prompt of
+  every task, and give the owner the exact names to delete.
+- Call a paused task safe to delete only after naming the enabled task that does
+  the same job. Twins can differ only by a suffix, so quote full names.
+- Afterwards, compare the live list with the saved one and report every enabled
+  task that is missing, with what nobody watches any more. Offer to recreate it;
+  its run history is lost.
+
+## Renaming a task that looks itself up by name
+
+A prompt may find its own task by exact name, for example to switch itself off
+when its goal is met. A rename alone breaks that step. Search every prompt for
+the current name first, then change the prompt together with the name or keep
+the name.
+
+## Reading the task list completely
+
+- A page can end early because of its size: follow the cursor until none is left.
+  Listings and update results carry full prompts, so give the check to a cheaper
+  read-only lane that returns a short table.
+- The list can miss tasks the owner sees in the app. Observed once: a paused task
+  inside a project was in the app but not in the listing, with completed tasks
+  included. Say what the listing cannot show, and never infer a task's content.
+- Flag an empty model, and a task whose prompt uses local folders while none is
+  attached. A succeeded run does not prove that files were written.
+- Another session may be editing the same tasks: schedules changed between two
+  reads minutes apart. Re-read before acting on a finding.
 
 ## Pid locks
 
