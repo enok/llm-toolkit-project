@@ -120,6 +120,8 @@ Evaluated and rejected; do not re-import without the listed re-evaluation condit
 
 A pack unpacked into the clone's `skills/` folder stays untracked, the toolkit knowledge base indexes it as toolkit content, and a clean of the clone would delete it. Before moving such a pack out, list the links that install it (for example `~/.claude/skills/<name>`, `~/.agents/skills/<name>`): moving the files without re-pointing those links uninstalls the skills. Save the old link list first, move, re-point only the links that pointed into the clone, check each resolves to a `SKILL.md`, then run the full knowledge-base index.
 
+The toolkit's own links can cause this without anyone unpacking a pack. A tool whose whole skills folder is one link to the clone's `skills/` (see the table in `docs/global-install.md`) lets a vendor plugin of that tool write into the clone. Observed once: a plugin added 22 skills and a manifest overnight, and knowledge-base search returned them as toolkit skills. Give that tool a real skills folder with one link per toolkit skill; the installer then reports that path as blocked, and each new toolkit skill needs its link by hand.
+
 ## Related
 
 - `rules/plugin-governance.md`

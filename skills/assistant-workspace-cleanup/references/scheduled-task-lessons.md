@@ -28,6 +28,9 @@ person's own computer.
 - [Before an owner deletes paused tasks](#before-an-owner-deletes-paused-tasks)
 - [Renaming a task that looks itself up by name](#renaming-a-task-that-looks-itself-up-by-name)
 - [Reading the task list completely](#reading-the-task-list-completely)
+- [Create a computer-bound task complete](#create-a-computer-bound-task-complete)
+- [Prove that a scheduled run did its work](#prove-that-a-scheduled-run-did-its-work)
+- [Find which scheduled tasks use the most of the usage limit](#find-which-scheduled-tasks-use-the-most-of-the-usage-limit)
 - [Pid locks](#pid-locks)
 
 ## Attached folder rename
@@ -294,6 +297,43 @@ the name.
   attached. A succeeded run does not prove that files were written.
 - Another session may be editing the same tasks: schedules changed between two
   reads minutes apart. Re-read before acting on a finding.
+
+## Create a computer-bound task complete
+
+The link to a computer and the attached folders are set only when the task is
+created. A task created without them cannot be bound later (observed twice), so
+the fix is a new task, with the old one disabled.
+
+- Pass the local-device flag and every folder a run touches in the same create
+  call, including sibling code and worktree folders. One task needed a sibling
+  worktree folder that was not attached, and it had to be recreated.
+- Read the task back after creating it: check the computer, the folders, the
+  schedule and the next run.
+
+## Prove that a scheduled run did its work
+
+A manual or scheduled fire can show "succeeded" about a second later. That says
+the run was handed to the computer, not that the work was done.
+
+- Make every run append one line to a log file, also when there was nothing to
+  do, and check that line or the real output.
+- Name the shell in the prompt. In some runs the bridge VM shell saw no attached
+  folder, so file and git steps had to use the computer's native shell.
+- Before a manual test run, list what the task sends. A test fire repeats the
+  real effects: in one case the day's email went out twice.
+- After changing a script whose SHA-256 is pinned in a prompt, ask the owner to
+  approve the new pin in the same piece of work. Otherwise the next run refuses
+  the script and skips that step.
+
+## Find which scheduled tasks use the most of the usage limit
+
+The task list shows no token count per task. Read the usage page first to see
+which surface uses the limit. Then rank the tasks by runs per week, times model
+cost, times length of the last run, and start with the top of the list: fewer
+runs, a cheaper model, a cheap check before the expensive step. In one case
+the usage page showed 91 percent for the surface that runs the scheduled tasks
+(it also holds interactive sessions). The list added up to about 190 runs a week,
+and many appeared to end with nothing new (an estimate, not measured).
 
 ## Pid locks
 
