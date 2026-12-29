@@ -1,5 +1,5 @@
 ---
-description: Reusable per-task produce-validate-refine loop with a hard iteration budget, validator selection map, and tier escalation
+description: Reusable per-task produce-validate-refine loop with a hard iteration budget, validator selection map, risk-based blind and double-blind validation, and tier escalation
 ---
 
 # Task Quality Loop
@@ -33,6 +33,38 @@ Produce->validate->refine loop that `agent-orchestrator` applies to every delega
 | Completion claims, mixed or generic output | `task-quality-judge` or `verifier` |
 
 The validator is a different invocation than the producer, read-only (verdicts and defect lists, never edits), at the minimum sufficient tier, with its model set from the client model map in `tool-subagents/agent-orchestrator.md` like any dispatch.
+
+## Independent validation method
+
+Every delegated task has a validator, and so does any high-risk work the root produced itself. Risk sets how much is checked, the evidence type sets the method, and the difficulty of checking sets the tier.
+
+| Risk (highest match wins) | Examples | Coverage |
+| --- | --- | --- |
+| High | money, contracts, tax, security, sends to other people, anything irreversible | every item, before the action |
+| Repetitive | bulk edits, extractions with no High item | script on all where possible; otherwise the 5 largest plus 10% at random (at least 5), widened to all on the first defect |
+| Normal | ordinary code, documents, analysis | one blind review of the whole change |
+| Low | reversible drafts, mechanical edits | one scripted or single-pass check |
+
+Trivial requests stay outside the loop; High risk is never trivial.
+
+**Methods**
+
+- **Scripted:** tests, formats, counts, arithmetic of a known formula. A command that proves every mandatory criterion satisfies the loop's `pass`; report it as `machine-verified`, not as PASS.
+- **Blind review (default for text, code, documents):** the validator gets the request, criteria, output, and source paths, never the producer's reasoning, confidence, or expected verdict. Ask it to find errors, not to confirm.
+- **Double-blind (calculations, simulations, data extraction, high-risk decisions):** a plain-model lane, never `task-quality-judge`, gets only the request, raw inputs, and shared conventions (units, rounding, dates, tolerance), not that an answer exists, and redoes the work, including the choice of formula. The root compares: a match within tolerance plus a passed premise check is a `pass`, an unexplained difference a `fail`. On a refine round reuse the blind result while the inputs are unchanged; otherwise start a fresh lane without the history.
+
+Validators reach the source themselves (open the file, rerun the test). For High risk, premises (which rule applies, its limits, to whom) get their own check, because correct arithmetic on a wrong premise still fails; other validators flag a doubtful premise.
+
+When results differ, return to the source and find the step that diverged. Never average, vote, or keep the answer that looks better. A match is not proof, since models of one family share blind spots: for the few highest-stakes decisions add a confirmed different model family (`skills/second-opinion/SKILL.md`) within the consumer's data limits, and say so when none is available.
+
+| Check | Validator tier |
+| --- | --- |
+| Deterministic | script, or `light` to run it |
+| Compare values with a source | `light` |
+| Redo a calculation, review ordinary code or docs | `standard` |
+| Premises, legal or tax rules, strategy, critical code | `deep` (the `adversarial review` lookup row); these checks never run below the producer's tier, capped at `deep` |
+
+**Evidence label:** `PASS` or `FAIL` from a separate agent that reached the source; `reviewed, not re-run` when it could not; `machine-verified` when a command proved it; otherwise `self, at source` or `unvalidated`, neither of which completes a task.
 
 ## Loop
 
