@@ -157,7 +157,7 @@ Plain-English prompts map to the shared rules, workflows, skills, and subagents 
 
 | Ask in plain English | Primary capability | Type | Helpers |
 | --- | --- | --- | --- |
-| check this DARF / my accountant sent the guides / IRPJ, CSLL, Simples or pró-labore question / my CND is blocked / what changes with CBS in 2027 / close the month | `brazil-accounting-tax` | skill | `skills/brazil-accounting-tax/scripts/br_tax.py`, `rules/human-comment-reply-gate.md` |
+| check this DARF / my accountant sent the guides / IRPJ, CSLL, Simples or pró-labore question / my CND is blocked / renew the company digital certificate (e-CNPJ) / what changes with CBS in 2027 / close the month | `brazil-accounting-tax` | skill | `skills/brazil-accounting-tax/scripts/br_tax.py`, `rules/human-comment-reply-gate.md` |
 | I got a traffic fine (multa) / where is the photo / should I pay or appeal / how many points on my CNH / indicate the driver | `brazil-traffic-fines` | skill | `skills/brazil-traffic-fines/scripts/fine_calc.py`, `rules/external-write-authorization.md`, `rules/human-comment-reply-gate.md` |
 
 ## Career And Job Search
