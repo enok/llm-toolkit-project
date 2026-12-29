@@ -37,6 +37,7 @@ env:
   SECURITY_REQUIRED_CHECKS: >-
     Secrets scan with gitleaks,
     Secrets scan with trufflehog,
+    Git history secrets scan with trufflehog,
     Semgrep auto scan,
     LLM surface prompt-injection scan,
     YAML lint,
