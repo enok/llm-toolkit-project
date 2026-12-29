@@ -220,4 +220,5 @@ If a validation failure reveals a reusable toolchain gotcha, write it into its o
 - If code changed, run the **changed-code-quality-gate** workflow before **ticket-review** or **pre-pr-check** can pass.
 - Before adding any new skill, workflow, agent or rule, pass `workflows/resource-value-check.md` (mandatory).
 - If rules, workflows, skills, or subagents changed, update the indexes (`README.md`, `INTENTS.md`, the folder `README.md`, and this file when a rule, a mandatory route or a validation command changes) in the same change; consumer repos using links get updates automatically.
+- After every toolkit merge and its final validations, update all LLM clients on Windows, Linux and macOS: run it first, and give the owner the commands for each machine not reached (`docs/global-install.md` "After every toolkit merge").
 - Keep root `AGENTS.md`, `README.md`, and `INTENTS.md` as indexes, not playbooks (`skills/llm-context-engineering/SKILL.md`).

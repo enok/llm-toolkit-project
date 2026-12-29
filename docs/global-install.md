@@ -200,6 +200,61 @@ then re-runs this installer in apply mode, never forced, whenever the
 checkout's HEAD changed. `python3 scripts/kb.py surfaces refresh` does the
 same on demand; blocked paths are reported and left alone.
 
+## After every toolkit merge
+
+This applies to every merged toolkit change, whatever its topic, once the final
+validations are complete. The update is part of the task: the task is not
+finished until each machine is updated or handed over.
+
+1. **Run it first.** On every machine the session can reach, run the block for
+   its system below. Before the installer replaces a
+   managed block, do the backup and comparison described at the end of the next
+   section.
+2. **Verify.** The checkout is at the merge commit, and the second installer
+   run reports no `created`, `updated` or `blocked` row.
+3. **Hand over the rest.** Tell the owner which machines and clients were not
+   reached and why, and give the matching block with the real checkout path
+   filled in. Never report a machine as updated without its output.
+4. **Reload the clients.** Open sessions keep the text they started with: start
+   a new session, or restart the app, in each client. Cursor also needs the
+   printed text pasted by hand (see "Cursor's manual step").
+
+The final report has one row per machine (Windows, Linux, macOS) with its
+result: updated and verified, commands handed over, or no such machine.
+
+Linux and macOS (the block stops at the first failure):
+
+```bash
+(
+  set -e
+  cd "<toolkit-root>"
+  git switch main
+  git pull --ff-only
+  ./scripts/install-global-surfaces.sh --apply
+  ./scripts/install-global-surfaces.sh
+  git log --oneline -1
+)
+```
+
+Windows PowerShell:
+
+```powershell
+& {
+  $ErrorActionPreference = 'Stop'
+  Set-Location -LiteralPath '<toolkit-root>'
+  git switch main
+  if ($LASTEXITCODE) { throw 'git switch failed' }
+  git pull --ff-only
+  if ($LASTEXITCODE) { throw 'git pull failed' }
+  powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-global-surfaces.ps1 -Apply
+  if ($LASTEXITCODE) { throw 'installer reported blocked paths' }
+  powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-global-surfaces.ps1
+  git log --oneline -1
+}
+```
+
+Where the knowledge base runs, also re-index it (step 3 of the next section).
+
 ## Load new knowledge on every machine
 
 Knowledge saved by a session (`workflows/capture-learning.md`) is in use on a

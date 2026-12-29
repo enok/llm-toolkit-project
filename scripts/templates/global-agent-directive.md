@@ -74,9 +74,12 @@ After each validated task and before the final reply, without being asked
   delete the processed files and their `INDEX.md` lines, and load the result.
   Only `README.md` and an empty `INDEX.md` may remain, except another
   session's uncommitted file: process its content and report its path.
-- Load it at once: re-read the changed asset and use it in this session; after
-  the merge, refresh every machine (`{{TOOLKIT_ROOT}}/docs/global-install.md`,
-  "Load new knowledge on every machine").
+- Load it at once: re-read the changed asset and use it in this session.
+- After every toolkit merge, whatever its topic, and its final validations,
+  update every LLM client on Windows, Linux and macOS: run the update yourself
+  first and verify it; for each machine or client you cannot reach, say so and
+  give the owner the commands to run there
+  (`{{TOOLKIT_ROOT}}/docs/global-install.md`, "After every toolkit merge").
 - Project or company facts go to that project's own store, never to the
   toolkit. Never save secrets.
 - Report what was saved and where, and what could not be reached. Nothing
