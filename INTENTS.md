@@ -93,7 +93,7 @@ Plain-English prompts map to the shared rules, workflows, skills, and subagents 
 | how many tokens did each task / the run really spend | `scripts/token_usage.py` | script | `agent-orchestrator` ("Tokens per task") |
 | don't redo work already done / reuse a validated lane result | `scripts/task_cache.py` | script | `agent-orchestrator` ("Task result cache") |
 | validate the orchestration / LOA mode / long-running autonomous work | `agent-orchestrator-validation` | workflow | `agent-orchestrator`, `agent-orchestrator-evolution` |
-| judge subagent results / produce-validate-refine loop | `task-quality-loop` | workflow | `task-quality-judge`, `verifier` |
+| judge subagent results / produce-validate-refine loop / validate this independently / blind or double-blind check / which model should validate | `task-quality-loop` | workflow | `task-quality-judge`, `verifier` |
 | save tokens / reduce context usage / compact command output | `token-efficiency` | skill | `context-compaction` |
 | navigate code / find callers or definitions / code graph / cache responses | `token-efficiency` (`references/code-navigation-and-caching.md`) | skill | `project-discovery` |
 | compact this chat / preserve context / create a handoff | `context-compaction` | workflow | `capture-learning` |

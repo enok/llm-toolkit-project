@@ -61,6 +61,9 @@ prevents.
   ordinary review, summarization and evidence reduction.
 - `deep` — security evaluation, architecture and design, adversarial review,
   conflicting evidence, governance authoring.
+- Validator rows take their tier from "Independent validation method" in
+  `workflows/task-quality-loop.md`; a premise, legal, tax, strategy or
+  critical-code check is the `adversarial review` lookup row, not an overspend.
 - `frontier` — reserved for root-level final synthesis and reasoning that has a
   recorded concrete failure at `deep`. Never assigned to a child at split time.
 
