@@ -429,6 +429,8 @@ file from. For those surfaces, the standing "route through the
 orchestrator" directive instead lives in the user's Claude memory
 (a saved preference) and in the relevant Claude Projects' project docs,
 so it travels with the user across chats rather than with a machine.
+[`personal-instructions-template.md`](personal-instructions-template.md) is a
+ready text to adapt for them.
 
 ## Toolkit skills not showing in a Claude Code cloud session
 
