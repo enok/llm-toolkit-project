@@ -5,11 +5,8 @@ description: Apply whenever an agent drafts, reviews, edits, or replaces a publi
 
 # Publication Positioning
 
-Use this rule whenever an agent drafts, reviews, edits, or replaces a public
-article (blog, Medium, or similar) or a social post (LinkedIn or similar) on
-the user's behalf. A correct, complete draft can still miss its purpose; the
-positioning profile turns that purpose into limits a script and a reviewer can
-check.
+For every public article (blog, Medium, or similar) or social post (LinkedIn or
+similar) drafted, reviewed, edited, or replaced on the user's behalf.
 
 ## Contract
 
@@ -57,7 +54,7 @@ check.
    and the post draft is pre-approved, and nothing else is. In both modes each
    publish, post, edit, delete, pointer, and unlist needs explicit approval of
    that action (`rules/external-write-authorization.md`,
-   `rules/human-comment-reply-gate.md`); `drafts-only` is not an exemption.
+   `rules/human-comment-reply-gate.md`).
 9. **Edits and replacements** of a published piece follow the same contract.
    An edit in place keeps the AIDA order; a new piece that replaces an old one
    follows the Replacement Path of `workflows/study-publication-medium-linkedin.md`. Check the

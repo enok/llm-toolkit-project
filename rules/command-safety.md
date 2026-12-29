@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: Load when about to run a shell command that downloads, pipes, installs, deletes, rewrites Git history, touches secrets or uses sudo, starts a desktop app such as Docker Desktop from an agent shell on Windows, or when quoting regex patterns or PowerShell and bash arguments.
+description: Load when about to run a shell command that downloads, pipes, installs, deletes, rewrites Git history, touches secrets or uses sudo, starts a desktop app such as Docker Desktop from an agent shell on Windows, when quoting regex patterns or PowerShell and bash arguments, or when giving the user commands to run on another machine.
 ---
 
 # Command safety
@@ -74,6 +74,19 @@ curl -u "user:${API_TOKEN}" "https://.../api/json"
 Never split the export and the use across two separate tool invocations when the value matters (credentials, tokens, dynamic config). If a credential independently verified as correct still fails when used from inside a tool call, decode the literal bytes actually sent (e.g. `curl -v`, inspect the `Authorization` header) before assuming the credential itself is wrong — compare what was actually transmitted to what was intended.
 
 `/tmp` in a device shell can be shared between sessions. Write a helper script to a fresh `mktemp -d` folder and run it only with `&&` after the write: with a fixed name such as `/tmp/e.py` owned by another session, the write failed with "Permission denied" and the other session's script ran instead.
+
+## Commands handed to the user
+
+Before you give the user a block to run on a machine you cannot reach:
+
+- Look up what is already known about that machine (project notes, earlier
+  output). A state kept there on purpose must not stop the block: in one case a
+  `set -e` block quit at a folder recorded as `blocked` weeks earlier, and the
+  steps after it never ran.
+- Use stop-on-first-error only for steps that depend on each other. Give
+  independent steps as separate commands.
+- End with a command whose output proves the result, and say what it should
+  print.
 
 ## Encoded commands and tool folder access
 
