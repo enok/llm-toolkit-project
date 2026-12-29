@@ -73,6 +73,8 @@ curl -u "user:${API_TOKEN}" "https://.../api/json"
 
 Never split the export and the use across two separate tool invocations when the value matters (credentials, tokens, dynamic config). If a credential independently verified as correct still fails when used from inside a tool call, decode the literal bytes actually sent (e.g. `curl -v`, inspect the `Authorization` header) before assuming the credential itself is wrong — compare what was actually transmitted to what was intended.
 
+`/tmp` in a device shell can be shared between sessions. Write a helper script to a fresh `mktemp -d` folder and run it only with `&&` after the write: with a fixed name such as `/tmp/e.py` owned by another session, the write failed with "Permission denied" and the other session's script ran instead.
+
 ## Encoded commands and tool folder access
 
 - Write files as plain text through the file tool or a quoted heredoc, never

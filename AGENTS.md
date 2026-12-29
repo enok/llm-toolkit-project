@@ -13,6 +13,7 @@ Apply these to every task.
 - Query the toolkit knowledge base (`python3 scripts/kb.py search`) before reading catalog or source files, open only what the hits point to, and write reusable knowledge back through the intake gate (`rules/knowledge-base.md`); when it is unreachable, say so and read directly.
 - Then read the owning asset's `## Known pitfalls` for the task.
 - Every session saves its new reusable knowledge to the knowledge base and the owning asset, never to `learnings/`, and loads it at once (`rules/error-driven-learning.md`).
+- Every new pull request to this toolkit first processes whatever `learnings/` holds into the owning assets (`workflows/pre-pr-check.md` step 3).
 - Every non-trivial workflow or agent run also closes the self-improvement loop: preflight known pitfalls, capture mistakes with stable signatures, record the run, promote recurring mistakes, and read the trend (`rules/workflow-self-improvement.md`, `workflows/run-retrospective.md`).
 
 ### 2. Think Before Coding
