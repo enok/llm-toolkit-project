@@ -189,8 +189,10 @@ Re-run with `--apply`/`-Apply` when:
 - `scripts/templates/global-agent-directive.md` changed and you want the
   managed block in each global instruction file to reflect it.
 
-Each of these re-runs is idempotent: re-running is always safe, and anything
-already correct reports `unchanged`.
+Each of these re-runs is idempotent: anything already correct reports
+`unchanged`, and your own notes outside the markers are never touched. Text
+inside the markers is replaced; see "Load new knowledge on every machine"
+before you re-render it.
 
 To make this automatic, set `LLM_KB_REFRESH_SURFACES=1` in the knowledge
 base configuration (`docs/knowledge-base.md`): the scheduled index refresh
