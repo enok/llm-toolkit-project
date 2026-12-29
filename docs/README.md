@@ -5,6 +5,7 @@ Guides for setting up and running the toolkit. Catalogs of rules, workflows, ski
 | Guide | Read it when |
 | --- | --- |
 | [`global-install.md`](global-install.md) | Making the toolkit the default for every LLM tool on a machine (user-level links and managed instruction blocks) |
+| [`personal-instructions-template.md`](personal-instructions-template.md) | Writing the personal instructions of an assistant that reads no file on the machine (Claude app, claude.ai) |
 | [`tool-compatibility-paths.md`](tool-compatibility-paths.md) | Finding which path each tool (Claude Code, Codex, Cursor, Windsurf, Copilot, Gemini CLI, OpenCode, Antigravity) reads, and how the toolkit links or exports into it |
 | [`repo-setup-prompt.md`](repo-setup-prompt.md) | Setting up or repairing a consumer repository when the setup scripts cannot run |
 | [`knowledge-base.md`](knowledge-base.md) | Running the local vector knowledge base: setup, CLI, per-project databases, backups and the scheduled sync |
