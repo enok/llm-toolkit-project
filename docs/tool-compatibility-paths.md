@@ -83,9 +83,9 @@ Claude Code (`~/.claude/CLAUDE.md`), Codex (`~/.codex/AGENTS.md`), Windsurf
 global install: it only repairs the toolkit root's `.agents/skills` and
 `.claude/skills` catalog links and writes nothing under the home directory.
 
-Because `~/.claude/skills` and `~/.agents/skills` hold one link per skill, a
-skill added or removed in the toolkit is not visible at user level until the
-installer runs again (`scripts/install-global-surfaces.sh --apply`, PowerShell
+Because `~/.claude/skills`, `~/.agents/skills` and `~/.gemini/skills` hold one
+link per skill, a skill added or removed in the toolkit is not visible at user
+level until the installer runs again (`scripts/install-global-surfaces.sh --apply`, PowerShell
 `scripts/install-global-surfaces.ps1 -Apply`).
 
 | Tool | Global skill path |
