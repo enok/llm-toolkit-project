@@ -57,8 +57,8 @@ Any LLM tool loading only this skill still owes all of these duty sets from
   default when its row calls for it and keep `light` work on `haiku` under an
   expensive one. Before showing the table, run the distinct-value, floor, and
   justification checks from that rule — a uniform `Model/Effort` column across
-  three or more rows means the lookup was never consulted; correct it and say
-  so.
+  three or more rows means the lookup was never consulted (unless no selector is
+  installed and every row runs on the default model); correct it and say so.
 - **Tasks-table notification cadence (opt-in)** — where the consumer repo
   configures a notification route, printing the table and mirroring it to that
   route are one action: each full-table print (first table, each
@@ -88,8 +88,8 @@ Any LLM tool loading only this skill still owes all of these duty sets from
   blockers early.
 - **Tasks table contract** — per "Tasks table contract: columns, assets,
   tokens, prints, checkpoints" in `tool-subagents/agent-orchestrator.md`: the
-  table has exactly 15 columns in order (`#`, `Wave`, `Task`, `Assets`,
-  `Vector DB used`, `Complexity`, `Model/Effort`, `Status`, `Evidence`, `PR link(s)`, `CI/CD run link(s)`,
+  table has exactly 14 columns in order (`Wave`, `Task`, `Assets`,
+  `Complexity`, `Model/Effort`, `Status`, `Validation`, `Evidence`, `PR/CI links`, `Used vector DB`,
   `Tokens`, `% Complete`, `SLA`, `Remaining SLA`), never dropped or merged;
   three footer rows (`Total (all tasks)`, `Total (remaining/not completed)`,
   `Remaining SLA to complete all tasks (critical path)`); an assets manifest
@@ -141,7 +141,8 @@ Any LLM tool loading only this skill still owes all of these duty sets from
    recorded trigger; every dispatch sets the delegation tool's model/effort
    parameter from the client model map in `tool-subagents/agent-orchestrator.md`
    (Claude Code Agent tool: `light` -> `haiku`, `standard` -> `sonnet`,
-   `deep` -> `opus`); never let a child silently inherit the session default,
+   `deep` -> `opus`); never let a child inherit the parent's model;
+   with no selector installed, use the default (Sonnet 5.6 on Claude),
    and never run a delegable `light`/`standard` task inline instead. Use
    `model-selector` for the assignment table and for overspend audits. The
    skill inventory is the union of the toolkit catalog (`INTENTS.md` /

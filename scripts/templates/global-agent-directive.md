@@ -18,17 +18,20 @@ Process every non-trivial prompt through:
 Together they require you to:
 
 - Classify the request (trivial/local vs. multi-lane) before acting.
-- For multi-lane work, print the assets manifest and the 15-column task
-  table (`#`, `Wave`, `Task`, `Assets`, `Vector DB used`, `Complexity`, `Model/Effort`, `Status`,
-  `Evidence`, `PR link(s)`, `CI/CD run link(s)`, `Tokens`, `% Complete`,
+- For multi-lane work, print the assets manifest and the 14-column task
+  table (`Wave`, `Task`, `Assets`, `Complexity`, `Model/Effort`, `Status`, `Validation`,
+  `Evidence`, `PR/CI links`, `Used vector DB`, `Tokens`, `% Complete`,
   `SLA`, `Remaining SLA`, plus three footer rows) before any task runs, and
   reprint the FULL table after every task completion, per the "Tasks table
   contract" section of
   `{{TOOLKIT_ROOT}}/tool-subagents/agent-orchestrator.md`.
-- Give every task a complexity tier AND an explicit model -- never left to
-  inherit the session default: `light` -> the cheapest capable model,
-  `standard` -> the mid-tier model, `deep` -> the strongest model
-  available (e.g. Claude Code: haiku / sonnet / opus).
+- Give every task a complexity tier AND an explicit model; a task never
+  inherits the parent session's model. `model-selector` checks the task's
+  complexity first, every time, then picks: `light` -> the cheapest capable
+  model, `standard` -> the mid-tier model, `deep` -> the strongest model
+  available (e.g. Claude Code: haiku / sonnet / opus). No selector
+  installed: use Sonnet 5.6, or the comparable model of another client. If
+  that is not enough, load `model-selector` from the toolkit and let it pick.
 - Run every delegated task as a bounded produce -> validate -> refine
   loop, max 5 iterations, escalating to the root agent instead of
   silently accepting a failed result.

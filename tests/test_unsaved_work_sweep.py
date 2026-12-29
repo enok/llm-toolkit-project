@@ -22,13 +22,13 @@ SPEC.loader.exec_module(sweep)
 HAS_GIT = shutil.which("git") is not None
 TODAY = dt.date(2026, 3, 1)
 
-COLUMNS = ("#", "Wave", "Task", "Assets", "Vector DB used", "Complexity", "Model/Effort", "Status",
-           "Evidence", "PR link(s)", "CI/CD run link(s)", "Tokens", "% Complete", "SLA", "Remaining SLA")
+COLUMNS = ("Wave", "Task", "Assets", "Complexity", "Model/Effort", "Status", "Validation",
+           "Evidence", "PR/CI links", "Used vector DB", "Tokens", "% Complete", "SLA", "Remaining SLA")
 
 
 def ledger_section(name: str, date: str, remaining: int) -> str:
-    footer = ["**Total (remaining/not completed)**", "", str(remaining)] + [""] * 12
-    table = "\n".join("| " + " | ".join(c) + " |" for c in (COLUMNS, ("---",) * 15, footer))
+    footer = ["**Total (remaining/not completed)**", str(remaining)] + [""] * 12
+    table = "\n".join("| " + " | ".join(c) + " |" for c in (COLUMNS, ("---",) * 14, footer))
     return f"## Session: {name} ({date} 09:00 UTC)\n\n{table}\n\n"
 
 

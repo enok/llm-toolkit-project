@@ -6,7 +6,7 @@ const fs = require("fs");
 const path = require("path");
 
 const ROOT = path.resolve(__dirname, "..");
-const { renderCodexDir } = require("./subagent-render");
+const { PROVIDER_TIER_MODEL, modelTier, renderCodexDir, splitFrontmatter } = require("./subagent-render");
 const GENERATED_CODEX_REL = "tool-subagents/.generated/codex";
 
 function usage() {
@@ -25,8 +25,8 @@ generated *.toml, cursor and claude get *.md ('all' applies each provider's
 own rule to its own project-relative directory). For claude and
 cursor, the rendered *.md frontmatter drops the toolkit-only 'readonly' and
 'tier' keys and writes the provider's model for the tier ('haiku', 'sonnet' or
-'opus' for claude; 'fast' for a light cursor agent, 'inherit' otherwise) so the
-cost intent survives the render; the canonical tool-subagents/*.md source is untouched.
+'opus' for claude; the matching Claude model ID for cursor), never 'inherit';
+an agent with no tier gets the standard model; the canonical tool-subagents/*.md source is untouched.
 --target <dir> renders a single provider (not 'all') into an explicit
 directory (e.g. ~/.claude/agents) instead of "<project>/.codex|.cursor|.claude/agents";
 see docs/global-install.md for the optional provider-rendered agent copies.
@@ -220,31 +220,25 @@ function providerRenderExtension(provider) {
 }
 
 // claude/cursor renders keep frontmatter as-is except: drop the toolkit-only
-// 'readonly' and 'tier' keys, and write the provider's model for the tier so
-// the cost intent survives the render. Claude: light=haiku, standard=sonnet,
-// deep=opus. Cursor resolves no Claude aliases (an unknown value silently runs
-// the session model), so light=fast and the rest inherit; Cursor also has no
-// 'effort' key, so it is dropped there.
-const PROVIDER_TIER_MODEL = {
-  claude: { light: "haiku", standard: "sonnet", deep: "opus" },
-  cursor: { light: "fast", standard: "inherit", deep: "inherit" },
-};
-
-function rewriteFrontmatterForProvider(provider, content) {
+// 'readonly' and 'tier' keys, and write the provider's model for the tier
+// (PROVIDER_TIER_MODEL), so no rendered agent runs on the parent's model.
+// Cursor needs full model IDs, not Claude aliases, and has no 'effort' key, so
+// that key is dropped there. An agent file without readable frontmatter fails:
+// copied as is, it would run on the parent's model.
+function rewriteFrontmatterForProvider(provider, text, entry) {
+  const content = text.replace(/^\uFEFF/, "");
   const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
   if (!match) {
-    return content;
+    if (entry !== "README.md") {
+      fail(`${entry} has no YAML frontmatter, so it would run on the parent's model`);
+    }
+    return text;
   }
-  let tierValue = null;
   const kept = [];
   for (const line of match[1].split(/\r?\n/)) {
     const colon = line.indexOf(":");
     const key = colon === -1 ? line.trim() : line.slice(0, colon).trim();
-    if (key === "tier") {
-      tierValue = colon === -1 ? "" : line.slice(colon + 1).trim().replace(/^["']|["']$/g, "");
-      continue;
-    }
-    if (key === "readonly" || key === "codex_readonly" || key === "external_side_effects") {
+    if (key === "model" || key === "tier" || key === "readonly" || key === "codex_readonly" || key === "external_side_effects") {
       continue;
     }
     if (key === "effort" && provider === "cursor") {
@@ -252,15 +246,7 @@ function rewriteFrontmatterForProvider(provider, content) {
     }
     kept.push(line);
   }
-  const tierModel = (PROVIDER_TIER_MODEL[provider] || {})[tierValue];
-  if (tierModel) {
-    for (let i = 0; i < kept.length; i += 1) {
-      const colon = kept[i].indexOf(":");
-      if (colon !== -1 && kept[i].slice(0, colon).trim() === "model") {
-        kept[i] = `model: ${tierModel}`;
-      }
-    }
-  }
+  kept.push(`model: ${PROVIDER_TIER_MODEL[provider][modelTier(splitFrontmatter(content).meta)]}`);
   return `---\n${kept.join("\n")}\n---\n${content.slice(match[0].length)}`;
 }
 
@@ -304,7 +290,7 @@ function renderProviderInto(provider, sourceRoot, targetRoot, label) {
   }
   const extension = providerRenderExtension(provider);
   fs.mkdirSync(targetRoot, { recursive: true });
-  const transform = provider === "codex" ? null : (text) => rewriteFrontmatterForProvider(provider, text);
+  const transform = provider === "codex" ? null : (text, entry) => rewriteFrontmatterForProvider(provider, text, entry);
   let changed = 0;
   for (const entry of fs.readdirSync(sourceRoot)) {
     if (!entry.endsWith(extension)) {
@@ -319,7 +305,7 @@ function renderProviderInto(provider, sourceRoot, targetRoot, label) {
     const source = path.join(sourceRoot, entry);
     // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
     const destination = path.join(targetRoot, entry);
-    if (copyChangedFile(source, destination, transform)) {
+    if (copyChangedFile(source, destination, transform && ((text) => transform(text, entry)))) {
       changed += 1;
       console.log(`APPLY ${label}/${entry}`);
     }

@@ -22,20 +22,20 @@ CONTEXT_HEADER = "# Context State\n\nShared notes for all sessions.\n\n"
 
 
 COLUMNS = (
-    "#", "Wave", "Task", "Assets", "Vector DB used", "Complexity", "Model/Effort", "Status",
-    "Evidence", "PR link(s)", "CI/CD run link(s)", "Tokens", "% Complete", "SLA", "Remaining SLA",
+    "Wave", "Task", "Assets", "Complexity", "Model/Effort", "Status", "Validation",
+    "Evidence", "PR/CI links", "Used vector DB", "Tokens", "% Complete", "SLA", "Remaining SLA",
 )
 
 
 def tasks_section(name: str, remaining: int, heading_suffix: str = "") -> str:
-    """A session section in the current 15-column format with its three footer rows."""
+    """A session section in the current 14-column format with its three footer rows."""
     status = "completed" if remaining == 0 else "running"
-    row = ["1", "W0", "first step", "none (inline)", "no", "light", "Claude Haiku 5.5 / low", status,
-           "first-pass", "-", "-", "1.0K", "100" if remaining == 0 else "40", "00:05", "00:00" if remaining == 0 else "00:03"]
-    footer_all = ["**Total (all tasks)**", "", "1"] + [""] * 12
-    footer_rem = ["**Total (remaining/not completed)**", "", str(remaining)] + [""] * 12
-    footer_crit = ["**Remaining SLA to complete all tasks (critical path)**", "", "1"] + [""] * 12
-    rows = [COLUMNS, ["---"] * 15, row, footer_all, footer_rem, footer_crit]
+    row = ["W0", "1. first step", "none (inline)", "light", "Claude Haiku 5.5 / low", status,
+           "machine-verified" if remaining == 0 else "pending", "first-pass", "-", "no", "1.0K", "100" if remaining == 0 else "40", "00:05", "00:00" if remaining == 0 else "00:03"]
+    footer_all = ["**Total (all tasks)**", "1"] + [""] * 12
+    footer_rem = ["**Total (remaining/not completed)**", str(remaining)] + [""] * 12
+    footer_crit = ["**Remaining SLA to complete all tasks (critical path)**", "1"] + [""] * 12
+    rows = [COLUMNS, ["---"] * 14, row, footer_all, footer_rem, footer_crit]
     table = "\n".join("| " + " | ".join(cells) + " |" for cells in rows)
     return f"## Session: {name}{heading_suffix}\n\nRequested by: a user\n\n{table}\n\n"
 
@@ -141,7 +141,8 @@ class LedgerCompactTests(unittest.TestCase):
         self.assertEqual(report["kept"][0]["reason"], "no-total-row")
 
     def test_non_numeric_remaining_cell_keeps_section(self) -> None:
-        text = tasks_section("odd", 0).replace("|  | 0 |", "|  | 0 pending review |")
+        text = tasks_section("odd", 0).replace("completed)** | 0 |", "completed)** | 0 pending review |")
+        self.assertIn("0 pending review", text)
         self.write("TASKS_TABLE.md", TASKS_HEADER + text)
         code, report, _ = self.run_cli("--date", "2026-02-03")
         self.assertEqual(code, 0)

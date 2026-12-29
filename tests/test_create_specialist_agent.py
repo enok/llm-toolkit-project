@@ -105,7 +105,7 @@ class CreateSpecialistAgentRenderTests(unittest.TestCase):
         self.assertIn("tier: light", source_frontmatter)
         self.assertIn("model: haiku", source_frontmatter)
 
-    def test_cursor_render_strips_readonly_and_tier_and_maps_light_to_fast(self) -> None:
+    def test_cursor_render_strips_readonly_and_tier_and_names_the_light_model(self) -> None:
         result = run_apply("cursor", str(self.project))
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -113,7 +113,7 @@ class CreateSpecialistAgentRenderTests(unittest.TestCase):
         frontmatter = read_frontmatter_block(rendered)
         self.assertNotIn("readonly:", frontmatter)
         self.assertNotIn("tier:", frontmatter)
-        self.assertIn("model: fast", frontmatter)
+        self.assertIn("model: claude-haiku-5-5", frontmatter)
 
     def test_claude_render_maps_every_tier_to_its_model(self) -> None:
         result = run_apply("claude", str(self.project))
@@ -126,25 +126,27 @@ class CreateSpecialistAgentRenderTests(unittest.TestCase):
             self.assertIn("effort:", rendered, agent)
             self.assertNotIn("model: inherit", rendered, agent)
 
-    def test_cursor_render_inherits_above_light_and_drops_effort(self) -> None:
+    def test_cursor_render_names_the_deep_model_and_drops_effort(self) -> None:
         result = run_apply("cursor", str(self.project))
         self.assertEqual(result.returncode, 0, result.stderr)
 
         rendered = read_frontmatter_block(self.project / ".cursor" / "agents" / "release-coordinator.md")
-        self.assertIn("model: inherit", rendered)
+        self.assertIn("model: claude-opus-5-6", rendered)
         self.assertNotIn("effort:", rendered)
 
-    def test_coordinator_render_without_tier_leaves_model_untouched(self) -> None:
-        result = run_apply("claude", str(self.project))
+    def test_no_render_inherits_the_parent_model(self) -> None:
+        result = run_apply("all", str(self.project))
         self.assertEqual(result.returncode, 0, result.stderr)
 
-        # agent-orchestrator.md is the only agent without a tier: it runs as
-        # the root and keeps model: inherit.
-        source_frontmatter = read_frontmatter_block(SUBAGENTS_DIR / "agent-orchestrator.md")
-        self.assertNotIn("tier:", source_frontmatter)
-
-        rendered = self.project / ".claude" / "agents" / "agent-orchestrator.md"
-        self.assertIn("model: inherit", read_frontmatter_block(rendered))
+        for provider in ("claude", "cursor"):
+            for path in (self.project / f".{provider}" / "agents").glob("*.md"):
+                if not has_frontmatter(path):
+                    continue  # README.md
+                models = [line for line in read_frontmatter_block(path).splitlines() if line.startswith("model:")]
+                self.assertEqual(len(models), 1, path)
+                self.assertNotEqual(models[0], "model: inherit", path)
+        for path in (self.project / ".codex" / "agents").glob("*.toml"):
+            self.assertTrue(tomllib.loads(path.read_text(encoding="utf-8")).get("model"), path)
 
     def test_only_changed_files_are_rewritten(self) -> None:
         first = run_apply("claude", str(self.project))
@@ -251,6 +253,9 @@ class CodexTomlGenerationTests(unittest.TestCase):
         out = self.root / "out"
         self.assertEqual(self.render(src, out).returncode, 0)
         parsed = tomllib.loads((out / "ctl.toml").read_text(encoding="utf-8"))
+        # No tier and `model: inherit`: the default (standard) model, never the parent's.
+        self.assertEqual(parsed["model"], "gpt-6.2-sol")
+        self.assertEqual(parsed["model_reasoning_effort"], "medium")
         self.assertEqual(parsed["developer_instructions"], 'Body \x01 and \x7f and """ and \\ end\n')
 
     def test_all_real_renders_parse_as_toml(self) -> None:
@@ -260,6 +265,29 @@ class CodexTomlGenerationTests(unittest.TestCase):
             parsed = tomllib.loads(toml_file.read_text(encoding="utf-8"))
             for key in ("name", "description", "developer_instructions"):
                 self.assertTrue(parsed.get(key), f"{toml_file.name}: {key}")
+
+    def test_claude_and_cursor_render_reject_a_file_without_frontmatter(self) -> None:
+        repo = self.root / "repo"
+        (repo / "scripts").mkdir(parents=True)
+        for name in ("create-specialist-agent.js", "subagent-render.js"):
+            shutil.copy(REPO_ROOT / "scripts" / name, repo / "scripts" / name)
+        source = repo / "tool-subagents" / "plain.md"
+        source.parent.mkdir()
+        for provider in ("claude", "cursor"):
+            for text, code in (("No frontmatter\n", 1), ("\ufeff---\nname: plain\nmodel: inherit\n---\n\nBody\n", 0)):
+                with self.subTest(provider=provider, code=code):
+                    source.write_text(text, encoding="utf-8")
+                    out = self.root / f"{provider}-{code}"
+                    result = subprocess.run(
+                        ["node", str(repo / "scripts" / "create-specialist-agent.js"),
+                         "--apply-subagents", provider, "--target", str(out)],
+                        cwd=repo, capture_output=True, text=True, timeout=60,
+                    )
+                    self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+                    if code:
+                        self.assertIn("has no YAML frontmatter", result.stderr)
+                    else:
+                        self.assertNotIn("inherit", (out / "plain.md").read_text(encoding="utf-8"))
 
     def test_subagents_check_warns_on_a_stale_codex_link(self) -> None:
         repo = self.root / "repo"

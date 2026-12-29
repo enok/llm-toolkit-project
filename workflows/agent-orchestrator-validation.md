@@ -17,15 +17,16 @@ or explicit LOA-mode results before they are presented as final.
    platform's model/effort parameter from the client model map in
    `tool-subagents/agent-orchestrator.md` (Claude Code: `light` -> `haiku`,
    `standard` -> `sonnet`, `deep` -> `opus`). A row whose confirmed model is
-   the session default without a recorded tier-escalation justification is a
-   defect — fail the row until the dispatch is corrected; accept
+   the session's without a recorded complexity check that picked it is a
+   defect — fail the row until the dispatch is corrected. Without a selector,
+   the expected model is the map's `standard` one (Sonnet 5.6 on Claude Code); accept
    `platform default / unconfirmed` only where the platform exposes no
    per-task mechanism.
 3. Check the tasks table against "Tasks table contract: columns, assets,
    tokens, prints, checkpoints" in `tool-subagents/agent-orchestrator.md`:
-   - Every normal-mode chat print (and `TASKS_TABLE.md`) carries all 15 columns in order (`#`, `Wave`, `Task`,
-     `Assets`, `Vector DB used`, `Complexity`, `Model/Effort`, `Status`, `Evidence`, `PR link(s)`, `CI/CD run
-     link(s)`, `Tokens`, `% Complete`, `SLA`, `Remaining SLA`) and the three
+   - Every normal-mode chat print (and `TASKS_TABLE.md`) carries all 14 columns in order (`Wave`, `Task`,
+     `Assets`, `Complexity`, `Model/Effort`, `Status`, `Validation`, `Evidence`, `PR/CI links`,
+     `Used vector DB`, `Tokens`, `% Complete`, `SLA`, `Remaining SLA`) and the three
      footer rows (`Total (all tasks)`, `Total (remaining/not completed)`,
      `Remaining SLA to complete all tasks (critical path)`); a dropped or
      merged column is a defect even when its cells are empty.

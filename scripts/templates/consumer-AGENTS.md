@@ -71,11 +71,14 @@ the shared toolkit rules (`rules/request-orchestration.md`) and does not replace
    turns; when unsure, route it.
 2. **Model selection is part of the split.** Run `model-selector` at split
    time so every delegated task gets a complexity tier, a concrete model,
-   and a reasoning-effort tier. Cheapest capable tier wins; the session
-   model is NOT the default for delegated work.
-3. **Tasks tables record what actually ran.** The table has the 15 columns
-   (`#`, `Wave`, `Task`, `Assets`, `Vector DB used`, `Complexity`, `Model/Effort`, `Status`, `Evidence`,
-   `PR link(s)`, `CI/CD run link(s)`, `Tokens`, `% Complete`, `SLA`,
+   and a reasoning-effort tier. It checks the task's complexity before it
+   picks. Cheapest capable tier wins; no task inherits the session model.
+   Without `model-selector`, the default is Sonnet 5.6 (other clients: the
+   comparable model); when that is not enough, `model-selector` picks.
+3. **Tasks tables record what actually ran.** The table has the 14 columns
+   (`Wave`, `Task`, `Assets`, `Complexity`, `Model/Effort`, `Status`,
+   `Validation`, `Evidence`, `PR/CI links`, `Used vector DB`, `Tokens`,
+   `% Complete`, `SLA`,
    `Remaining SLA`), three footer rows, and an assets manifest, and the
    FULL table is reprinted after every task completion (contract: "Tasks
    table contract" in the orchestrator prompt). `Complexity` holds the tier; `Model/Effort`

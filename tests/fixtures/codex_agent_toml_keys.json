@@ -2,81 +2,111 @@
   "agent-orchestrator": [
     "description",
     "developer_instructions",
+    "model",
+    "model_reasoning_effort",
     "name"
   ],
   "aws-alarm-investigator": [
     "description",
     "developer_instructions",
+    "model",
+    "model_reasoning_effort",
     "name"
   ],
   "diagram-creation-specialist": [
     "description",
     "developer_instructions",
+    "model",
+    "model_reasoning_effort",
     "name",
     "readonly"
   ],
   "documentation-reviewer": [
     "description",
     "developer_instructions",
+    "model",
+    "model_reasoning_effort",
     "name",
     "readonly"
   ],
   "documentation-sync": [
     "description",
     "developer_instructions",
+    "model",
+    "model_reasoning_effort",
     "name"
   ],
   "java-change-validator": [
     "description",
     "developer_instructions",
+    "model",
+    "model_reasoning_effort",
     "name",
     "readonly"
   ],
   "log-analyst": [
     "description",
     "developer_instructions",
+    "model",
+    "model_reasoning_effort",
     "name"
   ],
   "model-selector": [
     "description",
     "developer_instructions",
+    "model",
+    "model_reasoning_effort",
     "name"
   ],
   "pr-validator": [
     "description",
     "developer_instructions",
+    "model",
+    "model_reasoning_effort",
     "name",
     "readonly"
   ],
   "prod-doc-promoter": [
     "description",
     "developer_instructions",
+    "model",
+    "model_reasoning_effort",
     "name",
     "readonly"
   ],
   "release-coordinator": [
     "description",
     "developer_instructions",
+    "model",
+    "model_reasoning_effort",
     "name"
   ],
   "task-quality-judge": [
     "description",
     "developer_instructions",
+    "model",
+    "model_reasoning_effort",
     "name"
   ],
   "test-runner": [
     "description",
     "developer_instructions",
+    "model",
+    "model_reasoning_effort",
     "name"
   ],
   "verifier": [
     "description",
     "developer_instructions",
+    "model",
+    "model_reasoning_effort",
     "name"
   ],
   "workspace-hygiene-auditor": [
     "description",
     "developer_instructions",
+    "model",
+    "model_reasoning_effort",
     "name",
     "readonly"
   ]

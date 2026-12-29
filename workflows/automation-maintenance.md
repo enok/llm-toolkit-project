@@ -112,7 +112,7 @@ Use when inventorying, consolidating, or tidying scheduled tasks.
   old ones until the new one has run well. Put the priority task hours (not
   minutes) after the digest window; retries and small start-time nudges hit the
   same shared usage limit.
-- New tasks run on Sonnet 5.6, stronger only if needed
+- New tasks run on the model `model-selector` picks
   (`scheduled-task-lessons.md` › Default model).
   A run-now call may be denied; do not work around it, tell the user to press
   Run now.
@@ -151,10 +151,10 @@ ends".
    (including scope added later), source requirements, output language, and
    delivery channel. The run is read-only research plus a notification to the
    requester (`rules/external-write-authorization.md`).
-5. Confirm only what the tool returned: name, time, approval mode, channel.
-   If no scheduler exists, say what you checked (declared and deferred tools,
-   scheduling tools, connectors) and give a concrete fallback, such as a
-   reminder whose text carries the full scope.
+5. Set the model or pause the task (`scheduled-task-lessons.md` › Default model).
+   Report only what the tool returned: name, time, model, approval, channel. With
+   no scheduler, name the tools checked and offer a fallback, such as a reminder
+   carrying the full scope.
 
 ## Chained automations
 

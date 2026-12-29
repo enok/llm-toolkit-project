@@ -213,7 +213,8 @@ finished until each machine is updated or handed over.
 1. **Run it first.** On every machine the session can reach, run the block for
    its system below. It stops unless the checkout is a clean `main` equal to
    `origin/main`, backs up the global instruction files, updates the clients,
-   and prints what changed in those files.
+   and prints what changed in those files. If the owner has put the global
+   instructions on hold, ask before running it: the installer rewrites them.
 2. **Read the printed changes.** A line marked `<` (PowerShell: `<=`) was
    removed. If the new template does not replace it and an open pull request
    adds it, put it back from the `.bak-` file (see the end of the next section).
@@ -317,7 +318,8 @@ machine only after these steps, so run them on each one after the merge:
    with a `kb.py search` for the new lesson.
 
 With `LLM_KB_REFRESH_SURFACES=1` and the schedule installed, all three happen
-at the next scheduled refresh. A machine without the knowledge base has no such
+at the next scheduled refresh, also while the owner has the global instructions
+on hold: say so, and let the owner decide whether to switch it off. A machine without the knowledge base has no such
 refresh: in one case its managed block had fallen behind the template with no
 warning, so run the installer there by hand. Sessions that were already open
 keep the text they started with; they read the new text when they re-read the
@@ -468,9 +470,12 @@ exit 0
 
 The installer links `~/.claude/agents` and `~/.cursor/agents` straight to
 `tool-subagents/`, so updates are live. If you prefer provider-rendered copies
-instead (light-tier agents get `model: haiku` for Claude Code and `model: fast`
-for Cursor, and the `tier:`/`readonly:` keys are stripped), remove the link and
-render explicitly; re-run after every toolkit update:
+instead (light-tier agents get `model: haiku` for Claude Code and
+`model: claude-haiku-5-5` for Cursor, and the `tier:`/`readonly:` keys are
+stripped), remove the link and render explicitly; re-run after every toolkit
+update. Do this for Cursor if you use it: its docs list only `inherit` and full
+model IDs, not the Claude aliases (`sonnet`) in the linked files, so a linked
+agent may run on another model than its tier's:
 
 ```bash
 node scripts/create-specialist-agent.js --apply-subagents claude --target ~/.claude/agents
