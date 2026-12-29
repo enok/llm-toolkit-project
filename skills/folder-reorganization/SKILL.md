@@ -209,3 +209,13 @@ and read only their output files (see the pitfalls below).
   about 126 files the connector had not created, so no rename or move was
   possible; work in the locally synced folder instead. If a later automation must
   update an index file through the connector, create that file through it.
+- Removing a file from a synced folder is not a full removal: the cloud copy was
+  seen in the drive's online trash about a minute later, where it stays
+  recoverable (Google Drive: 30 days). For files that hold secrets, check the
+  local recycle bin and the online trash too. A connector may offer no permanent
+  delete (the Drive connector offered only trash, and reported `canTrash` false
+  for these files). Only when the owner explicitly asks for permanent deletion
+  (contract item 3), confirm the exact list, say it cannot be undone, and delete
+  only those items in the web page (never "Empty trash"). Then search again with
+  `trashed = true` and confirm none of the listed items is returned. Tell the
+  owner that deleting a file does not revoke the passwords in it: rotate them.
