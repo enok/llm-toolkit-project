@@ -85,7 +85,8 @@ global install: it only repairs the toolkit root's `.agents/skills` and
 
 Because `~/.claude/skills`, `~/.agents/skills` and `~/.gemini/skills` hold one
 link per skill, a skill added or removed in the toolkit is not visible at user
-level until the installer runs again (`scripts/install-global-surfaces.sh --apply`, PowerShell
+level until the installer runs again
+(`scripts/install-global-surfaces.sh --apply`, PowerShell
 `scripts/install-global-surfaces.ps1 -Apply`).
 
 | Tool | Global skill path |
