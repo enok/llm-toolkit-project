@@ -217,22 +217,33 @@ finished until each machine is updated or handed over.
 2. **Read the printed changes.** A line marked `<` (PowerShell: `<=`) was
    removed. If the new template does not replace it and an open pull request
    adds it, put it back from the `.bak-` file (see the end of the next section).
+   Until that pull request merges, the installer reports that file as `updated`
+   and removes the line again.
 3. **Verify.** The last installer run lists at least one row for each client in
    use on that machine, and no `created`, `updated` or `blocked` row. Report a
    `skipped` row as not updated; Cursor's manual row is step 5.
 4. **Hand over the rest.** Tell the owner which machines and clients were not
    reached and why, and give the matching block with the real checkout path
-   filled in. Never report a machine as updated without its output.
+   filled in, plus the re-index command below it where the knowledge base runs.
+   Never report a machine as updated without its output.
 5. **Reload the clients.** Open sessions keep the text they started with: start
    a new session, or restart the app, in each client. The installer does not
    reach these, so update them or hand them over by name:
    - Cursor: paste the printed text by hand ("Cursor's manual step").
    - Claude app and claude.ai: saved instructions, memory and project docs
      ("Cowork / Claude.ai note").
-   - Claude Code cloud sessions: the environment's setup script ("Load the
-     skills with the cloud environment's setup script").
-   - Copilot and other tools set up per repository: run
-     `scripts/sync-tool-configs` in that repository.
+   - Claude Code cloud sessions: run the setup script's commands in each open
+     session; a new session can start from a cached older copy ("Load the skills
+     with the cloud environment's setup script").
+   - Copilot and other tools set up per repository: from that repository, run
+     `bash "<toolkit-root>/scripts/ensure-symlinks.sh" .` (needs bash 4.4 or
+     newer, which stock macOS does not have) or
+     `& '<toolkit-root>\scripts\ensure-symlinks.ps1' .`. It rewrites that
+     repository's `CLAUDE.md`, `.github/copilot-instructions.md`, the
+     generated block in `AGENTS.md`, and the toolkit selection block in
+     `.cursorignore` and `.cursorindexingignore` without a backup, so commit or
+     copy your own edits to them first. It links every tool, not only those picked at setup:
+     check `git status` before staging, and do not commit the new links.
 
 The final report has one row per machine (Windows, Linux, macOS) and client
 with its result: updated and verified, commands handed over, or not in use.
@@ -243,18 +254,20 @@ Linux and macOS (the block stops at the first failure):
 (
   set -e
   cd "<toolkit-root>"
+  if [ -n "$(git status --porcelain --untracked-files=no)" ]; then echo "STOP: uncommitted changes"; exit 1; fi
   git switch main
   git pull --ff-only
-  if [ -n "$(git status --porcelain --untracked-files=no)" ]; then echo "STOP: uncommitted changes"; exit 1; fi
   if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then echo "STOP: main differs from origin/main"; exit 1; fi
   stamp=$(date +%Y%m%d%H%M%S)
   for f in .claude/CLAUDE.md .codex/AGENTS.md .codeium/windsurf/memories/global_rules.md .gemini/GEMINI.md; do
     if [ -f "$HOME/$f" ]; then cp -p "$HOME/$f" "$HOME/$f.bak-$stamp"; fi
   done
-  ./scripts/install-global-surfaces.sh --apply
+  rc=0
+  ./scripts/install-global-surfaces.sh --apply || rc=$?
   for f in .claude/CLAUDE.md .codex/AGENTS.md .codeium/windsurf/memories/global_rules.md .gemini/GEMINI.md; do
     if [ -f "$HOME/$f.bak-$stamp" ]; then echo "== changes in $f"; diff "$HOME/$f.bak-$stamp" "$HOME/$f" || true; fi
   done
+  if [ "$rc" -ne 0 ]; then echo "STOP: installer failed or reported blocked paths"; exit "$rc"; fi
   ./scripts/install-global-surfaces.sh
   git log --oneline -1
 )
@@ -266,23 +279,24 @@ Windows PowerShell:
 & {
   $ErrorActionPreference = 'Stop'
   Set-Location -LiteralPath '<toolkit-root>'
+  if (git status --porcelain --untracked-files=no) { throw 'uncommitted changes' }
   git switch main
   if ($LASTEXITCODE) { throw 'git switch failed' }
   git pull --ff-only
   if ($LASTEXITCODE) { throw 'git pull failed' }
-  if (git status --porcelain --untracked-files=no) { throw 'uncommitted changes' }
   if ((git rev-parse HEAD) -ne (git rev-parse origin/main)) { throw 'main differs from origin/main' }
   $stamp = Get-Date -Format 'yyyyMMddHHmmss'
   $files = '.claude/CLAUDE.md', '.codex/AGENTS.md', '.codeium/windsurf/memories/global_rules.md', '.gemini/GEMINI.md' |
     ForEach-Object { Join-Path $HOME $_ } | Where-Object { Test-Path -LiteralPath $_ }
   foreach ($f in $files) { Copy-Item -LiteralPath $f -Destination "$f.bak-$stamp" }
   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-global-surfaces.ps1 -Apply
-  if ($LASTEXITCODE) { throw 'installer reported blocked paths' }
+  $rc = $LASTEXITCODE
   foreach ($f in $files) {
     "== changes in $f"
-    Compare-Object @(Get-Content -LiteralPath "$f.bak-$stamp" -Encoding UTF8) @(Get-Content -LiteralPath $f -Encoding UTF8) |
+    Compare-Object -CaseSensitive @(Get-Content -LiteralPath "$f.bak-$stamp" -Encoding UTF8) @(Get-Content -LiteralPath $f -Encoding UTF8) |
       ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }
   }
+  if ($rc) { throw 'installer failed or reported blocked paths' }
   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-global-surfaces.ps1
   if ($LASTEXITCODE) { throw 'installer plan run failed' }
   git log --oneline -1
