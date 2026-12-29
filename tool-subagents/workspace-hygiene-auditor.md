@@ -39,7 +39,7 @@ Tools: file reads, `rg`, and `jq` or `node` one-liners over the inventory. Read-
 - Run-duration anomalies. A SUCCEEDED status is not evidence. Compare `last_run.duration_s` with the work the prompt requires (browser steps, file work, or many sources mean minutes; a bare notification means seconds), using the caller's expected-duration hint when given. Flag `duration_anomaly` for: SUCCEEDED far too fast for the required work, the same short duration on repeated nights, a FAILED or limit-reached run right after a stack of long back-to-back runs, and runs near the platform timeout. Only `last_run` is exposed, with no per-run history, so each flag is a `low`-confidence hypothesis whose next step is to open the run session or read its log (route to `log-analyst`), never a verdict.
 - Polling residue. Many fired, disabled one-shots with one name pattern are the leftovers of a chained-reminder polling loop (one per poll). Group them as DELETE. If one of the same pattern is still enabled with a future `run_once_at`, the loop is live: KEEP it, flag it, and defer that group until the loop ends.
 - Overlap and cost. Overlapping recurring tasks may be proposed for CONSOLIDATE at low confidence: the replacement is created first and the originals are paused, never deleted, until it has run well; otherwise the keep-rule applies. Independent recurring tasks with the same cadence and purpose (for example several daily digests) running back to back are the candidates: propose one task with per-section item caps; members stay KEEP in the plan with `consolidate_into` set, never DELETE. A higher-priority task failing with a usage or limit reason in the same window as a stack of lower-priority runs is supporting evidence.
-- Model default. A task created through some scheduling tools cannot set a model and runs on the server default, often the most expensive one. Set `model_question: true` on each consolidation so the root puts "keep the default or change the model" inside the approval gate. Changing an existing task's model needs the owner's explicit request; never propose it silently.
+- Model default. A task created through some scheduling tools cannot set a model and starts on the creating session's model, often the most expensive one. The root sets new tasks to Sonnet 5.6 right after creating them. Set `model_question: true` only on a consolidation that seems to need a stronger model, so the root names that model and the reason inside the approval gate. Changing an existing task's model needs the owner's explicit request; never propose it silently.
 - Look-alikes. For every group emit `deny_lookalikes`: ids of items whose title matches or nearly matches a group member but are not in the group. Executor lanes must match by stable id, never by title.
 
 ## Output Contract
@@ -69,7 +69,7 @@ Write the plan (or return it in a fenced block) in this shape:
       "flags": ["unsure", "stale_state", "duration_anomaly", "verify_empty", "model_question", "title_only"]
     }
   ],
-  "consolidations": [{"key": "string", "members": ["id"], "proposal": "one line", "model_question": true}],
+  "consolidations": [{"key": "string", "members": ["id"], "proposal": "one line", "model_question": false}],
   "groups": [{"group": "delete", "reversibility": "permanent", "ids": ["id"], "deny_lookalikes": ["id"]}],
   "risks": [{"type": "stale_state|duration_anomaly|coverage_gap|duplicate_title|polling_residue|model_default|concurrency", "ids": ["id"], "detail": "one line", "next": "one line"}]
 }

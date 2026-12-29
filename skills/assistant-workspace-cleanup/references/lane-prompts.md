@@ -187,8 +187,8 @@ controls named in this prompt. Follow `skills/assistant-workspace-cleanup/refere
 > source instruction is lost or contradicted; caps are explicit; the prompt
 > is self-contained (a fresh session can run it).
 
-The root then asks the model question in the gate, creates the new task, and
-pauses (not deletes) the originals with `update_trigger` enabled=false only
+The root then creates the new task, sets it to Sonnet 5.6 (a stronger model
+only if needed, named with the reason in the gate), and pauses (not deletes) the originals with `update_trigger` enabled=false only
 after the new task exists.
 
 ## L9 - verify live state (light)
