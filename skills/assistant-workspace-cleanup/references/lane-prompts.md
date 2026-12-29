@@ -187,8 +187,8 @@ controls named in this prompt. Follow `skills/assistant-workspace-cleanup/refere
 > source instruction is lost or contradicted; caps are explicit; the prompt
 > is self-contained (a fresh session can run it).
 
-The root then creates the new task, sets it to Sonnet 5.6 (a stronger model
-only if needed, named with the reason in the gate), and pauses (not deletes) the
+The root then creates the new task, sets it to the model `model-selector` picked
+(Sonnet 5.6 without a selector), named with the reason in the gate, and pauses (not deletes) the
 originals with `update_trigger` enabled=false only after the new task exists. If
 the new task's model cannot be set, pause the new task instead and leave the
 originals on until the owner sets it.

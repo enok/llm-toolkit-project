@@ -115,8 +115,8 @@ before the affected task can be marked done.
    The distinct-value and floor checks in (6) need a selector; without one, a
    column of the default model is correct.
 
-   **Scheduled tasks** never go below Sonnet 5.6 (owner's standing default). The
-   complexity check there only decides whether a stronger model is needed.
+   **Scheduled tasks** get the same check. Sonnet 5.6 is the default without a
+   selector, not a minimum: a simple scheduled task runs on `light`.
 
    **Inline work.** Inline execution by the root of a task classed
    `light` or `standard` is a routing defect unless it is pure conversation, a

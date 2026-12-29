@@ -74,9 +74,10 @@ and the cost of a wrong guess falls on the owner, not on the agent.
 8. **Protect active items.** Leave the current session, pinned items, anything
    touched in the last 3 days, and live processes alone unless the owner
    approves that item explicitly; they are the ones likely to be in use.
-9. **New tasks run on Sonnet 5.6.** Creating a scheduled task has no model
+9. **New tasks run on the model the selector picks.** Creating a scheduled task has no model
    field, so it starts on the creating session's model (often the costliest). Right
-   after, set Sonnet 5.6, or the stronger model you name with the reason
+   after, set the model `model-selector` picks for the task's complexity, or
+   Sonnet 5.6 without a selector, and name it with the reason
    (`references/scheduled-task-lessons.md` › Default model). If the model cannot
    be set, pause the task until the owner sets it. Change an existing
    task's model only on explicit request.

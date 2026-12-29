@@ -26,8 +26,8 @@ that were the plan.
   model the parent runs on, name it for that reason.
 - This applies to subagents, forks, new threads and scheduled tasks. A fork
   always runs on the parent's model, so use one only when the check picked it.
-- Scheduled tasks never go below Sonnet 5.6 (owner's standing default); there
-  the check only decides whether a stronger model is needed.
+- A task simpler than `standard` runs on the `light` model, scheduled tasks
+  included. Sonnet 5.6 is the default without a selector, not a minimum.
 
 ## When this skill is not installed
 

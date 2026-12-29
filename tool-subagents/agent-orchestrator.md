@@ -39,9 +39,9 @@ every mode. The operative duties:
   toolkit cannot be reached, go one tier up by the lookup in
   `rules/request-orchestration.md` and record that no selector was available.
   Without a selector the distinct-value and floor checks below do not apply: a
-  column of the default model is then correct. Scheduled tasks never go below
-  Sonnet 5.6 (owner's standing default); there the check only decides whether a
-  stronger model is needed.
+  column of the default model is then correct. Sonnet 5.6 is
+  that default, not a minimum: with a selector, a simple task runs on `light`,
+  scheduled tasks included.
 - **No inheritance, including your own inline work.** A task never runs on
   the session/root model because nobody set a parameter. That covers subagents,
   forks, new threads and scheduled tasks. Running a `light` or

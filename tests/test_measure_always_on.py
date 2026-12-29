@@ -154,7 +154,7 @@ class MeasureAlwaysOnTests(unittest.TestCase):
             "takes the parent's model by default",
             "first checks the task's complexity, every time, then picks",
             "a default that fell short",
-            "Sonnet 5.6 at least",
+            "set the model `model-selector` picks, or pause them",
             "No selector installed: default to Sonnet 5.6",
             "load `model-selector` from the toolkit and let it pick",
             # inline exemptions

@@ -32,8 +32,8 @@ the check: the parent session's or thread's model, the model a similar task
 used before, or the model pinned in an agent's frontmatter. Check again when a
 task is re-scoped or comes back failed.
 
-A scheduled task never goes below `standard` (owner's standing default: Sonnet
-5.6); there the check only decides whether a stronger model is needed.
+A scheduled task gets the same check: a simple reminder or status check runs on
+`light`, and the others on the tier their work needs.
 
 Never return "same as the session", `inherit` or an empty model. If the right
 model happens to be the one the parent runs on, name it because the check led

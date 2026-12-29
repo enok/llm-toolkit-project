@@ -106,7 +106,7 @@ destructive one. Nothing is pre-selected.
 | --- | --- | --- | --- |
 | A. Archive | ARCHIVE rows (sessions) and ledger compaction | yes | none |
 | B. Pause / config | PAUSE rows | yes | none |
-| C. New or changed scheduled tasks | CONSOLIDATE (new task plus pausing originals) | mostly | Sonnet 5.6 for each new task; name any stronger model and why |
+| C. New or changed scheduled tasks | CONSOLIDATE (new task plus pausing originals) | mostly | the model `model-selector` picks for each new task (Sonnet 5.6 without it), with why |
 | D. Delete, chats and sessions | DELETE rows of regular chats | no | allow-list shown |
 | E. Delete, fired one-shots | DELETE rows of fired scheduled tasks | no | allow-list shown |
 | F. Delete, artifacts | DELETE rows of artifacts | no | per-item confirmation again at execution |

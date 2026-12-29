@@ -141,14 +141,15 @@ Some schedulers cap the stored prompt of a scheduled task; one capped a task's p
 
 ## Default model
 
-Owner's standing default: create every scheduled task on Sonnet 5.6
-(`claude-sonnet-5-6`). Use a stronger model only when the job really needs it,
-and name the model and the reason when reporting the task.
+Let `model-selector` check the complexity of every new scheduled task and pick
+its model: Haiku 5.5 (`claude-haiku-5-5`) for a simple one, a stronger model only
+when the job really needs it. Without a selector, use Sonnet 5.6
+(`claude-sonnet-5-6`). Name the model and the reason when reporting the task.
 
 1. Create the task, due late enough to set the model first. `create_trigger` has no model field, so the task starts on
    the creating session's model, often a more expensive one.
-2. Set the model at once with `update_trigger` (`model: claude-sonnet-5-6`, or
-   the stronger model you named), before the first run. The standing default is
+2. Set the model at once with `update_trigger` (`model:` with the full ID
+   of the picked model), before the first run. This rule is
    the owner's request for this change on new tasks only, not on existing ones.
 3. Read the task back and report the model it shows. An inherited model is
    never accepted just because it is already there. If no model is shown, treat
@@ -166,7 +167,7 @@ and name the model and the reason when reporting the task.
 5. A task bound to an existing session runs on that session's model, and setting
    the task's model does not change it. Create a task that starts a fresh session
    instead. If the owner needs the bound one, keep it enabled only if that session
-   runs Sonnet 5.6 or the owner accepts its model; otherwise pause it.
+   runs the picked model or the owner accepts its model; otherwise pause it.
    Exception: a `send_later` message that only continues this conversation's own
    work (usage-limit resume, monitoring poll) needs this session's context, so it
    keeps this session's model. Name the model and the reason when arming it, and

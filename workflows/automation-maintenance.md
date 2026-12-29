@@ -112,7 +112,7 @@ Use when inventorying, consolidating, or tidying scheduled tasks.
   old ones until the new one has run well. Put the priority task hours (not
   minutes) after the digest window; retries and small start-time nudges hit the
   same shared usage limit.
-- New tasks run on Sonnet 5.6, stronger only if needed
+- New tasks run on the model `model-selector` picks
   (`scheduled-task-lessons.md` › Default model).
   A run-now call may be denied; do not work around it, tell the user to press
   Run now.
