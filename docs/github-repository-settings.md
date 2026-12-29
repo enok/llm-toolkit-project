@@ -62,7 +62,7 @@ Settings → Secrets and variables → Actions → **New repository secret**. Th
 
 Never put a secret's value in a file, a workflow or a pull request; `gh secret set SNYK_TOKEN -R OWNER/REPO` prompts for it. `gh secret list -R OWNER/REPO` shows the names only. This repository has `SNYK_TOKEN` set, so the Snyk Agent Scan of new or changed skills blocks on runs from this repository (fork pull requests stay report-only). A CI run with the secret shows `SNYK_TOKEN: ***` in the security step and no "SNYK_TOKEN secret is not set" warning.
 
-**Snyk GitHub integration (separate, optional).** Connecting the repository in Snyk (Snyk → Integrations → GitHub, then import the repository) adds a Snyk webhook under Settings → Webhooks (push, pull request and comment events). With it, Snyk can test the imported projects on push and, when PR checks are turned on in Snyk, can add its own check to pull requests; the Snyk menu names may change, see Snyk's GitHub integration docs. It needs no Actions secret and is not one of the required checks in section 5. Check it (admin access needed) with `gh api repos/OWNER/REPO/hooks --jq '.[] | {id, url: .config.url}'` (an `api.snyk.io/webhook/github/...` entry) and `gh api repos/OWNER/REPO/hooks/HOOK_ID/deliveries --jq '.[] | {event, status_code}'` (expect `202`).
+**Snyk GitHub integration (separate, optional).** Connecting the repository in Snyk (Snyk → Integrations → GitHub, then import the repository) adds a Snyk webhook under Settings → Webhooks (push, pull request and comment events). With it, Snyk can test the imported projects on push and, when PR checks are turned on in Snyk, can add its own check to pull requests; the Snyk menu names may change, see Snyk's GitHub integration docs. It needs no Actions secret. Its pull request check is a commit status named `security/snyk (<your Snyk org>)`; this repository also requires it in the ruleset (section 5). Check it (admin access needed) with `gh api repos/OWNER/REPO/hooks --jq '.[] | {id, url: .config.url}'` (an `api.snyk.io/webhook/github/...` entry) and `gh api repos/OWNER/REPO/hooks/HOOK_ID/deliveries --jq '.[] | {event, status_code}'` (expect `202`).
 
 ## 5. Branch ruleset for `main`
 
@@ -85,9 +85,11 @@ gh api -X POST repos/OWNER/REPO/rulesets --input .github/rulesets/main-ruleset.j
 | Require an additional approval for unattributed Copilot pull requests | On | GitHub default; only matters once approvals are above 0 |
 | All other pull request options (dismiss stale approvals, Code Owners review, specific teams, approval of the most recent push, conversation resolution) | Off | Not useful with 0 required approvals |
 | Allowed merge methods | Squash | One commit per pull request on `main` |
-| Require status checks to pass | `validate`, `changed-code-quality-gate`, `dependency-review`, `analyze (actions)`, `analyze (javascript-typescript)`, `analyze (python)` (source: GitHub Actions) | The PR gates in `.github/workflows/` |
+| Require status checks to pass | `validate`, `changed-code-quality-gate`, `dependency-review`, `analyze (actions)`, `analyze (javascript-typescript)`, `analyze (python)` (source: GitHub Actions), plus the Snyk check `security/snyk (<your Snyk org>)` (any source) | The PR gates in `.github/workflows/`, and Snyk's check |
 | Require branches to be up to date before merging | On (and *Do not require status checks on creation*: Off) | Each pull request is tested against the latest `main`; after every merge the other open pull requests need **Update branch** and a fresh run (`docs/ci-pipeline-practices.md`, "Branches that must be up to date before merging") |
 | Require code scanning results | CodeQL: security alerts *Medium or higher*, alerts *Errors* | A pull request that adds a CodeQL alert at that level cannot merge |
+
+**The Snyk check is not in the exported JSON.** Its name contains the Snyk organization (`security/snyk (<org>)`), so a copy of this repository would wait forever for a check its own Snyk never posts. Add it after connecting Snyk (section 4) and seeing the check on one pull request: Rulesets → `main-ruleset` → Require status checks → **Add checks**, type the exact name, no source. Leave it out if Snyk is not connected: a required check that never reports blocks every merge.
 
 **Checks deliberately not required:**
 
@@ -96,11 +98,11 @@ gh api -X POST repos/OWNER/REPO/rulesets --input .github/rulesets/main-ruleset.j
 
 **Bypass list.** Empty: nobody, including admins, can merge past a red check or push to `main`. For an escape hatch, add *Repository admin* with *For pull requests only*: an admin can then merge a pull request past a broken check but still cannot push directly.
 
-**Keep it in step with the workflows.** Required checks match by **job name**. Renaming a job in `validate.yml`, `changed-code-quality-gate.yml`, `dependency-review.yml` or `codeql.yml`, or changing the CodeQL language matrix, leaves the old check "Expected" and blocks every merge. Change the ruleset in the same change and re-export the JSON (sorted keys, so the diff shows only real changes):
+**Keep it in step with the workflows.** Required checks match by **job name**. Renaming a job in `validate.yml`, `changed-code-quality-gate.yml`, `dependency-review.yml` or `codeql.yml`, or changing the CodeQL language matrix, leaves the old check "Expected" and blocks every merge. Change the ruleset in the same change and re-export the JSON (sorted keys, so the diff shows only real changes; the filter drops the organization-specific Snyk check):
 
 ```bash
 gh api repos/OWNER/REPO/rulesets --jq '.[] | {id, name}'   # find RULESET_ID
-gh api repos/OWNER/REPO/rulesets/RULESET_ID --jq '{name,target,enforcement,conditions,bypass_actors,rules}' | jq -S . > .github/rulesets/main-ruleset.json
+gh api repos/OWNER/REPO/rulesets/RULESET_ID --jq '{name,target,enforcement,conditions,bypass_actors,rules}' | jq -S '(.rules[] | select(.type == "required_status_checks") | .parameters.required_status_checks) |= map(select(.context | startswith("security/snyk") | not))' > .github/rulesets/main-ruleset.json
 ```
 
 Importing with `gh api -X POST` creates a new ruleset each time; if one with the same name exists, edit it instead (`gh api -X PUT repos/OWNER/REPO/rulesets/RULESET_ID --input .github/rulesets/main-ruleset.json`).
@@ -130,4 +132,4 @@ gh api repos/$R/code-scanning/default-setup --jq .state   #   not-configured
 gh api repos/$R/rulesets --jq '.[] | {name, enforcement}'  #   {"name":"main-ruleset","enforcement":"active"}
 ```
 
-The check-runs failure threshold (step 2) has no simple read endpoint; check it on the Advanced Security page. Finally, open any pull request: its checks list should show the six required checks with a **Required** label.
+The check-runs failure threshold (step 2) has no simple read endpoint; check it on the Advanced Security page. Finally, open any pull request: its checks list should show the six workflow checks, and the Snyk check if you added it, with a **Required** label.
