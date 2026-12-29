@@ -30,9 +30,28 @@ user does. Default filter: unpaid, last two years.
   "Identificação do agente" and "Observações" in the same PDF.
 - **Pagamento** lists the discounts. Opening the menu is safe; "Reconhecer
   Cometimento da Infração" is not.
+- **Infrações > Minha Adesão ao SNE** shows the opt-in date. Compare it with the NA
+  date to confirm the 40% discount. Do not press "Cancelar Adesão".
 - Changing the filter can fail on an invisible CAPTCHA. Do not retry or work
   around it; ask the user to run that filter.
+- Read the NP as well as the NA: each is a separate PDF. The portal generates a new
+  file on every download, so two copies of one notice have different hashes.
+- A download stuck as `.tmp` usually means the browser is waiting on a "Save as"
+  window on the user's screen.
 - Close the tab when done and do not download the same notice twice.
+
+## Detran-SP portal
+
+`https://www.detran.sp.gov.br/detransp/pb`. A Senatran session does not carry over: the
+user signs in here too.
+
+- The signed-in home shows **Pontos na CNH**. Zero there is not the final count: fines
+  still open to appeal may not be in it. Add their points to see the exposure.
+- **Solicitar Cópia do Auto de Infração** is free, for Detran-SP fines only, with a
+  stated 3 business days. Fields: plate, type of requester, AIT, optional files and two
+  declarations (LGPD consent; truthfulness under art. 299 of the Penal Code). There is
+  no free-text field, so do not draft a letter for it. The declarations are the user's:
+  name both and get a yes before ticking and sending.
 
 ## Extract the photo
 
