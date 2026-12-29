@@ -71,7 +71,7 @@ capture date.
 Ask first whether the car has a dashcam. Many record in a loop, so give the date and a
 window around the time at once and tell the user to stop recording or take the card out.
 Allow for a wrong camera clock and keep the original files uncut. Hold any
-acknowledgement until the video is seen.
+acknowledgement until the video is seen or confirmed lost, and never past the due date.
 
 Never offer "the car was not there" before checking the user's own records for that
 hour, with their permission: calendar (every calendar, not only the main one),
