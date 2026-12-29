@@ -3,7 +3,7 @@
 ``learnings/`` is a short-lived intake (``rules/error-driven-learning.md``): a lesson is
 written into its owning skill, rule or workflow, and a file ``learnings/<slug>.md`` exists
 only while its owner is unclear. When it is migrated, the file and its INDEX line are
-deleted in the same change. This guard checks two things:
+deleted in the same change. This guard checks three things:
 
 1. every learning file present (other than ``INDEX.md`` and ``README.md``) has a line in
    ``learnings/INDEX.md`` containing its backticked file name, and every backticked
@@ -13,7 +13,10 @@ deleted in the same change. This guard checks two things:
    ``scripts/`` or a root ``*.md`` file references ``learnings/<name>.md`` for a file that
    does not exist. Placeholders such as ``learnings/<slug>.md`` or ``learnings/*.md`` do
    not match, and the ledger ``docs/llm/value-checks.csv`` (history of removed
-   resources) is skipped.
+   resources) is skipped, and
+3. nothing is pending: every pull request processes what ``learnings/`` holds
+   (``workflows/pre-pr-check.md`` step 3), so only ``INDEX.md`` and ``README.md`` may
+   exist there and the INDEX "Pending intake" section reads ``_None._``.
 
 ``check_tree`` holds the logic so the fixture tests can run it against temporary trees.
 Learnings are never moved into subfolders: only ``learnings/*.md`` is scanned.
@@ -40,6 +43,8 @@ SKIPPED_SUFFIXES = (".pyc",)
 # with a letter or digit, so placeholders (``<slug>``, ``*``) never match.
 INDEX_ENTRY = re.compile(r"`([a-z0-9][a-z0-9-]+\.md)`")
 REFERENCE = re.compile(r"(?<![\w/.-])(?:\.{1,2}/)*learnings/([A-Za-z0-9][A-Za-z0-9_-]*)\.md")
+
+PENDING_SECTION = re.compile(r"^## Pending intake[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 
 
 def learning_slugs(root: Path) -> List[str]:
@@ -87,6 +92,43 @@ def dangling_references(root: Path) -> List[str]:
             if not (root / "learnings" / ("%s.md" % name)).is_file():
                 found.add("%s: learnings/%s.md" % (path.relative_to(root).as_posix(), name))
     return sorted(found)
+
+
+def pending_items(root: Path) -> List[str]:
+    """Return what still waits for processing in ``root/learnings``.
+
+    Any file at any depth counts, whatever its type, except the top-level ``INDEX.md`` and
+    ``README.md`` and Finder's ``.DS_Store``; so does any INDEX text under "Pending intake"
+    other than ``_None._``, any INDEX entry under another heading, and a missing INDEX.
+    """
+    directory = root / "learnings"
+    if not directory.is_dir():
+        return []
+    pending = [
+        path.relative_to(root).as_posix()
+        for path in directory.rglob("*")
+        if path.is_file()
+        and path.name != ".DS_Store"
+        and path.relative_to(directory).as_posix() not in NON_LEARNING_FILES
+    ]
+    index_path = directory / "INDEX.md"
+    if not index_path.is_file():
+        pending.append("learnings/INDEX.md: missing")
+    else:
+        text = index_path.read_text(encoding="utf-8", errors="replace")
+        section = PENDING_SECTION.search(text)
+        if section is None:
+            pending.append("learnings/INDEX.md: no '## Pending intake' section")
+        else:
+            lines = (line.strip() for line in section.group(1).splitlines())
+            pending.extend(
+                "learnings/INDEX.md: %s" % line for line in lines if line not in ("", "---", "_None._")
+            )
+            elsewhere = text[: section.start()] + text[section.end():]
+            pending.extend(
+                "learnings/INDEX.md: %s outside 'Pending intake'" % name for name in INDEX_ENTRY.findall(elsewhere)
+            )
+    return sorted(pending)
 
 
 def check_tree(root: Path) -> Dict[str, List[str]]:
@@ -146,6 +188,14 @@ class RepositoryCoverageTest(unittest.TestCase):
     def test_learnings_are_indexed_and_no_reference_dangles(self) -> None:
         report = check_tree(ROOT)
         self.assertEqual({"missing_from_index": [], "index_without_file": [], "dangling": []}, report, format_report(report))
+
+    def test_nothing_is_pending(self) -> None:
+        self.assertEqual(
+            [],
+            pending_items(ROOT),
+            "learnings/ holds unprocessed items. Process each one into its owning asset in this "
+            "pull request (workflows/capture-learning.md step 10).",
+        )
 
 
 class FixtureTreeTest(unittest.TestCase):
@@ -287,6 +337,44 @@ class FixtureTreeTest(unittest.TestCase):
             self.build_tree(root, learnings=[], indexed=[], files={})
             self.assertEqual([], learning_slugs(root))
             self.assertEqual({"missing_from_index": [], "index_without_file": [], "dangling": []}, check_tree(root))
+
+    def test_pending_items_reports_files_of_any_type_and_index_lines(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.build_tree(root, learnings=["a-lesson"], indexed=[], files={"learnings/sub/note.txt": "x\n"})
+            (root / "learnings" / "INDEX.md").write_text(
+                "# Index\n\n## Pending intake\n\n- [`a-lesson.md`](./a-lesson.md) - summary\n", encoding="utf-8"
+            )
+            self.assertEqual(
+                [
+                    "learnings/INDEX.md: - [`a-lesson.md`](./a-lesson.md) - summary",
+                    "learnings/a-lesson.md",
+                    "learnings/sub/note.txt",
+                ],
+                pending_items(root),
+            )
+
+    def test_pending_items_is_empty_for_a_processed_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.build_tree(root, learnings=[], indexed=[], files={})
+            (root / "learnings" / "INDEX.md").write_text(
+                "# Index\n\n## Pending intake\n\n_None._\n", encoding="utf-8"
+            )
+            (root / "learnings" / ".DS_Store").write_bytes(b"x")
+            self.assertEqual([], pending_items(root))
+
+    def test_pending_items_reports_an_entry_under_another_heading_and_a_missing_index(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.build_tree(root, learnings=[], indexed=[], files={})
+            index = root / "learnings" / "INDEX.md"
+            index.write_text(
+                "# Index\n\n## Pending intake\n\n_None._\n\n## Later\n\n- `a-lesson.md` - summary\n", encoding="utf-8"
+            )
+            self.assertEqual(["learnings/INDEX.md: a-lesson.md outside 'Pending intake'"], pending_items(root))
+            index.unlink()
+            self.assertEqual(["learnings/INDEX.md: missing"], pending_items(root))
 
     def test_a_learning_with_no_index_file_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -2,7 +2,7 @@
 
 **Closed to new files.** Every session writes what it learned into the knowledge base and into the skill, rule, workflow, agent or script that owns it (`workflows/capture-learning.md`, `rules/error-driven-learning.md`), where it is loaded and used. This directory normally holds only this README and [`INDEX.md`](./INDEX.md).
 
-An item that still turns up here (for example from an older branch) is migrated into its owner and deleted, together with its `INDEX.md` line, in the same change. Nothing may reference a learning file that does not exist. The format below is kept so the validators can check such leftovers.
+An item that still turns up here (for example from an older branch) is migrated into its owner and deleted, together with its `INDEX.md` line, by the next pull request to the toolkit, whatever its topic (`workflows/pre-pr-check.md` step 3). CI fails while an item is pending. Nothing may reference a learning file that does not exist. The format below is kept so the validators can check such leftovers.
 
 ## Intake file format
 
