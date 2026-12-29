@@ -68,6 +68,12 @@ After each validated task and before the final reply, without being asked
   skill, rule, workflow, agent or script that owns it, on a branch with a pull
   request (`{{TOOLKIT_ROOT}}/workflows/capture-learning.md`). Never add a file
   to `learnings/`. Merging needs the owner's explicit yes.
+- Before opening any new pull request to the toolkit, whatever its topic,
+  check its `learnings/` folder (base branch, your branch, uncommitted files).
+  Process everything pending into the owning assets in that same pull request,
+  delete the processed files and their `INDEX.md` lines, and load the result.
+  Only `README.md` and an empty `INDEX.md` may remain, except another
+  session's uncommitted file: process its content and report its path.
 - Load it at once: re-read the changed asset and use it in this session; after
   the merge, refresh every machine (`{{TOOLKIT_ROOT}}/docs/global-install.md`,
   "Load new knowledge on every machine").
