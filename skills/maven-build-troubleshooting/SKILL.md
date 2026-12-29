@@ -64,7 +64,7 @@ metadata:
 - Use skip flags only for local isolation while debugging.
 - Final validation must run the project’s required tests and security gates unless the user explicitly approves a documented exception.
 - For webapps, validate both build and runtime startup when the bug is runtime-only. See `references/legacy-java-webapp-runtime.md` for Maven log capture, Jetty lifecycle markers, CI/local port defaults, Windows local-repository locking, Surefire interrupt cleanup, Log4j 1.x bridge coverage, and Quartz Java 8 compatibility checks.
-- Document non-obvious fixes as a learning if multiple failed approaches were needed.
+- Add a non-obvious fix to `## Known pitfalls` of the owning asset if multiple failed approaches were needed (`workflows/capture-learning.md`).
 
 ## Useful commands
 
@@ -85,7 +85,6 @@ mvn clean verify
 - `rules/security-check-required.md`
 - `references/legacy-java-webapp-runtime.md`
 - `references/jdk17-legacy-migration.md`
-- `learnings/INDEX.md` for pending Maven intake items (migrated lessons live in this skill)
 
 ## Sources
 

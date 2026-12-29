@@ -185,7 +185,9 @@ class TemplateDirectiveTests(unittest.TestCase):
         self.assertIn("kb.py", text)
         self.assertRegex(text, r"kb\.py[^\n]* search")
         self.assertRegex(text, r"kb\.py[^\n]* add|kb\.py`?\s+add")
-        self.assertIn("learnings/INDEX.md", text)
+        self.assertIn("## Known pitfalls", text)
+        self.assertRegex(text, r"(?i)never (add a file\s+to|in) `learnings/`")
+        self.assertIn("rules/error-driven-learning.md", text)
         self.assertIn("say so", text)
         block = text[text.index(section_start):]
         directive = re.split(r"\n\n## ", block, maxsplit=1)[0].strip("\n").splitlines()

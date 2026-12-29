@@ -104,8 +104,8 @@ Apply `rules/knowledge-base.md` duty 3 to every candidate.
 ## Phase 4 - Classify
 
 Choose each item's destination: the smallest existing asset that owns it
-(rule, workflow, skill, subagent, script, the consumer's `docs/llm/`, or a
-short-lived learning intake item only when no owner is clear). Lessons
+(rule, workflow, skill, subagent, script, or the consumer's `docs/llm/`). No
+clear owner: extend the nearest asset, never add a `learnings/` file. Lessons
 follow `workflows/capture-learning.md`; workflow
 edits follow `rules/workflow-authoring.md`; checklist bullets follow the
 `## Known pitfalls` convention there. Keep a mapping table:
@@ -114,7 +114,7 @@ This phase is the destination guide: prompts or notes that still cite the
 removed `skills/chat-knowledge-curation` skill mean this phase. An item whose
 resource already has a `remove` row in `docs/llm/value-checks.csv` is rejected
 as already measured; a new skill, workflow, agent or rule needs the value check first
-(`workflows/resource-value-check.md`; learnings are exempt).
+(`workflows/resource-value-check.md`).
 
 ## Phase 5 - Write on a fresh worktree
 
@@ -144,8 +144,7 @@ Apply the edits from Phase 4 in the worktree only.
 ## Phase 6 - Indexes and docs
 
 In the same change, update every index the edits touch: `README.md`,
-`AGENTS.md`, `INTENTS.md`, the folder `README.md` files, and
-`learnings/INDEX.md` (AGENTS.md "After Completing Tasks"). Route changed
+`AGENTS.md`, `INTENTS.md` and the folder `README.md` files (AGENTS.md "After Completing Tasks"). Route changed
 documentation through `rules/documentation-review-required.md`.
 
 ## Phase 7 - Validate

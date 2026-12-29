@@ -85,6 +85,8 @@ the shared toolkit rules (`rules/request-orchestration.md`) and does not replace
    was skipped. The ledger is checkpointed before each dispatch so a run
    that dies resumes instead of restarting.
 4. **Knowledge base first, write back.** Per toolkit `rules/knowledge-base.md`,
-   run `python3 <toolkit>/scripts/kb.py search "<topic>"` before planning and
-   `python3 <toolkit>/scripts/kb.py add` for reusable lessons. If the knowledge
-   base is unreachable, fall back to the owning assets' `## Known pitfalls` (`learnings/INDEX.md` lists only pending intake) and say so.
+   run `python3 <toolkit>/scripts/kb.py search "<topic>"` before planning; if it
+   is unreachable, use the owning assets' `## Known pitfalls` and say so. Every session
+   saves new reusable knowledge with `python3 <toolkit>/scripts/kb.py add` and in the
+   toolkit asset that owns it (never in `learnings/`), and loads it at once
+   (toolkit `rules/error-driven-learning.md`).

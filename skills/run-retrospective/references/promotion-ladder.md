@@ -18,7 +18,7 @@ toolkit at most a few occurrences, then becomes impossible to repeat silently.
 | Level | Trigger | Lands in | Done when |
 | --- | --- | --- | --- |
 | record | 1st occurrence, `low`/`medium` | the run log only | the record validates |
-| `learning` | 1st win that took trial and error | the lesson written into its owning asset (a `## Known pitfalls` bullet, reference or rule line), or, only when the owner is unclear, a short-lived `learnings/<name>.md` intake item + its `learnings/INDEX.md` line, migrated and deleted later; via `workflows/capture-learning.md` | quality check and approval gate passed; `tests/test_learning_promotion_coverage.py` passes |
+| `learning` | 1st win that took trial and error | the lesson written into its owning asset (a `## Known pitfalls` bullet, reference or rule line); the nearest asset when no owner is clear, never a new `learnings/` file; via `workflows/capture-learning.md` | quality check and approval gate passed; `tests/test_learning_promotion_coverage.py` passes |
 | `checklist` | 2nd run with the signature, not yet promoted to `checklist` or above | one bullet in the owning workflow's or skill's `## Known pitfalls` section, or a preflight / acceptance criterion | bullet present with `(sig: ...)` suffix |
 | `guard` | 3rd+ run with the signature, recurrence after a checklist, or any `high` / `critical` / `safety-near-miss`, not yet promoted to `guard` or above | an executable check: script, validator, test, CI gate, lint | the check fails on the original mistake and passes on the fix |
 | `rule` | recurrence after a guard, or one pattern seen in 3+ workflows | a `rules/` change, or human escalation when redesign is needed | maintenance validation passed |

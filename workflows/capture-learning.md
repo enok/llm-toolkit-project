@@ -1,10 +1,10 @@
 ---
-description: Write a trial-and-error discovery into the skill, rule or workflow that owns it, or capture a short-lived `learnings/` intake item when the owner is unclear
+description: Save what a session learned to the knowledge base and the skill, rule or workflow that owns it, then load it at once
 ---
 
 # Capture Learning
 
-Use this workflow after recovering from trial-and-error, discovering a non-obvious solution, or hitting a platform/toolchain gotcha. The preferred output is the lesson written into the asset that owns it, so the next session meets it where it works. A file in `learnings/` is only a short-lived intake for a lesson whose owner is not yet clear; it is migrated and deleted.
+Use this workflow in every session that learned something reusable: after each validated task and before the final reply. The output is the lesson in the knowledge base and in the asset that owns it, loaded and ready to use, so the next session meets it where it works. Never add a file to `learnings/`.
 
 > This workflow is invoked automatically by the always-on `error-driven-learning` skill (see `skills/error-driven-learning/SKILL.md` and `rules/error-driven-learning.md`). Trigger conditions are listed there — the agent should not wait for the user to ask.
 
@@ -14,6 +14,7 @@ Use this workflow after recovering from trial-and-error, discovering a non-obvio
 - A command, API, or config behaved unexpectedly.
 - A platform-specific issue caused failures (OS, shell, path, permissions).
 - A build/test/deploy step needed a non-obvious flag or order.
+- The session produced any other reusable knowledge: a better procedure, a routing gap, a decision that applies beyond this run.
 
 Do **not** capture trivial typos or one-off environment blips.
 
@@ -25,80 +26,58 @@ Summarize in one sentence what you just discovered. If you cannot state it clear
 
 ### 2. Find the owner
 
-Name the skill, rule, workflow, agent, script or test whose work the lesson changes (`python3 scripts/kb.py search` helps). If the owner is clear, go to step 3. Only if it is not, go to step 4.
+Name the skill, rule, workflow, agent, script or test whose work the lesson changes (`python3 scripts/kb.py search` helps, and `kb.py check <file>` names the nearest asset; when it suggests `learning`, that is a knowledge-base kind, not the `learnings/` folder). No clear owner: take the nearest asset. If none fits at all, a new asset passes `workflows/resource-value-check.md` first.
 
-### 3. Write it into the owner (preferred)
+### 3. Write it into the owner
 
-Add the smallest form that carries the lesson, and create no learning file:
+On a branch, add the smallest form that carries the lesson:
 
 - a skill: one `## Known pitfalls` bullet, or a section in one of its `references/` files when the lesson needs detail;
 - a workflow: one `## Known pitfalls` bullet (`rules/workflow-authoring.md`);
 - a rule: one line;
 - a script or test: the fix plus a regression test.
 
-A bullet is imperative, states the happy path and why, and ends with `(sig: <signature>)` when the run log has one. Then go to step 5.
+A bullet is imperative, states the happy path and why, and ends with `(sig: <signature>)` when the run log has one.
 
-### 4. Capture an intake file (owner unclear)
+### 4. Put it in the knowledge base
 
-Create `learnings/<kebab-topic>.md` (lowercase kebab-case summarizing the topic). If `learnings/` does not exist, create it with the `README.md` template from the toolkit's `learnings/README.md`. Use this structure:
+Run the intake gate and the save (`rules/knowledge-base.md` duties 2 and 3), so the next search finds the lesson before the pull request merges:
 
-```markdown
----
-title: Short descriptive title
-category: environment | build | api | architecture | testing | toolchain | deployment | security | data-pipeline | monitoring
-created: YYYY-MM-DD
-tags: [relevant, searchable, terms]
----
-
-# Problem
-What was being attempted and what went wrong.
-
-# Failed Approaches
-What was tried and why it didn't work.
-Include commands, error messages, or code snippets.
-
-# Solution
-The correct approach — the happy path.
-
-# Why
-Root cause explanation.
+```bash
+python3 scripts/kb.py check <file>
+python3 scripts/kb.py add <file> --title "<title>" --kind <kind> --origin <origin>
 ```
 
-Add one line to `learnings/INDEX.md` under `## Pending intake`, in the same change:
-
-```markdown
-- [`<file>.md`](./<file>.md) — <one-line summary> (`tag1`, `tag2`, `tag3`).
-```
+Service unreachable: say so and list the item as still to add. The merged asset is indexed by the next refresh on a machine that runs the knowledge base.
 
 ### 5. Quality check
 
 Before saving, verify:
 
-- [ ] The happy path is specific enough to match on a keyword scan (title and tags for an intake file).
+- [ ] The happy path is specific enough to match on a keyword scan.
 - [ ] Failed approaches include concrete details (commands, errors), not just "it didn't work."
 - [ ] Solution is copy-pasteable or directly actionable.
 - [ ] Root cause is explained — not just "use X instead of Y" but **why**.
-- [ ] An owner bullet is one or two sentences; an intake file is 20–60 lines (split it if longer).
+- [ ] A bullet is one or two sentences; longer detail goes in a `references/` file.
 - [ ] Every statement is a recorded fact: guidance that was not tried in the session is labelled as such (for example "General guidance, not observed in this session"), and no failed approach is invented.
 - [ ] No ticket IDs, customer names, hostnames or credentials.
-- [ ] No reference to `learnings/<slug>.md` for a file that does not exist (`tests/test_learning_promotion_coverage.py`).
+- [ ] No new file in `learnings/`, and no reference to one that does not exist (`tests/test_learning_promotion_coverage.py`).
 
 ### 6. Supplement tool-specific memory (optional)
 
-If your LLM tool has built-in memory, store a brief pointer to the owning asset (or the intake file) there. The committed asset stays the shared source of truth.
+If your LLM tool has built-in memory, store a brief pointer to the owning asset there. The committed asset stays the shared source of truth.
 
-### 7. User Approval Gate (MANDATORY)
+### 7. Approval Gate (MANDATORY)
 
-**STOP and present the change (owner edit or intake file) to the user for review.**
-
-**Do NOT commit until the user explicitly approves.** If the user requests changes, revise and re-run the quality check. Skip this gate only if the user explicitly asked to skip approval.
+- **Edit, commit, branch, pull request:** a standing instruction from the owner to save what every session learned covers these. Without one, stop, present the change and wait for approval. An explicit hold from the user always wins (`rules/external-write-authorization.md`).
+- **Merge:** always needs the owner's explicit yes, after an independent validation.
 
 ### 8. Commit
 
 Use the Documentation commit category from `rules/git-conventions.md`:
 
 ```bash
-git add <owning-asset-path>            # or: learnings/<topic>.md learnings/INDEX.md
+git add <owning-asset-path>
 git commit -m "<TICKET-ID>: Add learning — <short description>"
 ```
 
@@ -108,9 +87,13 @@ If no ticket context exists, use a descriptive prefix:
 git commit -m "docs: Add learning — <short description>"
 ```
 
-### 9. Migrate intake items
+### 9. Load it now
 
-An intake file is migrated into its owner (step 3) and deleted, together with its `learnings/INDEX.md` line, in the change that migrates it — at the latest in the next toolkit maintenance pass. A migrated learning never keeps its file, and nothing may keep linking it. If an item cannot be migrated safely yet, leave it pending and report the blocker.
+1. In this session: re-read the changed asset and apply it from here on.
+2. After the merge: refresh every machine (`docs/global-install.md` "Load new knowledge on every machine").
+3. Report what was saved, where, and each machine or knowledge base not reached.
+
+A file still in `learnings/` from before is migrated into its owner and deleted, with its `learnings/INDEX.md` line, in the same change.
 
 ## Known pitfalls
 
