@@ -54,6 +54,14 @@ see "Browser tool limits" below.
   take a fresh screenshot, click again, and confirm the result from a state
   summary, not from the click. A setting can live both in the operating system
   and in a vendor app; check both before reporting it changed.
+- Selecting the first row can move the whole list: a selection toolbar replaces
+  the banner above it, and every row shifts. A shift-click aimed from the earlier
+  screenshot then lands on the wrong row (observed in a cloud drive's trash: five
+  rows selected instead of three). Take a new screenshot after the first click,
+  then check the "N selected" count and the highlighted items against the
+  approved list (by ID where shown; if names cannot tell two items apart, delete
+  neither) before clicking delete, and the item count again in the confirmation
+  dialog. Never use "Empty trash" for an approved subset.
 
 ## Concurrent lanes
 
