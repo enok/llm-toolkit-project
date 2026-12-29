@@ -219,14 +219,11 @@ finished until each machine is updated or handed over.
    removed. If the new template does not replace it and an open pull request
    adds it, put it back from the `.bak-` file (see the end of the next section).
 3. **Verify.** The last installer run lists at least one row for each client in
-   use on that machine, and no `created`, `updated` or `blocked` row, except a
-   path the owner is known to keep blocked: name it as not updated. Report a
+   use on that machine, and no `created`, `updated` or `blocked` row. Report a
    `skipped` row as not updated; Cursor's manual row is step 5.
 4. **Hand over the rest.** Tell the owner which machines and clients were not
    reached and why, and give the matching block with the real checkout path
-   filled in. Give the knowledge-base step as a separate command, so a
-   `blocked` path does not stop it. Never report a machine as updated without
-   its output.
+   filled in. Never report a machine as updated without its output.
 5. **Reload the clients.** Open sessions keep the text they started with: start
    a new session, or restart the app, in each client. The installer does not
    reach these, so update them or hand them over by name:
@@ -241,8 +238,7 @@ finished until each machine is updated or handed over.
 The final report has one row per machine (Windows, Linux, macOS) and client
 with its result: updated and verified, commands handed over, or not in use.
 
-Linux and macOS (the block stops at the first failure, except in the installer's
-apply run: that only prints a warning, so the changes are still shown):
+Linux and macOS (the block stops at the first failure):
 
 ```bash
 (
@@ -256,7 +252,7 @@ apply run: that only prints a warning, so the changes are still shown):
   for f in .claude/CLAUDE.md .codex/AGENTS.md .codeium/windsurf/memories/global_rules.md .gemini/GEMINI.md; do
     if [ -f "$HOME/$f" ]; then cp -p "$HOME/$f" "$HOME/$f.bak-$stamp"; fi
   done
-  ./scripts/install-global-surfaces.sh --apply || echo "WARNING: installer exit $?, read its blocked rows"
+  ./scripts/install-global-surfaces.sh --apply
   for f in .claude/CLAUDE.md .codex/AGENTS.md .codeium/windsurf/memories/global_rules.md .gemini/GEMINI.md; do
     if [ -f "$HOME/$f.bak-$stamp" ]; then echo "== changes in $f"; diff "$HOME/$f.bak-$stamp" "$HOME/$f" || true; fi
   done
@@ -282,7 +278,7 @@ Windows PowerShell:
     ForEach-Object { Join-Path $HOME $_ } | Where-Object { Test-Path -LiteralPath $_ }
   foreach ($f in $files) { Copy-Item -LiteralPath $f -Destination "$f.bak-$stamp" }
   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-global-surfaces.ps1 -Apply
-  if ($LASTEXITCODE) { Write-Warning "installer exit $LASTEXITCODE, read its blocked rows" }
+  if ($LASTEXITCODE) { throw 'installer reported blocked paths' }
   foreach ($f in $files) {
     "== changes in $f"
     Compare-Object @(Get-Content -LiteralPath "$f.bak-$stamp" -Encoding UTF8) @(Get-Content -LiteralPath $f -Encoding UTF8) |
