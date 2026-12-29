@@ -82,6 +82,7 @@ Plain-English prompts map to the shared rules, workflows, skills, and subagents 
 | security ownership / bus factor | `security-ownership-map` | skill | - |
 | run the security gate before commit | `security-check-required` | workflow + rule | `scripts/security-check-toolkit.sh`, `changed-code-quality-gate` |
 | is this change safe to ship | `rules/release-safety.md` | rule | `rules/security-check-required.md`, `rules/changed-code-quality-gate-required.md` |
+| which security scanner / DAST / secrets in git history / LLM red-team / malware scan | `docs/security-tooling-catalog.md` | doc + rule | `rules/security-check-required.md`, `security-report`, `external-skill-intake` |
 | validate installed or new skills / scan a skill for prompt injection | `external-skill-intake` | skill | `scripts/validate-skills-with-skillspector.sh`, `scripts/scan-llm-surface-security.py` |
 
 ## Orchestration, Models, And Toolkit Evolution
