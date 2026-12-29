@@ -86,7 +86,7 @@ When a capture trigger fires, and at the latest before the final reply, invoke `
 2. Write the lesson into the owning asset — a skill `## Known pitfalls` bullet or reference, one workflow bullet, or one rule line. No clear owner: extend the nearest asset. Never add a file to `learnings/`.
 3. Put it in the knowledge base (`kb.py check`, then `kb.py add`); unreachable: say so and list it as still to add.
 4. Commit on a branch and open a pull request; the approval gate is step 7 of the workflow. Merging always needs the owner's explicit yes.
-5. **Load it at once:** re-read the changed asset and use it in this session; after the merge, refresh every machine (`docs/global-install.md`).
+5. **Load it at once:** re-read the changed asset and use it in this session; after every toolkit merge, update every LLM client yourself and hand over the rest (`docs/global-install.md` "After every toolkit merge").
 6. Never reference `learnings/<slug>.md` for a file that does not exist; `tests/test_learning_promotion_coverage.py` fails on it.
 
 ## Integration Points
