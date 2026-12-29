@@ -151,10 +151,10 @@ ends".
    (including scope added later), source requirements, output language, and
    delivery channel. The run is read-only research plus a notification to the
    requester (`rules/external-write-authorization.md`).
-5. Confirm only what the tool returned: name, time, approval mode, channel.
-   If no scheduler exists, say what you checked (declared and deferred tools,
-   scheduling tools, connectors) and give a concrete fallback, such as a
-   reminder whose text carries the full scope.
+5. Set the model or pause the task (`scheduled-task-lessons.md` › Default model).
+   Report only what the tool returned: name, time, model, approval, channel. With
+   no scheduler, name the tools checked and offer a fallback, such as a reminder
+   carrying the full scope.
 
 ## Chained automations
 

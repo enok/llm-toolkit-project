@@ -108,7 +108,8 @@ click.
 - **Create.** `create_trigger` has no model field, so a new task starts on the
   creating session's model (an older note said the server default), often an
   expensive one, even when it replaces cheaper tasks. Default to Sonnet 5.6 and set it
-  right after creating (`scheduled-task-lessons.md` › Default model).
+  right after creating; if that is refused, pause the task until the owner sets it
+  (`scheduled-task-lessons.md` › Default model).
   Changing the model of an existing task needs the owner's explicit
   request; put that question inside the approval gate.
 - **Polling loops.** A poll implemented as chained one-shot `send_later`
