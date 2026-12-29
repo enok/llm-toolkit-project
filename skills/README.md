@@ -120,6 +120,7 @@ Skills are on-demand capabilities. Each skill lives in `skills/<skill-name>/SKIL
 | Skill | Purpose |
 | --- | --- |
 | **brazil-accounting-tax** | Brazilian accounting and company tax for small companies: check IRPJ/CSLL guides, quotas and late charges, Simples and factor R, pró-labore and profits, exported services, CBS/IBS in 2027, blocked certificates, month close; calculations via `br_tax.py` |
+| **brazil-traffic-fines** | Brazilian traffic fines: find them in bank apps, mail and the Senatran portal, extract the photo, check evidence and agency deadlines, compute 20%/40% discounts and CNH points, choose between paying and appealing, draft the file request and the JARI appeal; calculations via `fine_calc.py` |
 
 ### Career And Job Search
 
