@@ -19,6 +19,7 @@ Companion to `skills/document-conversion/SKILL.md`. Read this when you must gene
   - Using python-pptx
 - 4. Creating Excel (XLSX) Spreadsheets
   - Using openpyxl
+  - Changing one value in an existing linked workbook
 - 5. Creating Markdown Documents
   - Native Python (No libraries needed)
 
@@ -480,6 +481,33 @@ def add_chart_to_sheet(ws, chart_type="column"):
 ```
 
 **Install**: `pip install openpyxl pandas`
+
+#### Changing one value in an existing linked workbook
+
+Saving with openpyxl drops the cached results of formulas, and can rebuild or lose
+charts and other parts it does not model. For a small change in a workbook that others
+read, replace the exact text inside the zip parts instead (one run, on two linked
+workbooks that had no cached formula results):
+
+1. Back up both files. Check that neither is open in Excel (`~$` lock file).
+2. For each replacement, assert that the old text occurs exactly the expected number of
+   times across all parts; stop on any other count. Write every other part unchanged.
+3. A workbook that reads another one keeps its last values in
+   `xl/externalLinks/externalLink<N>.xml`. Update that cached value too; otherwise the
+   reader shows the old number until someone refreshes the link.
+4. Cached results of the changed cell and of everything that depends on it are now stale.
+   Set `fullCalcOnLoad="1"` on `calcPr` in `xl/workbook.xml`, or recalculate in the
+   spreadsheet app, before anyone reads the values.
+5. Change the comment or note that explained the old value in the same edit, so an
+   estimate does not stay described as one.
+6. Compare recalculated **copies** of the old and new files. First strip their cached
+   values (load and save the copy with openpyxl), because LibreOffice may reuse them; then
+   run `soffice --headless --convert-to xlsx --outdir <own folder>` for each one. The
+   totals must differ by the change you made, and nothing else. Never deliver the
+   converted copies.
+
+Do not use this when rows are inserted or formulas move; use the workbook's own tool or
+openpyxl and check charts and links afterwards.
 
 ---
 

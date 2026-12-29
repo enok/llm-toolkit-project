@@ -7,6 +7,15 @@ tags: [cnd, cpen, pgfn, parcelamento, redarf, sicalc, perdcomp]
 
 Checked on 2026-12-28 unless marked `[confirm]`.
 
+## Contents
+
+- Certificate blocked
+- Paid but still open
+- Two guides disagree
+- Choosing how to regularize
+- Time limits
+- Company digital certificate (e-CNPJ) renewal
+
 ## Certificate blocked
 
 1. Open "Minhas Dívidas e Pendências" in the Receita services portal (gov.br silver or
@@ -83,3 +92,36 @@ Five years: to assess (CTN arts. 150 and 173), to collect after final assessment
 end, longer for payroll, assets and open disputes.
 
 Overpaid: request by PER/DCOMP, refund or offset, with Selic.
+
+## Company digital certificate (e-CNPJ) renewal
+
+Not the tax-clearance certificate in "Certificate blocked": this is the ICP-Brasil key that signs invoices
+and declarations. An A1 is a file and usually lasts 12 months. Added on 2026-12-29 from
+one A1 renewal observed in January 2026 and not checked against an official source, so
+treat steps and times as a guide, not a rule:
+
+1. **Start about 30 days before the expiry.** Read the exact expiry date and time in the
+   issue e-mail; it ends at that hour, not at midnight. In the observed case the receipt
+   was sent on day 0, the identity video call was offered from day 2 and booked for
+   day 8, and the certificate was issued the same day as the call.
+2. **Ask first whether the valid certificate can be used to renew online.** Some
+   authorities offer that only while the old one has not expired `[confirm]`. Otherwise
+   expect a new issue with a video call.
+3. **Confirm payee, key and amount every year.** The accountant may collect the fee, so
+   the payee can differ from the certificate authority. A key or price from last year is
+   a reference, not an instruction to pay. Compare the name the bank shows before
+   confirming.
+4. **Pay from the company account** and send the receipt; booking waited for it.
+5. **Prepare documents:** photo ID of the legal representative, and the articles of
+   association with the last consolidated amendment and any later one, or a simplified
+   certificate from the Junta Comercial issued in the last 30 days. After a change of
+   partners or address, send the new version.
+6. **After the call:** the holder issues the certificate with the authority's tool, before
+   the old one expires; then the accountant installs the file. Get written confirmation.
+   Never store the password or the revocation password beside the file, in notes or in a
+   knowledge base, and do not forward it by e-mail.
+
+When cash arrives only days before the expiry, book the call before paying if the
+provider allows it, and tell the accountant which invoices and declarations fall in a
+possible gap. In a cash plan, replace the estimate by the quoted price and keep the
+line unpaid until there is a receipt.

@@ -1,6 +1,6 @@
 ---
 name: brazil-accounting-tax
-description: Brazilian accounting and company-tax knowledge for small companies and their owners. Use when the user asks about or sends contabilidade, contador, DARF, DAS, IRPJ, CSLL, PIS/Cofins, ISS, CBS/IBS, INSS, pró-labore, distribuição de lucros, Lucro Presumido, Simples Nacional, fator R, quotas, multa or juros, DCTFWeb, CND or certidão, débitos na Receita, exportação de serviços, DRE, balancete or conciliação, wants a tax guide checked, a regime compared, a month closed or a message to the accountant prepared, even if the word accounting is never used. Not for filing returns, personal income-tax returns in detail, or other countries.
+description: Brazilian accounting and company-tax knowledge for small companies and their owners. Use when the user asks about or sends contabilidade, contador, DARF, DAS, IRPJ, CSLL, PIS/Cofins, ISS, CBS/IBS, INSS, pró-labore, distribuição de lucros, Lucro Presumido, Simples Nacional, fator R, quotas, multa or juros, DCTFWeb, CND or certidão, certificado digital e-CNPJ, débitos na Receita, exportação de serviços, DRE, balancete or conciliação, wants a tax guide checked, a regime compared, a month closed or a message to the accountant prepared, even if the word accounting is never used. Not for filing returns, personal income-tax returns in detail, or other countries.
 license: MIT
 metadata:
   author: llm-toolkit-project
@@ -47,6 +47,7 @@ official Portuguese name of each tax, guide and declaration.
 | Pró-labore, profit distribution, 10% withholding, minimum income tax | `references/partners-and-payroll.md` | `dividends` |
 | CBS, IBS, end of PIS/Cofins, 2027 budget | `references/consumption-tax-reform.md` | - |
 | CND blocked, open debts, installment plan, guides that disagree, refund | `references/debts-and-certificates.md` | `late` |
+| Company digital certificate (e-CNPJ, certificado digital A1) to renew or pay | `references/debts-and-certificates.md`, "Company digital certificate" | - |
 | Journal entries, reconciliation, month close, DRE and balance sheet, documents to send | `references/bookkeeping-and-close.md` | - |
 | Is this rule still valid, where did it come from | `references/sources.md` | - |
 
