@@ -85,7 +85,6 @@ mvn clean verify
 - `rules/security-check-required.md`
 - `references/legacy-java-webapp-runtime.md`
 - `references/jdk17-legacy-migration.md`
-- `learnings/INDEX.md` for pending Maven intake items (migrated lessons live in this skill)
 
 ## Sources
 

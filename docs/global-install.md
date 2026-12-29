@@ -198,6 +198,23 @@ then re-runs this installer in apply mode, never forced, whenever the
 checkout's HEAD changed. `python3 scripts/kb.py surfaces refresh` does the
 same on demand; blocked paths are reported and left alone.
 
+## Load new knowledge on every machine
+
+Knowledge saved by a session (`workflows/capture-learning.md`) is in use on a
+machine only after these steps, so run them on each one after the merge:
+
+1. Update the checkout: `git pull --ff-only` on a clean `main`.
+2. Run the installer in apply mode (see "Refreshing after `git pull`").
+3. Where the knowledge base runs: `python3 scripts/kb.py index`, then confirm
+   with a `kb.py search` for the new lesson.
+
+With `LLM_KB_REFRESH_SURFACES=1` and the schedule installed, all three happen
+at the next scheduled refresh. A machine without the knowledge base has no such
+refresh: in one case its managed block had fallen behind the template with no
+warning, so run the installer there by hand. Sessions that were already open
+keep the text they started with; they read the new text when they re-read the
+file or in the next session.
+
 ## Uninstalling
 
 There is no built-in uninstall subcommand; remove the links and the

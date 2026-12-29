@@ -1,11 +1,13 @@
 ---
 trigger: always_on
-description: Write trial-and-error wins into the skill, rule or workflow that owns them; a learning file is only a short-lived intake, migrated and deleted
+description: Every session saves what it learned to the knowledge base and the toolkit asset that owns it, never to `learnings/`, and loads it at once
 ---
 
 # Error-Driven Learning
 
-- Before a non-trivial task, read `learnings/INDEX.md` (pending intake items only, normally none) and the owning assets' `## Known pitfalls`, and follow their solution.
-- After trial-and-error, write the lesson into the asset that owns it: a skill `## Known pitfalls` bullet or reference, one workflow bullet, or one rule line (`workflows/capture-learning.md`). No ticket IDs, customer names, hostnames or credentials.
-- Only when the owner is unclear, capture `learnings/<kebab-topic>.md` (frontmatter `title`, `category`, `created`, `tags`) plus its line in `learnings/INDEX.md`. Migrate it into its owner and delete the file and its INDEX line in that change, at the latest in the next toolkit maintenance pass; a migrated learning never keeps its file.
-- Never reference `learnings/<slug>.md` for a file that does not exist. `tests/test_learning_promotion_coverage.py` fails on a dangling reference or a missing INDEX line.
+- Before a non-trivial task, read the owning assets' `## Known pitfalls` and follow their solution.
+- After each validated task and before the final reply, every session saves all new reusable knowledge, unasked, in two places: the knowledge base (`kb.py add`) and the skill, rule, workflow, agent or script that owns it, on a branch with a pull request (`workflows/capture-learning.md`). Nothing new: say so.
+- Never add a file to `learnings/`. No clear owner: extend the nearest asset.
+- Load it at once: re-read the changed asset and use it in this session; after the merge, refresh every machine (`docs/global-install.md` "Load new knowledge on every machine"). Name each machine or knowledge base not reached.
+- No ticket IDs, customer names, hostnames or credentials; project facts go to that project's own store.
+- Never reference a `learnings/<slug>.md` that does not exist (`tests/test_learning_promotion_coverage.py`).
