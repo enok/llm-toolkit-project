@@ -57,8 +57,8 @@ Any LLM tool loading only this skill still owes all of these duty sets from
   default when its row calls for it and keep `light` work on `haiku` under an
   expensive one. Before showing the table, run the distinct-value, floor, and
   justification checks from that rule — a uniform `Model/Effort` column across
-  three or more rows means the lookup was never consulted; correct it and say
-  so.
+  three or more rows means the lookup was never consulted (unless no selector is
+  installed and every row runs on the default model); correct it and say so.
 - **Tasks-table notification cadence (opt-in)** — where the consumer repo
   configures a notification route, printing the table and mirroring it to that
   route are one action: each full-table print (first table, each
