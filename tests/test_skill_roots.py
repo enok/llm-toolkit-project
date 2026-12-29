@@ -176,6 +176,31 @@ class SkillRootsTest(unittest.TestCase):
         for name in self._skill_names():
             self.assertTrue((claude_skills / name).is_symlink(), name)
 
+    def test_gemini_shared_skills_folder_keeps_other_tools_skills(self) -> None:
+        gemini_skills = self.home / ".gemini" / "skills"
+        vendor = gemini_skills / "vendor-skill"
+        vendor.mkdir(parents=True)
+        (vendor / "SKILL.md").write_text("---\nname: vendor-skill\ndescription: V.\n---\n", encoding="utf-8")
+        for _ in range(2):
+            result = self._install("gemini")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertNotIn("blocked", result.stdout)
+            self.assertTrue((vendor / "SKILL.md").is_file())
+            self.assertFalse(gemini_skills.is_symlink())
+            for name in self._skill_names():
+                self.assertTrue((gemini_skills / name).is_symlink(), name)
+
+    def test_gemini_migrates_directory_link_without_touching_toolkit(self) -> None:
+        before = self._toolkit_skills_state()
+        (self.home / ".gemini").mkdir()
+        (self.home / ".gemini" / "skills").symlink_to(ROOT / "skills")
+        result = self._install("gemini")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        gemini_skills = self.home / ".gemini" / "skills"
+        self.assertFalse(gemini_skills.is_symlink())
+        self.assertEqual(sorted(p.name for p in gemini_skills.iterdir()), self._skill_names())
+        self.assertEqual(self._toolkit_skills_state(), before)
+
     def test_force_backup_of_a_same_name_folder_goes_outside_the_skills_root(self) -> None:
         name = self._skill_names()[0]
         claude_skills = self.home / ".claude" / "skills"

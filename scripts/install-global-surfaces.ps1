@@ -458,7 +458,8 @@ function Test-PathUnder {
 }
 
 # User-level skill roots that hold one link per skill inside a real directory
-# (~/.agents/skills, read by Codex, Cursor and Windsurf, and ~/.claude/skills):
+# (~/.agents/skills, read by Codex, Cursor and Windsurf, ~/.claude/skills and
+# ~/.gemini/skills):
 # never a link to the whole catalog, so anything another tool writes into the
 # root lands in the home directory and not in the toolkit checkout. Entries that
 # are not links into the toolkit's skills/ are left alone; an old directory link
@@ -672,7 +673,7 @@ function Install-WindsurfSurface {
 
 function Install-GeminiSurface {
     $base = Join-Path $HomeDir '.gemini'
-    Set-LinkSurface -Tool 'gemini' -SurfaceLabel 'skills' -LinkPath (Join-Path $base 'skills') -TargetPath (Join-Path $ToolkitRoot 'skills')
+    Install-SkillDir -Tool 'gemini' -Dir (Join-Path $base 'skills')
     Set-ManagedBlock -Tool 'gemini' -SurfaceLabel 'GEMINI.md' -FilePath (Join-Path $base 'GEMINI.md')
 }
 
