@@ -208,11 +208,6 @@ give up, and let the retry above absorb a short false match.
   such as the model. Pick a day whose next run leaves time for the decision, or
   tell the owner. Observed once: a weekly job moved to the current weekday was
   due two hours later; one weekday earlier put the first run in the next week.
-- Dropped calls. Several update calls sent in one batch can return that some did
-  not run (observed twice in one session). Read every result, resend only the
-  missing ones, one at a time, and list the schedules again at the end. Setting
-  a name or a cron to a fixed value is safe to repeat; a create call is not, so
-  list first.
 - Leftover text. The stored prompt often repeats the old hour, or another task's
   old name, and does not change with the schedule. Search the task's prompt and
   the prompts of tasks that refer to it. Correct by exact replacement from the
@@ -222,6 +217,14 @@ give up, and let the retry above absorb a short false match.
   are recorded per model (benchmarks, resource audits): their earlier scores
   become stale and new verdicts hold only for the new model. The owner picks the
   model the resources are mainly used with.
+
+### Update calls that did not run: resend one at a time
+
+Several schedule update calls sent in parallel, in one batch, can return that
+some did not run (observed twice in one session). Read every result, resend only
+the missing ones, one at a time, and list the schedules again at the end. Setting
+a name or a cron to a fixed value is safe to repeat; a create call is not, so
+list first.
 
 ## Readers after writers
 
