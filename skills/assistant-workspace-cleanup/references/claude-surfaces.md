@@ -59,6 +59,17 @@ click.
 - **Archive.** Item menu in Recents -> Archive, matched by the ID in the URL.
   Archive is reversible (Archived filter), so it is the default for finished
   or superseded sessions.
+- **Archive in Recents (observed 2026-12-29).** The list held every session,
+  chats inside projects included, with its link in the page tree. Select mode
+  had no bulk Archive, only pin, unread, project, section and Delete; Archive was in each item's own menu, with the key `A` while the menu is
+  open (safer than clicking next to Delete). Claude in Chrome refused scripts on
+  the page, so read the list with the page tools. The first archive opened a
+  "Sign in to continue" device check: only the owner completes it, so ask for it
+  before starting a long archive run.
+- **Read a session in the browser.** Page-text extraction returned a single
+  message of a long chat (seen in several chats of one run). Find the
+  "Message N of M" articles in the page tree and read each one by its element
+  reference. Take ids from the links in Recents or on the project page.
 - **Delete.** Same menu, by ID, only for approved permanent-delete rows.
 - **Concurrency.** Two lanes in the same browser profile see each other's
   effects (items vanishing from the list). Tell each lane the other exists
