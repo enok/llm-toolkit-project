@@ -162,8 +162,12 @@ containers receive them unchanged.
   and a `.toml` file when a `.md` file with the same stem sits in the same
   folder (mirrored agent definitions). Symlinks are never followed.
 - Markdown is split on headings `#` to `###`; long sections are packed
-  into 1500-character pieces with 150 overlap. Each chunk starts with a
-  breadcrumb line `[<path> › <H1> › <H2>]`.
+  into 600-character pieces with 80 overlap. Each chunk starts with a
+  breadcrumb line `[<path> › <H1> › <H2>]`. The size follows the embedding
+  model, which reads 256 tokens and drops the rest of a chunk without a
+  warning; measure tokens before you raise it.
+- The stored file hash includes the chunk size and overlap, so changing them
+  re-indexes every file (see "Move to new chunk settings").
 - `kind` comes from the first path segment: `rules` rule, `workflows`
   workflow, `skills` skill, `tool-subagents` agent, `learnings` learning,
   `rubrics` rubric, `integrations` integration, `docs` doc, `scripts`
@@ -529,6 +533,15 @@ Start with `doctor`. After a bulk change or a move, run `doctor --deep`.
   indexed checkout is modified. Untracked files and folders (for example a
   linked worktree) do not block the fast-forward.
 - Changes not showing: `POST /reindex` or `index`.
+- Move to new chunk settings: after pulling a change to `CHUNK_SIZE` or
+  `CHUNK_OVERLAP`, run `backup` (for the default stack you can instead copy the
+  data folder with the stack down; a project stack keeps Chroma in a named
+  volume, so use `backup`), then `up --build`, `index` and `doctor --deep`.
+  Without `--build` the old image keeps the old settings, also in scheduled
+  runs, which never rebuild the image. Every file is embedded again once (minutes, not seconds). Until `index`
+  ends, search can return a mix of old and new chunks, and `add` can exit 75
+  because the job lock is held. To go back, check out the older version and
+  repeat the same steps.
 - Search and add fail (for example `enable_truncation` errors) while `/health`
   and `status` stay green: the health probe does not run the embedding step.
   Run `doctor --deep`, which runs one real search. The usual cause is an

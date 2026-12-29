@@ -80,6 +80,6 @@ The service rescans the corpus by file hash every `LLM_KB_SCAN_SECONDS`, so `kb.
 
 ## A novel verdict can miss a lesson buried in a long list
 
-Observed once: `kb.py check` rated two candidate lessons `novel` (nearest distance about 0.47) although the default branch already held each one as a bullet in a long Known pitfalls list; the run found the duplicates only by reading the owner files. A likely cause, not confirmed: a long section is scored as one chunk (see the findability note in `SKILL.md`).
+Observed once: `kb.py check` rated two candidate lessons `novel` (nearest distance about 0.47) although the default branch already held each one as a bullet in a long Known pitfalls list; the run found the duplicates only by reading the owner files. One cause, confirmed later: the embedding model reads 256 tokens and chunks were up to 1,700 characters, so the end of a long chunk was never embedded. Chunks are now at most 800 characters, but a bullet can still share a chunk with its neighbours (see the findability note in `SKILL.md`).
 
 Happy path (the grep step is untested): before treating `novel` as final, search the likely owner asset's text, such as its Known pitfalls, for the lesson's key terms. Keep the thresholds as they are.

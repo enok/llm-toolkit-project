@@ -55,6 +55,7 @@ class KBStore:
     def existing_files(self, source: str) -> dict:
         """``{path: {"file_sha": str, "chunks": int}}`` for all files of ``source`` in the index."""
         files: dict = {}
+        stored: dict = {}
         offset = 0
         while True:
             res = self.collection.get(where={"source": source}, include=["metadatas"], limit=PAGE, offset=offset)
@@ -64,6 +65,7 @@ class KBStore:
                 path = meta.get("path")
                 if not path:
                     continue
+                stored[path] = stored.get(path, 0) + 1
                 sha = str(meta.get("file_sha", ""))
                 entry = files.setdefault(path, {"file_sha": sha, "chunks": int(meta.get("chunks", 0) or 0)})
                 if entry["file_sha"] != sha:
@@ -71,6 +73,9 @@ class KBStore:
             if len(metas) < PAGE:
                 break
             offset += PAGE
+        for path, entry in files.items():
+            if stored[path] != entry["chunks"]:
+                entry["file_sha"] = ""  # an interrupted write: force a re-index
         return files
 
     def upsert_file(self, source: str, path: str, records: list) -> None:

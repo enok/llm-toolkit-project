@@ -23,9 +23,10 @@ INDEXED_EXTENSIONS = frozenset(
     {".md", ".txt", ".sh", ".ps1", ".py", ".js", ".json", ".yml", ".yaml", ".toml", ".cmd"}
 )
 MAX_FILE_BYTES = 512 * 1024
-CHUNK_SIZE = 1500
-CHUNK_OVERLAP = 150
-MAX_BREADCRUMB = 199  # breadcrumb + newline + 1500-char piece stays <= 1700 chars
+# The embedding model (all-MiniLM-L6-v2) reads 256 tokens and silently drops the rest of a chunk.
+CHUNK_SIZE = 600
+CHUNK_OVERLAP = 80
+MAX_BREADCRUMB = 199  # breadcrumb + newline + 600-char piece stays <= 800 chars
 LEDGER_FILES = frozenset({"TASKS_TABLE.md", "CONTEXT_STATE.md", "LLM-STATE.md"})
 SKIP_DIR_NAMES = frozenset({"node_modules", "__pycache__"})
 SEP = " › "  # " › "
@@ -471,6 +472,11 @@ def chunk_id(source: str, path: str, n: int) -> str:
 
 def file_sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def index_sha(data: bytes) -> str:
+    """File hash plus chunk settings, so a settings change re-indexes unchanged files."""
+    return f"{file_sha(data)}-c{CHUNK_SIZE}.{CHUNK_OVERLAP}"
 
 
 # --------------------------------------------------------------------------- chunking

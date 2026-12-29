@@ -135,7 +135,7 @@ class ChunkingTests(unittest.TestCase):
         for chunk in chunks:
             crumb, _, body = chunk["text"].partition("\n")
             self.assertEqual(crumb, "[rules/long.md › Big]")
-            self.assertLessEqual(len(body), 1500)
+            self.assertLessEqual(len(body), 600)
             for line in body.split("\n"):
                 self.assertIn(line, lines)  # cut at line breaks: every line is whole
         for prev, nxt in zip(chunks, chunks[1:]):
@@ -143,16 +143,16 @@ class ChunkingTests(unittest.TestCase):
             next_lines = nxt["text"].split("\n")[1:]
             overlap = [ln for ln in next_lines if ln in prev_lines]
             self.assertTrue(overlap, "consecutive pieces share overlap lines")
-            self.assertLessEqual(sum(len(ln) + 1 for ln in overlap), 150)
+            self.assertLessEqual(sum(len(ln) + 1 for ln in overlap), 80)
 
-    def test_no_chunk_exceeds_1700_even_with_long_breadcrumb_and_long_lines(self):
+    def test_no_chunk_exceeds_800_even_with_long_breadcrumb_and_long_lines(self):
         long_dir = "/".join(["very-long-directory-name"] * 8)
         text = "# " + "H" * 150 + "\n## " + "S" * 150 + "\n" + ("x" * 5000) + "\n" + ("y " * 3000)
         for path in (f"docs/{long_dir}/f.md", f"scripts/{long_dir}/f.py"):
             chunks = kb_core.chunk_document(path, text)
             self.assertTrue(chunks)
             for chunk in chunks:
-                self.assertLessEqual(len(chunk["text"]), 1700)
+                self.assertLessEqual(len(chunk["text"]), 800)
                 self.assertTrue(chunk["text"].startswith("["))
 
     def test_non_markdown_uses_plain_rule(self):
@@ -163,7 +163,7 @@ class ChunkingTests(unittest.TestCase):
             self.assertTrue(chunk["text"].startswith("[scripts/run.sh]\n"))
             self.assertEqual(chunk["heading"], "")
             self.assertEqual(chunk["title"], "run.sh")
-            self.assertLessEqual(len(chunk["text"].split("\n", 1)[1]), 1500)
+            self.assertLessEqual(len(chunk["text"].split("\n", 1)[1]), 600)
         self.assertEqual(kb_core.chunk_document("scripts/empty.py", "  \n"), [])
 
     def test_crlf_and_front_matter_parsing(self):
@@ -325,6 +325,14 @@ class VerdictAndHookTests(unittest.TestCase):
 
 
 class StoreHelperTests(unittest.TestCase):
+    def test_incomplete_file_is_reported_without_a_hash(self):
+        metas = [{"path": "whole.md", "file_sha": "s", "chunks": 2}] * 2
+        metas += [{"path": "cut.md", "file_sha": "s", "chunks": 3}] * 2  # third chunk never written
+        collection = mock.Mock()
+        collection.get.return_value = {"metadatas": metas}
+        files = store.KBStore(collection).existing_files("repo")
+        self.assertEqual({p: f["file_sha"] for p, f in files.items()}, {"whole.md": "s", "cut.md": ""})
+
     def test_collection_metadata(self):
         self.assertEqual(store.collection_metadata(False), {"hnsw:space": "cosine"})
         self.assertEqual(
@@ -401,6 +409,19 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(len(self.store.upserts), upserts)
         self.assertEqual(self.scanner.files, 2)
         self.assertIsNotNone(self.scanner.last_scan)
+
+    def test_changed_chunk_settings_reindex_unchanged_files(self):
+        path = write(self.repo, "docs/d.md", "# A\none\n")
+        self.scanner.scan()
+        # an index written before the settings were part of the hash
+        old = kb_core.file_sha(path.read_bytes())
+        for _doc, meta in self.store.docs.values():
+            meta["file_sha"] = old
+        sources = {"repo": str(self.repo), "inbox": str(self.inbox)}
+        self.assertEqual(ingest.Scanner(self.store, sources).scan()["indexed"], ["docs/d.md"])
+        self.assertEqual(ingest.Scanner(self.store, sources).scan()["indexed"], [])
+        with mock.patch.object(kb_core, "CHUNK_SIZE", kb_core.CHUNK_SIZE + 1):
+            self.assertEqual(ingest.Scanner(self.store, sources).scan()["indexed"], ["docs/d.md"])
 
     def test_changed_file_is_reindexed_and_shrinks(self):
         path = write(self.repo, "docs/d.md", "# A\none\n## B\ntwo\n## C\nthree\n")

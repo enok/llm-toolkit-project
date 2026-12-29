@@ -155,7 +155,7 @@ class Scanner:
                     data = fh.read(kb_core.MAX_FILE_BYTES + 1)
                 if len(data) > kb_core.MAX_FILE_BYTES:
                     continue
-                sha = kb_core.file_sha(data)
+                sha = kb_core.index_sha(data)
                 if existing.get(rel, {}).get("file_sha") == sha:
                     self._stat[key] = stamp
                     self.quarantined.pop(shown, None)
