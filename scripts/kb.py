@@ -936,7 +936,7 @@ def run_check(cfg, text: str, source=None) -> dict:
         payload = {"text": text, "k": 3}
         if source:
             payload["source"] = source
-        resp = http_json(cfg, "POST", "/dedupe", payload)
+        resp = http_json(cfg, "POST", "/dedupe", payload, timeout=60)
     except ServiceUnavailable as exc:
         result.update(exit_code=6, verdict="unreachable", error=str(exc))
         return result

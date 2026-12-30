@@ -14,6 +14,12 @@ log = logging.getLogger("kb.store")
 
 PAGE = 1000
 UPSERT_BATCH = 64
+# Chroma searches an approximate index: with few results requested it checks about 100 candidates
+# and can miss the closest chunk. Asking for more widens the search; callers keep the first k.
+SEARCH_BREADTH = 800
+# Rows one query may return over all its texts: Chroma binds one SQL variable per row and SQLite
+# refuses more than 32,766 ("too many SQL variables").
+QUERY_ROWS = 16000
 
 
 def collection_metadata(sync_safe: bool) -> dict:
@@ -105,7 +111,7 @@ class KBStore:
             return []
         res = self.collection.query(
             query_texts=[q],
-            n_results=int(k),
+            n_results=max(int(k), SEARCH_BREADTH),
             where=build_where(kinds, source),
             include=["documents", "metadatas", "distances"],
         )
@@ -125,27 +131,31 @@ class KBStore:
                 "distance": round(float(dist), 4) if dist is not None else None,
                 "text": doc or "",
             })
-        return hits
+        return hits[: int(k)]
 
     def nearest(self, texts: list, k: int = 3, source=None) -> list:
         """Nearest chunks over several query texts, best distance per (source, path, heading)."""
         if not texts or self.count() == 0:
             return []
-        res = self.collection.query(
-            query_texts=list(texts),
-            n_results=int(k),
-            where=build_where(None, source),
-            include=["metadatas", "distances"],
-        )
+        texts = list(texts)
+        breadth = max(int(k), SEARCH_BREADTH)
+        step = max(1, QUERY_ROWS // breadth)
         best: dict = {}
-        for metas, dists in zip(res.get("metadatas") or [], res.get("distances") or []):
-            for meta, dist in zip(metas or [], dists or []):
-                if dist is None:
-                    continue
-                meta = meta or {}
-                key = (meta.get("source", ""), meta.get("path", ""), meta.get("heading", ""))
-                if key not in best or float(dist) < best[key]:
-                    best[key] = float(dist)
+        for i in range(0, len(texts), step):
+            res = self.collection.query(
+                query_texts=texts[i:i + step],
+                n_results=breadth,
+                where=build_where(None, source),
+                include=["metadatas", "distances"],
+            )
+            for metas, dists in zip(res.get("metadatas") or [], res.get("distances") or []):
+                for meta, dist in zip(metas or [], dists or []):
+                    if dist is None:
+                        continue
+                    meta = meta or {}
+                    key = (meta.get("source", ""), meta.get("path", ""), meta.get("heading", ""))
+                    if key not in best or float(dist) < best[key]:
+                        best[key] = float(dist)
         ranked = sorted(best.items(), key=lambda kv: kv[1])[: int(k)]
         return [
             {"source": s, "path": p, "heading": h, "distance": round(d, 4)}
@@ -168,8 +178,11 @@ class KBStore:
 
     def query_vector(self, vector: list, k: int = 1) -> list:
         """``[(id, distance)]`` nearest to a raw vector."""
-        res = self.collection.query(query_embeddings=[list(vector)], n_results=int(k), include=["distances"])
-        return [(rid, float(d)) for rid, d in zip(_first(res, "ids"), _first(res, "distances")) if d is not None]
+        res = self.collection.query(
+            query_embeddings=[list(vector)], n_results=max(int(k), SEARCH_BREADTH), include=["distances"]
+        )
+        hits = [(rid, float(d)) for rid, d in zip(_first(res, "ids"), _first(res, "distances")) if d is not None]
+        return hits[: int(k)]
 
 
 def connect(host: str, port: int, collection: str, sync_safe: bool = True) -> KBStore:

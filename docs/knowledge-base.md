@@ -538,10 +538,21 @@ Start with `doctor`. After a bulk change or a move, run `doctor --deep`.
   data folder with the stack down; a project stack keeps Chroma in a named
   volume, so use `backup`), then `up --build`, `index` and `doctor --deep`.
   Without `--build` the old image keeps the old settings, also in scheduled
-  runs, which never rebuild the image. Every file is embedded again once (minutes, not seconds). Until `index`
+  runs, which never rebuild the image. Every file is embedded again once
+  (measured: 38 minutes for 9,242 chunks on a desktop PC). The new service
+  starts this by itself, and `index` waits up to 30 minutes for it; if it
+  exits 75, run it again when the scan has ended. Until `index`
   ends, search can return a mix of old and new chunks, and `add` can exit 75
   because the job lock is held. To go back, check out the older version and
   repeat the same steps.
+- A chunk is indexed but its own words do not find it: Chroma's index is
+  approximate and, asked for a few results, can miss the closest one (measured:
+  the best hit was lost in 0.7 to 3% of 300 queries on 9,242 chunks). The
+  service therefore asks for `SEARCH_BREADTH` results and keeps the first `k`,
+  which lost none of those best hits. Misses become rare, not impossible: if
+  they return as the index grows, raise that constant and run `up --build`; the
+  index does not need a rebuild. A hit beyond the distance cut-off is a
+  different case: try `--max-distance`.
 - Search and add fail (for example `enable_truncation` errors) while `/health`
   and `status` stay green: the health probe does not run the embedding step.
   Run `doctor --deep`, which runs one real search. The usual cause is an
