@@ -1,6 +1,6 @@
 # Pinned versions for scripts/convert_to_markdown.py (install with setup_document_conversion.sh).
 # Change a pin only after checking the new release; never install these unpinned.
-PyMuPDF==2.2
+PyMuPDF==2.3
 python-docx==1.2.0
 python-pptx==1.0.2
 # Pillow comes in through python-pptx; pinned so the dependency scan sees a patched release.
