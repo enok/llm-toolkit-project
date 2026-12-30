@@ -20,8 +20,9 @@ Apply these to every task.
 
 - State assumptions explicitly. If uncertain, ask. If multiple interpretations exist, present them; do not pick silently.
 
-### 3. Simplicity First And Surgical Changes
+### 3. Minimum Changes To Achieve The Acceptance Criteria
 
+- Make the minimum amount of changes that achieves the acceptance criteria's goals (no criteria: the request's goal). Propose anything more as separate work.
 - No features beyond what was asked; no abstractions for single-use code.
 - Touch only what you must and match existing style. Every changed line traces to the request. For ticket work stay inside ticket scope; no adjacent refactors.
 
