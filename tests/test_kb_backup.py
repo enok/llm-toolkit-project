@@ -242,10 +242,10 @@ class BackupTests(KBTestCase):
     def test_a_folder_that_cannot_be_listed_is_an_error_but_the_backup_is_saved(self):
         old = {"acme-20200101T000000Z", "acme-20200102T000000Z"}
         refused = PermissionError("refused")
-        for answers, why, pruned in (((refused, refused), "could not list the backup folder: PermissionError", False),
-                                     ((refused, None), "could not list the backup folder: PermissionError", False),
-                                     ((None, refused), "could not list the backup folder: PermissionError", True),
-                                     (([], []), "listing does not show the new backup", False)):
+        denied, missing = "could not list the backup folder: PermissionError", "listing does not show the new backup"
+        for answers, why in (((refused, refused), denied), ((refused, None), denied), ((None, refused), denied),
+                             (([], []), missing), ((None, []), missing),
+                             (([], ["acme-20200101T000000Z.manifest.json"]), missing)):
             with self.subTest(answers=answers):
                 for path in self.dest.iterdir():
                     path.unlink()
@@ -255,10 +255,10 @@ class BackupTests(KBTestCase):
                     rc, text, _ = self.run_backup(FakeDocker(self.staging))
                 self.assertEqual(rc, 1, text)
                 self.assertIn(why, text)
-                self.assertIn("the new backup was saved", text)
+                self.assertIn("the new backup was saved, no old backups were deleted", text)
                 self.assertNotIn("backup(s) in", text)
                 self.assertEqual(len(self.bases() - old), 1)
-                self.assertEqual(self.bases() & old, set() if pruned else old)
+                self.assertEqual(self.bases() & old, old)
                 self.assertIn(why, (self.data / "state" / "backup.log").read_text(encoding="utf-8"))
 
     @unittest.skipIf(os.name == "nt" or getattr(os, "geteuid", lambda: 0)() == 0, "needs folder permissions to apply")
@@ -267,6 +267,9 @@ class BackupTests(KBTestCase):
         self.addCleanup(self.dest.chmod, 0o700)
         with self.assertRaises(PermissionError):
             kb.manifests(self.dest, "acme")
+
+    def test_a_missing_folder_has_no_backups(self):
+        self.assertEqual(kb.manifests(self.dest / "missing", "acme"), [])
 
     def test_doctor_reports_a_backup_folder_it_cannot_list(self):
         with mock.patch.object(kb, "run_cmd", lambda cmd, **kw: proc(cmd)), self.listing(PermissionError("refused")):

@@ -2113,8 +2113,10 @@ def restop(cfg, notes, status: str) -> str:
     return status
 
 
-def run_backup(cfg, dest: Path, staging: Path, notes: list) -> str:
-    """The backup steps, with the lock already held. Returns ok, skipped or error."""
+def run_backup(cfg, dest: Path, staging: Path, notes: list, published: list) -> str:
+    """The backup steps, with the lock already held. Returns ok, skipped or error.
+
+    Adds the path of the new manifest to ``published``."""
     ready, note = docker_ready()
     if not ready:
         notes.append(note)
@@ -2222,8 +2224,9 @@ def run_backup(cfg, dest: Path, staging: Path, notes: list) -> str:
     manifest = {"created": iso(utcnow()), "archive": name, "sha256": digest, "bytes": size_bytes,
                 "members": members, "collection": cfg["LLM_KB_COLLECTION"], "chunks": expected,
                 "chroma_image": "chromadb/chroma:1.0.15", "toolkit_commit": toolkit_commit(cfg)}
-    (dest / f"{backup_name(cfg)}-{stamp}.manifest.json").write_text(json.dumps(manifest, indent=2) + "\n",
-                                                                     encoding="utf-8")
+    manifest_path = dest / f"{backup_name(cfg)}-{stamp}.manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    published.append(manifest_path)
     archive.unlink()  # our own staging copy, now published and verified
     notes.append(f"published {name} ({size_bytes // 1024} KiB, {expected} chunks)")
     return "ok"
@@ -2241,22 +2244,21 @@ def cmd_backup(args) -> int:
     keep = 0 if args.dest else backup_keep(cfg)  # a one-off --dest folder is never pruned
     if args.dest:
         dest.mkdir(parents=True, exist_ok=True)
-    notes = []
+    notes, published = [], []
     try:
         with gated(cfg, "backup", max(0, args.wait_minutes) * 60):
             earlier = list_backups(dest, backup_name(cfg), notes)
-            status = run_backup(cfg, dest, staging, notes)
+            status = run_backup(cfg, dest, staging, notes, published)
             if status == "ok":
-                if earlier is not None:
+                now = None if earlier is None else list_backups(dest, backup_name(cfg), notes)
+                if now is not None and published[0] in now:
                     prune_backups(dest, earlier, keep, notes)
-                now = list_backups(dest, backup_name(cfg), notes)
-                if earlier is None or now is None:
+                    count = sum(m.exists() for m in now)
+                else:  # a listing that is refused or incomplete is no basis for deleting anything
+                    if now is not None:
+                        notes.append("the backup folder's listing does not show the new backup")
+                    notes.append("the new backup was saved, no old backups were deleted")
                     status = "error"
-                elif not set(now) - set(earlier):
-                    notes.append("the backup folder's listing does not show the new backup")
-                    status = "error"
-                if status == "error":
-                    notes.append("the new backup was saved, but old ones may not have been counted or deleted")
     except GateBusy as exc:
         status = "skipped"
         notes.append(str(exc))
@@ -2267,7 +2269,7 @@ def cmd_backup(args) -> int:
     backup_log(cfg, line)
     out(line)
     if status == "ok":
-        out(f"{len(now)} backup(s) in {dest.as_posix()}; "
+        out(f"{count} backup(s) in {dest.as_posix()}; "
             + (f"keeping the newest {keep}" if keep else "no limit applied, none deleted"))
     return {"ok": 0, "skipped": EXIT_BUSY}.get(status, 1)
 
