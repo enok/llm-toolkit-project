@@ -507,8 +507,9 @@ first take any lost `inbox/`, `archive/` or `decisions.json` from the backup
      Logging in again also turns them back on.
    - cron: comment out the lines that end in `# llm-toolkit-kb-sync` and
      `# llm-toolkit-kb-backup`.
-3. Check that `lock status` still prints `free`, then run `kb.py down`. Rename the live `chroma/` to a dated name inside the data
-   folder. Never delete it at this point.
+3. Check that `lock status` still prints `free`, then run `kb.py down`. Rename
+   the live `chroma/` to a dated name inside the data folder. Never delete it
+   at this point.
 
 **Restore from a backup**
 
