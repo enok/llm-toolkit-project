@@ -482,12 +482,12 @@ stack and removes the marker. Its lock turns stale and needs `lock clear`.
 Tested on Windows and macOS: a backup opened in a separate copy had the same
 passage count as its manifest and the same top search results as the live
 database. Not run yet: the steps below that replace the live folder, the
-rebuild, the new machine, and Linux. A project stack keeps Chroma in a named
-volume, which these steps do not cover.
+rebuild, the new machine, and Linux. These steps do not cover a project
+stack, which keeps Chroma in a named volume, or a machine that lost its whole
+data folder while the stack is still installed.
 
 `chroma/` is derived data. If only the database is damaged, use "Rebuild
-without a backup". If the whole data folder is gone, follow "New machine". If
-the backup's `chroma_image` differs from yours, do not restore its `chroma/`:
+without a backup". If the backup's `chroma_image` differs from yours, do not restore its `chroma/`:
 first take any lost `inbox/`, `archive/` or `decisions.json` from the backup
 (steps 4 to 6, skipping `chroma/`), then do the rebuild.
 
