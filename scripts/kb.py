@@ -1979,9 +1979,20 @@ def backup_log(cfg, line: str) -> None:
 def manifests(dest: Path, name: str) -> list:
     # Match the exact stamp, so a backup named "web" never counts "web-api-..." manifests in a shared folder.
     pattern = re.compile(rf"{re.escape(name)}-\d{{8}}T\d{{6}}Z\.manifest\.json")
-    if not dest.is_dir():
+    try:
+        found = os.listdir(dest)  # not Path.glob: it hides a refused listing and returns nothing
+    except (FileNotFoundError, NotADirectoryError):
         return []
-    return sorted(p for p in dest.glob(f"{name}-*.manifest.json") if pattern.fullmatch(p.name))
+    return sorted(dest / n for n in found if pattern.fullmatch(n))
+
+
+def list_backups(dest: Path, name: str, notes: list):
+    """The published manifests, None (with a note) when the folder cannot be listed."""
+    try:
+        return manifests(dest, name)
+    except OSError as exc:
+        notes.append(f"could not list the backup folder: {type(exc).__name__}")
+        return None
 
 
 def backup_keep(cfg) -> int:
@@ -2233,10 +2244,19 @@ def cmd_backup(args) -> int:
     notes = []
     try:
         with gated(cfg, "backup", max(0, args.wait_minutes) * 60):
-            earlier = manifests(dest, backup_name(cfg))
+            earlier = list_backups(dest, backup_name(cfg), notes)
             status = run_backup(cfg, dest, staging, notes)
             if status == "ok":
-                prune_backups(dest, earlier, keep, notes)
+                if earlier is not None:
+                    prune_backups(dest, earlier, keep, notes)
+                now = list_backups(dest, backup_name(cfg), notes)
+                if earlier is None or now is None:
+                    status = "error"
+                elif not set(now) - set(earlier):
+                    notes.append("the backup folder's listing does not show the new backup")
+                    status = "error"
+                if status == "error":
+                    notes.append("the new backup was saved, but old ones may not have been counted or deleted")
     except GateBusy as exc:
         status = "skipped"
         notes.append(str(exc))
@@ -2246,9 +2266,8 @@ def cmd_backup(args) -> int:
     line = f"{iso(utcnow())} {status} {'; '.join(notes)}"
     backup_log(cfg, line)
     out(line)
-    over = len(manifests(dest, backup_name(cfg)))
     if status == "ok":
-        out(f"{over} backup(s) in {dest.as_posix()}; "
+        out(f"{len(now)} backup(s) in {dest.as_posix()}; "
             + (f"keeping the newest {keep}" if keep else "no limit applied, none deleted"))
     return {"ok": 0, "skipped": EXIT_BUSY}.get(status, 1)
 
@@ -2453,9 +2472,12 @@ def cmd_doctor(args) -> int:
     report("no unfinished backup", not backup_marker(cfg).is_file(),
            "stack stopped by an unfinished backup: run kb.py up" if backup_marker(cfg).is_file() else "")
     if backup_configured(cfg):
-        age = last_backup_age_hours(cfg)
-        report("recent verified backup", age is not None and age <= 36,
-               "none yet" if age is None else f"{age:.0f} h old")
+        try:
+            age = last_backup_age_hours(cfg)
+            report("recent verified backup", age is not None and age <= 36,
+                   "none yet" if age is None else f"{age:.0f} h old")
+        except OSError as exc:
+            report("recent verified backup", False, f"could not list the backup folder: {type(exc).__name__}")
     if args.deep:
         try:
             with gated(cfg, "doctor-deep", WAIT_INTERACTIVE):

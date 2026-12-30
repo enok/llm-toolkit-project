@@ -459,7 +459,9 @@ service every background scan and `POST /reindex`.
    is incomplete (for example cut off while a sync client uploads it).
    The staging copy is then removed.
 8. Append one line (`ok`, `skipped` or `error` and why) to
-   `state/backup.log`.
+   `state/backup.log`. If the folder cannot be listed, or its listing does not
+   show the new backup, the line is an `error` (exit 1) that says the new
+   backup was saved: old ones may not have been counted or deleted.
 
 The search is unavailable while the stack is stopped (seconds to a few
 minutes); `search` falls back to plain text. `backup` keeps every
