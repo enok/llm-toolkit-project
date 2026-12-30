@@ -477,10 +477,89 @@ If a backup dies while the stack is stopped (killed, power loss), the
 marker stays: `status` and `doctor` say so, and `kb.py up` restarts the
 stack and removes the marker. Its lock turns stale and needs `lock clear`.
 
-Restore by hand: stop the stack (`kb.py down`), check the archive against
-its `.sha256`, move the current `chroma/` aside (keep it), extract the
-archive into the data folder, then `kb.py up` and compare `status` with
-the manifest's `chunks`. Use the `chromadb/chroma` version in the manifest.
+### Restore a backup by hand
+
+Tested on Windows and macOS: a backup opened in a separate copy had the same
+passage count as its manifest and the same top search results as the live
+database. Not run yet: the steps below that replace the live folder, the
+rebuild, the new machine, and Linux. A project stack keeps Chroma in a named
+volume, which these steps do not cover.
+
+`chroma/` is derived data. If only the database is damaged, use "Rebuild
+without a backup". If the backup's `chroma_image` differs from yours, on a new
+machine too, do not restore its `chroma/`: rebuild it, and still take any lost
+`inbox/`, `archive/` or `decisions.json` from the backup (steps 4 to 6,
+skipping `chroma/`).
+
+**Before either path**
+
+1. Wait until `lock status` prints `free`. If it prints `stale lock`, check
+   that no job runs, then run `lock clear`. A line about a backup that did not
+   finish is fine: the later `up` clears it.
+2. Pause the scheduled sync and backup, because a scheduled run can start the
+   stack halfway. Do not use `schedule remove`: it deletes the entry, and a new
+   install drops changes you made to it by hand.
+   - Windows: `Get-ScheduledTask "llm-toolkit-kb-*" | Disable-ScheduledTask`;
+     later the same with `Enable-ScheduledTask`.
+   - macOS: `launchctl bootout gui/$(id -u)/<label>` for
+     `dev.llm-toolkit.kb-sync` and `dev.llm-toolkit.kb-backup`; later
+     `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<label>.plist`.
+     Logging in again also turns them back on.
+   - cron: comment out the lines that end in `# llm-toolkit-kb-sync` and
+     `# llm-toolkit-kb-backup`.
+3. Run `kb.py down`. Rename the live `chroma/` to a dated name inside the data
+   folder. Never delete it at this point.
+
+**Restore from a backup**
+
+4. Pick a backup that has all three files: `<name>.tar.gz`,
+   `<name>.tar.gz.sha256` and `<name>.manifest.json`. Compare the checksum,
+   ignoring letter case: `shasum -a 256 <file>` (macOS), `sha256sum <file>`
+   (Linux) or `Get-FileHash <file>` (PowerShell). The manifest's `collection`
+   must equal `LLM_KB_COLLECTION` (default `llm-toolkit`) and its
+   `chroma_image` the image in `kb/docker-compose.yml`.
+5. Extract into a new empty folder beside the data folder, never into the data
+   folder: `mkdir <new-folder>`, then `tar -xzf <file> -C <new-folder>`. Move
+   the extracted `chroma/` to where the live one was.
+6. Leave the live `inbox/`, `archive/` and `plugins/` alone: they are usually
+   newer, and an old `inbox/` brings back items that were archived since. Only
+   if one is lost or damaged, rename the live `inbox/` or `archive/` aside and
+   move the extracted one in. From `plugins/`, do this only with the file
+   `decisions.json`, never with the folder.
+7. Run `kb.py up`, repeat `status` until it prints `service: up`, and compare
+   its `chunks=` with the manifest's `chunks`. The service scans at once, so
+   the number moves when files changed since the backup. If it is 0 or far
+   lower, run `down`, move the restored `chroma/` away and the old one back.
+
+**Rebuild without a backup** (instead of steps 4 to 7): run `kb.py init`, which
+creates an empty `chroma/`, then `kb.py up`. Every file is embedded again.
+That took 13 and 38 minutes on two machines after a chunk-setting change.
+
+**After either path**
+
+8. Run `index` (exit 75: the scan is still running, repeat it later) and read
+   its output for `error:` lines, then run `doctor --deep`. A lone `FAIL`
+   for `recent verified backup` clears after the next `kb.py backup`.
+9. Turn the paused schedules on again.
+10. You may then delete the old `chroma/` (on Linux this can need `sudo`).
+    Keep an `inbox/`, `archive/` or `decisions.json` you set aside until you
+    have copied back every item that the restored one lacks.
+
+**New machine**
+
+1. Run one `kb.py init` command with one `--corpus <folder>` for each folder,
+   using the same folder names as before. If the manifest's `collection` is not
+   `llm-toolkit`, set `LLM_KB_COLLECTION` in `~/.llm-toolkit/kb.env`.
+2. Do step 4 above and extract the backup as in step 5. Remove the new, empty
+   `chroma/`, `inbox/` and `archive/`, and move in the extracted ones and
+   `plugins/decisions.json`. If the Chroma version differs, keep the empty
+   `chroma/`.
+3. The backup holds no plugin cards. If you use them, run
+   `python3 scripts/plugins.py catalog --auto`.
+4. Do step 7 with `up --build`, then step 8. The embedding model is not in the
+   backup either; it is downloaded on first use.
+5. Set `LLM_KB_BACKUP_DIR`, then run `kb.py schedule install` and
+   `kb.py schedule install --job backup`.
 
 ## Security
 
