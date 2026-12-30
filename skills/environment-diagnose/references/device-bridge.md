@@ -17,6 +17,7 @@ Detail for the Known pitfalls in `SKILL.md`. Covers a cloud session working with
 - [Approvals a device session accepts](#approvals-a-device-session-accepts)
 - [Docker Desktop crashes after an agent started it](#docker-desktop-crashes-after-an-agent-started-it)
 - [A file looks missing from cloud storage: compare the accounts](#a-file-looks-missing-from-cloud-storage-compare-the-accounts)
+- [Google Drive for desktop on Windows: errors that never clear](#google-drive-for-desktop-on-windows-errors-that-never-clear)
 
 ## Moving and refreshing files through the bridge mount
 
@@ -154,3 +155,12 @@ Not a fix: renaming the parent `docker-secrets-engine` folder lets Docker start 
 ## A file looks missing from cloud storage: compare the accounts
 
 When an upload does not show up for the assistant, the file may be in another account. Before you report that a file or backup did not reach cloud storage (Google Drive, for example), check which account the connector is signed in to and which account the device syncs. Observed once: a connector signed in to a personal account found no backups, while the computer had uploaded them all to the work account. A folder with the same name in the other account is not proof either. If the accounts differ, say "I can't see that account from here" and check on the device, for example in the sync app's own status.
+
+## Google Drive for desktop on Windows: errors that never clear
+
+Drive's error window shows only names. Read `%LOCALAPPDATA%\Google\DriveFS` instead: `Logs\drive_fs.txt`, and `<account id>\mirror_sqlite.db` opened read-only (`mode=ro`), tables `mirror_item` and `queued_uploads`. Observed in one session (version 135):
+
+- "Can't upload some files" on folder names: list the links from PowerShell with `cmd /c dir "<root>" /s /b /al` and read each target with `(Get-Item -LiteralPath $path -Force).Target`. Each error matched a junction whose target had moved. Confirm that the target is missing, then remove only the link (`[IO.Directory]::Delete($path, $false)`), and look for the script that would create it again.
+- "Can't download" that repeats, with `ITEM_UPLOAD_ALREADY_IN_PROGRESS` in the log: the cloud copy was 0 bytes and the upload of the good local file was stuck, also across a restart. Never let the cloud copy win. Copy the file to a new name, wait until the size and MD5 in the cloud match, and only then remove the stuck original, with the owner's yes.
+- `Events may have been lost` from the tree watcher: Drive stopped seeing local changes, here in the minute a synced memory card was removed. A restart brought them back.
+- After a restart, a mirrored account with about 1.1 million items took 35 minutes from log start to its first `Completed scan of` line (30 to 57 minutes in most earlier starts, some shorter). Compare that line, for the same account id, in earlier `drive_fs_*.txt` logs before you call it stuck, and set the wait from them.
