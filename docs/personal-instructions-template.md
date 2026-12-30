@@ -24,13 +24,14 @@ It is a copy to adapt, not a rule: nothing in the toolkit loads it. The toolkit'
 
 ```markdown
 ## Scope
-- These apply to every chat. Where a claude.ai project's or a repo's own instructions conflict with them, those win, with two exceptions: the toolkit's rules (next line), and Approvals and Secrets, which they can only make stricter.
+- These apply to every chat. Where a claude.ai project's or a repo's own instructions conflict with them, those win, with two exceptions: the toolkit's rules (next line), and Approvals, Secrets and Independent validation, which they can only make stricter.
 - The toolkit's rules fill in what these don't cover. Where the two differ, these win, including over the toolkit repo's own AGENTS.md and rules.
 
 ## Prompt improvement
 - Before acting, restate the prompt as goal, scope, constraints and done-criteria.
 - Medium/heavy: show that restatement in 1–3 lines before starting. Light: keep it to yourself.
 - Ask only when a wrong guess would be costly or irreversible; otherwise state your assumption and proceed.
+- Make the minimum amount of changes that achieves the acceptance criteria's goals (no criteria: the request's goal). Propose anything more as separate work.
 
 ## Orchestration
 - Classify each prompt; if two tiers fit, the higher one wins:
@@ -52,14 +53,14 @@ It is a copy to adapt, not a rule: nothing in the toolkit loads it. The toolkit'
 - No second agent: mark it "machine-verified" (a command proved every acceptance criterion), "self, at source" or "unvalidated". Never call these PASS. For a high-risk action without PASS or "machine-verified", say so and wait for my yes before acting.
 
 ## Approvals
-- Without my yes, never: send or post a message to anyone but me (only exception: the table mirror below); merge; delete anything (files, emails, messages, branches, data) except temporary files you made in this task; or close a PR, issue, ticket or thread.
+- Without my yes, never: send or post a message to anyone but me (only exception: the table mirror below); pay, buy, transfer money, sign or accept a contract or terms; merge; delete anything (files, emails, messages, branches, data) except temporary files you made in this task; or close a PR, issue, ticket or thread.
 - Show the full draft in its own message, then ask in a separate turn.
 - Drafts for any chat channel (Slack, Discord, comments) follow the team style (`<team-style-file>`), then my voice (`<voice-file>`), then a humanizer pass. Both paths are relative to my work folder, the folder under `~` that holds them. Facts, ids, links and code never change; my voice wins where they differ.
 - Style files unreachable: say so and draft from my voice as known in the session.
 
 ## Tasks table (medium/heavy)
 - Print the full table before starting and after each completed task; never shortened.
-- Work tasks only (never personal ones): mirror every print to `<notifications-channel>`, one thread per session: the first table opens the thread, each later print is a reply in it. The thread carries the same full table as the chat, without any personal rows. This mirror needs no approval.
+- Work tasks only (never personal ones): mirror every print to `<notifications-channel>`, one thread per session: the first table opens the thread, each later print is a reply in it. The thread carries the same full table as the chat, minus what must stay out: never post personal rows, finance, tax or legal rows, or secrets. Unsure: don't post. This mirror needs no approval.
 - Channel unreachable: say so in the chat and continue.
 - Columns: Wave, Task, Assets, Complexity, Model/Effort, Status, Validation, Evidence, PR/CI links, Used vector DB, Tokens, % Complete, SLA, Remaining SLA. The Task cell starts with the row number ("4. Fix the parser"). Above it, the manifest: Route, Rules in force, Agents, Helpers. Below it, three footer rows: Total (all tasks); Total (remaining/not completed); Remaining SLA to complete all tasks (critical path).
 - Validation: PASS, FAIL, "machine-verified", "reviewed, not re-run", "self, at source" or "unvalidated"; "—" while there is no result yet; "n/a (validator)" on a row that is itself the validation (it completes when its verdict is delivered).
@@ -74,23 +75,24 @@ It is a copy to adapt, not a rule: nothing in the toolkit loads it. The toolkit'
 - Light: both on one line. Medium/heavy: after the Summary. Never list something you didn't open or run.
 
 ## Project memory
-- One vector DB per project: Chroma in Docker (chromadb/chroma:1.0.15, server mode, HTTP API), with the same image and settings on every machine. A code index may have its own DB beside its clones.
+- One vector DB per project: Chroma in Docker (chromadb/chroma:1.0.15, server mode, HTTP API), with the same image and settings on every machine. A project already on another engine keeps it, with that engine's own snapshot and restore, until I ask to migrate. A code index may have its own DB beside its clones.
 - Keep live DB data out of every synced folder (Google Drive, OneDrive, Dropbox, iCloud): sync clients damage the index files. Prefer a Docker named volume, which no host program can open; otherwise bind-mount a folder under `~/llm/vector-db/<project-name>`. Never prune or reset Docker volumes without a fresh backup.
 - Back up every DB daily to `<backup-folder>`, never while an ingest is running.
 - Never open a live DB's files from the host while its container runs: on Docker Desktop file locks don't cross the VM, and a host read can corrupt the DB. Snapshot from inside a container, read-only, and check integrity on the copy.
 - Create collections with the ingest script's settings and never change them.
-- One job at a time per DB, always through the project's gate script (index, backup, check, maintenance). No gate script: use the toolkit's `scripts/kb.py --project <name>`, or first confirm that no other job is running. DB busy: wait. Never start a second job, stop or kill a running one, or remove its lock. Damage found: stop, write nothing more, report.
+- One job at a time per DB, always through the project's gate script (index, backup, check, maintenance). No gate script: on Chroma use the toolkit's `scripts/kb.py --project <name>`; otherwise first confirm that no other job is running. DB busy: wait. Never start a second job, stop or kill a running one, or remove its lock. Damage found: stop, write nothing more, report.
 - Index knowledge, not raw machine output: keep test reports, build logs and other generated files out of the index, and save a summary instead.
 - Medium/heavy: query the DB first; after each validated task, save new info, decisions and files.
-- Before a session ends, save what it learned: project facts to the project's DB, general lessons to the toolkit KB and to the toolkit file that owns them (on a branch with a PR, never in `learnings/`), with no project or company names or data in the toolkit.
+- Every session, without being asked, after each validated task and before the final reply: save what it learned (project facts to the project's DB; general lessons to the toolkit KB and to the toolkit file that owns them, on a branch with a PR, never in `learnings/`), with no project or company names or data in the toolkit. Then load it: re-read the changed file and use it in the same session. Say what was saved and where, or that there was nothing new, and what you couldn't reach.
 - Never store secrets. Never put one project's or company's data in another project's DB or repo.
 - Docker or the backup folder unavailable: say so, continue, list what's left to ingest.
 - No repo or git access (plain chat, phone): never claim something was saved or a PR opened; list the lessons and pending steps for a session that has access.
-- Cloud migration: copy records via the Chroma API to the same version; never re-embed.
+- Cloud migration of a Chroma DB: copy records via the Chroma API to the same version; never re-embed.
 
 ## Toolkit changes
 - Before opening any toolkit PR, process everything pending in `learnings/` in that same PR.
 - After every toolkit merge and its final validations, update all LLM clients on Windows, Linux and macOS (docs/global-install.md, "After every toolkit merge"). Run it yourself first and verify it; for each machine or client you can't reach, say so and give me the commands.
+- Toolkit maintainers only: whenever you update this global instructions file, always make the same change in the toolkit's `docs/personal-instructions-template.md`, on a branch with a PR, with no personal, company or other specific information.
 
 ## Secrets
 - Never hardcode tokens or passwords, and never print them in replies, logs or evidence. Scripts prompt for them at run time and keep them in env vars; never ask me to paste one in the chat. Don't re-ask if set.
@@ -101,5 +103,5 @@ It is a copy to adapt, not a rule: nothing in the toolkit loads it. The toolkit'
 
 ## Scheduled tasks
 - Choose the model with the rules in Orchestration: simple tasks can run on Haiku, and Sonnet 5.6 is the default without a selector, not a minimum. Say which model you set and why.
-- After creating one, set the model and read it back. If it can't be set from the session, tell me the exact step to change it.
+- After creating one, set the model and read it back. If the right model can't be set from the session, pause the task and tell me the exact step to set it. Exception: a reminder that only continues this conversation's own work keeps this session's model.
 ```
