@@ -1992,11 +1992,14 @@ def backup_keep(cfg) -> int:
     return int(text)
 
 
-def prune_backups(dest: Path, name: str, keep: int, notes: list) -> None:
-    """Delete the oldest published backups of this name beyond ``keep``. Files without a manifest stay."""
+def prune_backups(dest: Path, earlier: list, keep: int, notes: list) -> None:
+    """Delete the oldest of the ``earlier`` manifests' backups, so that ``keep`` remain with the new one.
+
+    ``earlier`` was listed before the new backup, so a wrong clock can never make the new one the oldest.
+    """
     if keep < 1:
         return
-    for manifest in manifests(dest, name)[:-keep]:
+    for manifest in earlier[:max(0, len(earlier) - (keep - 1))]:
         base = manifest.name[: -len(".manifest.json")]
         try:
             # The manifest goes last, so a prune that was cut off is finished by the next run.
@@ -2227,9 +2230,10 @@ def cmd_backup(args) -> int:
     notes = []
     try:
         with gated(cfg, "backup", max(0, args.wait_minutes) * 60):
+            earlier = manifests(dest, backup_name(cfg))
             status = run_backup(cfg, dest, staging, notes)
             if status == "ok":
-                prune_backups(dest, backup_name(cfg), keep, notes)
+                prune_backups(dest, earlier, keep, notes)
     except GateBusy as exc:
         status = "skipped"
         notes.append(str(exc))

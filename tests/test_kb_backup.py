@@ -131,7 +131,7 @@ class BackupTests(KBTestCase):
         return {p.name.split(".")[0] for p in self.dest.iterdir()}
 
     def test_keep_deletes_only_the_oldest_backups_of_this_name(self):
-        old = [f"acme-2020010{d}T000000Z" for d in (1, 2, 3)]
+        old = [f"acme-2020010{d}T000000Z" for d in (1, 2, 3, 4, 5)]
         others = {"acme-web-20200101T000000Z", "other-20200101T000000Z"}
         self.old_backups(*old, *others)
         (self.dest / "acme-20190101T000000Z.tar.gz").write_text("no manifest", encoding="utf-8")
@@ -140,11 +140,21 @@ class BackupTests(KBTestCase):
         rc, text, _ = self.run_backup(FakeDocker(self.staging))
         self.assertEqual(rc, 0, text)
         left = self.bases()
-        self.assertTrue(left >= others | {old[2], "acme-20190101T000000Z"})
-        self.assertFalse(left & {old[0], old[1]})
-        self.assertEqual(len(kb.manifests(self.dest, "acme")), 2)  # the new one and old[2]
+        self.assertTrue(left >= others | {old[4], "acme-20190101T000000Z"})
+        self.assertFalse(left & set(old[:4]))
+        self.assertEqual(len(kb.manifests(self.dest, "acme")), 2)  # the new one and old[4]
         log = (self.data / "state" / "backup.log").read_text(encoding="utf-8")
         self.assertIn(f"deleted old backup {old[0]}", log)
+
+    def test_the_new_backup_survives_sets_dated_in_the_future(self):
+        self.old_backups("acme-20990101T000000Z", "acme-20990102T000000Z")
+        self.keep(1)
+        rc, text, _ = self.run_backup(FakeDocker(self.staging))
+        self.assertEqual(rc, 0, text)
+        left = self.bases()
+        self.assertEqual(len(left), 1)
+        self.assertFalse(left & {"acme-20990101T000000Z", "acme-20990102T000000Z"})
+        self.assertEqual(len(list(self.dest.iterdir())), 3)
 
     def test_nothing_is_deleted_without_keep_with_dest_or_after_a_failed_backup(self):
         old = ["acme-20200101T000000Z", "acme-20200102T000000Z"]
@@ -175,6 +185,7 @@ class BackupTests(KBTestCase):
             rc, text, _ = self.run_backup(FakeDocker(self.staging))
         self.assertEqual(rc, 0, text)
         self.assertIn("could not delete old backup acme-20200101T000000Z", text)
+        self.assertTrue((self.dest / "acme-20200101T000000Z.manifest.json").exists())  # so the next run retries
 
     @staticmethod
     def refuse_old(unlink):
