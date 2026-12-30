@@ -486,10 +486,10 @@ rebuild, the new machine, and Linux. A project stack keeps Chroma in a named
 volume, which these steps do not cover.
 
 `chroma/` is derived data. If only the database is damaged, use "Rebuild
-without a backup". If the backup's `chroma_image` differs from yours, on a new
-machine too, do not restore its `chroma/`: rebuild it, and still take any lost
-`inbox/`, `archive/` or `decisions.json` from the backup (steps 4 to 6,
-skipping `chroma/`).
+without a backup". If the whole data folder is gone, follow "New machine". If
+the backup's `chroma_image` differs from yours, do not restore its `chroma/`:
+first take any lost `inbox/`, `archive/` or `decisions.json` from the backup
+(steps 4 to 6, skipping `chroma/`), then do the rebuild.
 
 **Before either path**
 
@@ -507,7 +507,7 @@ skipping `chroma/`).
      Logging in again also turns them back on.
    - cron: comment out the lines that end in `# llm-toolkit-kb-sync` and
      `# llm-toolkit-kb-backup`.
-3. Run `kb.py down`. Rename the live `chroma/` to a dated name inside the data
+3. Check that `lock status` still prints `free`, then run `kb.py down`. Rename the live `chroma/` to a dated name inside the data
    folder. Never delete it at this point.
 
 **Restore from a backup**
@@ -517,7 +517,8 @@ skipping `chroma/`).
    ignoring letter case: `shasum -a 256 <file>` (macOS), `sha256sum <file>`
    (Linux) or `Get-FileHash <file>` (PowerShell). The manifest's `collection`
    must equal `LLM_KB_COLLECTION` (default `llm-toolkit`) and its
-   `chroma_image` the image in `kb/docker-compose.yml`.
+   `chroma_image` the image in `kb/docker-compose.yml`, unless you skip
+   `chroma/`.
 5. Extract into a new empty folder beside the data folder, never into the data
    folder: `mkdir <new-folder>`, then `tar -xzf <file> -C <new-folder>`. Move
    the extracted `chroma/` to where the live one was.
@@ -529,7 +530,8 @@ skipping `chroma/`).
 7. Run `kb.py up`, repeat `status` until it prints `service: up`, and compare
    its `chunks=` with the manifest's `chunks`. The service scans at once, so
    the number moves when files changed since the backup. If it is 0 or far
-   lower, run `down`, move the restored `chroma/` away and the old one back.
+   lower, run `down`, move the restored `chroma/` away and the old one back,
+   run `up`, and turn the schedules on again.
 
 **Rebuild without a backup** (instead of steps 4 to 7): run `kb.py init`, which
 creates an empty `chroma/`, then `kb.py up`. Every file is embedded again.
@@ -550,14 +552,21 @@ That took 13 and 38 minutes on two machines after a chunk-setting change.
 1. Run one `kb.py init` command with one `--corpus <folder>` for each folder,
    using the same folder names as before. If the manifest's `collection` is not
    `llm-toolkit`, set `LLM_KB_COLLECTION` in `~/.llm-toolkit/kb.env`.
-2. Do step 4 above and extract the backup as in step 5. Remove the new, empty
-   `chroma/`, `inbox/` and `archive/`, and move in the extracted ones and
-   `plugins/decisions.json`. If the Chroma version differs, keep the empty
-   `chroma/`.
+2. Do step 4 of "Restore from a backup" and extract the backup as in its
+   step 5. Remove the new, empty `inbox/` and `archive/`, and move in the
+   extracted ones and `plugins/decisions.json`. If the Chroma version is the
+   same, replace the empty `chroma/` with the extracted one too. If it differs,
+   keep the empty `chroma/`.
 3. The backup holds no plugin cards. If you use them, run
    `python3 scripts/plugins.py catalog --auto`.
-4. Do step 7 with `up --build`, then step 8. The embedding model is not in the
-   backup either; it is downloaded on first use.
+4. Run `kb.py up --build` and repeat `status` until it prints `service: up`.
+   The embedding model is not in the backup; it is downloaded on first use.
+   - Restored `chroma/`: compare `chunks=` with the manifest. A difference from
+     plugin cards or changed files is expected.
+   - Empty `chroma/`: do not compare. Every file is being embedded again, so
+     the number starts near 0 and grows for many minutes.
+
+   Then do step 8 of "After either path".
 5. Set `LLM_KB_BACKUP_DIR`, then run `kb.py schedule install` and
    `kb.py schedule install --job backup`.
 
