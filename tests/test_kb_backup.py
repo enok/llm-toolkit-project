@@ -192,6 +192,21 @@ class BackupTests(KBTestCase):
                 self.assertEqual(rc, rc_want, text)
                 self.assertTrue(self.bases() >= set(old))
 
+    def test_a_skipped_backup_deletes_nothing(self):
+        old = {"acme-20200101T000000Z", "acme-20200102T000000Z"}
+        self.old_backups(*old)
+        self.keep(1)
+        docker = FakeDocker(self.staging)
+
+        def with_ingest(cmd, **kw):
+            if list(cmd)[:2] == ["docker", "ps"]:
+                return proc(cmd, stdout="abc123\n")
+            return docker(cmd, **kw)
+
+        rc, text, _ = self.run_backup(with_ingest)
+        self.assertEqual(rc, kb.EXIT_BUSY, text)
+        self.assertEqual(self.bases(), old)
+
     def test_bad_keep_is_refused_before_anything_runs(self):
         for value in ("-1", "two", "1.5"):
             with self.subTest(value=value):
