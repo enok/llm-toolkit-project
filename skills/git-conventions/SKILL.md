@@ -85,6 +85,11 @@ Every proposed solution to a ticket, in the plan shown to the user and in the PR
 - Treat a clean `git range-diff` (every commit shown as `=`) after a rebase as showing only that your patches are unchanged, not that the result builds: the new base can change a signature that your commits call. Compile every module, tests included, right after each rebase and before any test run or push. In one case a mainline change added a parameter to a method that two restored tests called; range-diff showed every commit unchanged and the test compile broke.
 - When a merge request is merged by mistake, undo it with a revert merge request, then re-land the work on a new branch cut from the updated mainline by cherry-picking the original commits, with a new merge request, because the original commits are already in the mainline's history. Check that the revert's tree equals the pre-merge mainline tree and that the re-land's tree equals the original branch tip's tree (`git rev-parse <sha>^{tree}`), and point every tracker link at the new merge request. In one case a change merged without review was reverted this way, its four commits were cherry-picked onto the updated mainline under a new merge request, both tree checks passed, and the tracker links moved to the new merge request.
 
+### Branch and worktree cleanup leftovers
+
+- When a command sandbox write-protects `.git/config`, `git branch -D <branch>` still deletes the branch and exits 0, printing only `could not lock config file .git/config`, so the branch's tracking section stays behind. After a sandboxed cleanup, list the sections with `git config --local --get-regexp '^branch\.'` and remove each one whose branch no longer exists with `git config --local --remove-section branch.<name>`, run with permission to write that file.
+- Before `git worktree remove`, read the worktree's reflog (`git -C <path> log -g --oneline`): a clean status does not show commits made on a detached HEAD, and their only reflog entry goes away with the worktree. A commit from before a rebase or amend also stays in the branch's own reflog, until `git branch -D` deletes that too. Save a commit worth keeping first, with `git branch <name> <sha>` or `git format-patch -1 <sha> -o <folder outside the worktree>`.
+
 ## Related
 
 - `rules/git-conventions.md` — Complete Git rules
