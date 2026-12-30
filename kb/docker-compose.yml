@@ -46,6 +46,8 @@ services:
     depends_on:
       - chroma
     restart: unless-stopped
+    # service.py waits up to 60 s for a running scan at shutdown; Docker's default kills after 10 s
+    stop_grace_period: 75s
 
   ingest:
     build: ./service
