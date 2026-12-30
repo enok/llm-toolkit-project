@@ -305,7 +305,10 @@ Windows PowerShell:
 ```
 
 Where the knowledge base runs, also re-index it from the checkout:
-`python3 scripts/kb.py index` (Windows: `python scripts\kb.py index`).
+`python3 scripts/kb.py index` (Windows: `python scripts\kb.py index`). If the
+merge changed `kb/service/`, first back up and run `kb.py up --build`
+(`docs/knowledge-base.md`, "Move to new chunk settings"): without the rebuild
+the old image keeps running the old code.
 
 ## Load new knowledge on every machine
 
@@ -315,10 +318,12 @@ machine only after these steps, so run them on each one after the merge:
 1. Update the checkout: `git pull --ff-only` on a clean `main`.
 2. Run the installer in apply mode (see "Refreshing after `git pull`").
 3. Where the knowledge base runs: `python3 scripts/kb.py index`, then confirm
-   with a `kb.py search` for the new lesson.
+   with a `kb.py search` for the new lesson. After a change in `kb/service/`,
+   back up and run `kb.py up --build` before `index`.
 
 With `LLM_KB_REFRESH_SURFACES=1` and the schedule installed, all three happen
-at the next scheduled refresh, also while the owner has the global instructions
+at the next scheduled refresh, except the image rebuild, which stays a manual
+step, also while the owner has the global instructions
 on hold: say so, and let the owner decide whether to switch it off. A machine without the knowledge base has no such
 refresh: in one case its managed block had fallen behind the template with no
 warning, so run the installer there by hand. Sessions that were already open
