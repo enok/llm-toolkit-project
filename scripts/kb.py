@@ -2145,6 +2145,9 @@ def run_backup(cfg, dest: Path, staging: Path, notes: list) -> str:
         return "error" if was_up else restop(cfg, notes, "error")
 
     stamp = utcnow().strftime("%Y%m%dT%H%M%SZ")
+    while (dest / f"{backup_name(cfg)}-{stamp}.manifest.json").exists():  # same second: never overwrite a backup
+        time.sleep(1)
+        stamp = utcnow().strftime("%Y%m%dT%H%M%SZ")
     name = f"{backup_name(cfg)}-{stamp}.tar.gz"
     archive = staging / name
     if ingest_running(cfg):  # re-check right before stopping

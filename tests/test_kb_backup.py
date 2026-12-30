@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import unittest
+from datetime import timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -145,6 +146,29 @@ class BackupTests(KBTestCase):
         self.assertEqual(len(kb.manifests(self.dest, "acme")), 2)  # the new one and old[4]
         log = (self.data / "state" / "backup.log").read_text(encoding="utf-8")
         self.assertIn(f"deleted old backup {old[0]}", log)
+
+    def test_nothing_is_deleted_while_there_are_fewer_backups_than_keep(self):
+        old = [f"acme-2020010{d}T000000Z" for d in (1, 2, 3)]
+        self.old_backups(*old)
+        self.keep(5)
+        rc, text, _ = self.run_backup(FakeDocker(self.staging))
+        self.assertEqual(rc, 0, text)
+        self.assertTrue(self.bases() >= set(old))
+        self.assertEqual(len(kb.manifests(self.dest, "acme")), 4)
+
+    def test_a_backup_from_the_same_second_is_not_overwritten(self):
+        first = kb.parse_iso("2026-01-01T00:00:00Z")
+        clock = [first]
+        self.old_backups("acme-20260101T000000Z")
+        self.keep(1)
+
+        def sleep(seconds):
+            clock[0] += timedelta(seconds=seconds)
+
+        with mock.patch.object(kb, "utcnow", lambda: clock[0]), mock.patch.object(kb.time, "sleep", sleep):
+            rc, text, _ = self.run_backup(FakeDocker(self.staging))
+        self.assertEqual(rc, 0, text)
+        self.assertEqual(self.bases(), {"acme-20260101T000001Z"})
 
     def test_the_new_backup_survives_sets_dated_in_the_future(self):
         self.old_backups("acme-20990101T000000Z", "acme-20990102T000000Z")

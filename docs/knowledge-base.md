@@ -462,8 +462,8 @@ service every background scan and `POST /reindex`.
    `state/backup.log`.
 
 The search is unavailable while the stack is stopped (seconds to a few
-minutes); `search` falls back to plain text. `backup` never deletes a
-published snapshot: there is no retention yet, so remove old ones by hand.
+minutes); `search` falls back to plain text. `backup` keeps every
+published snapshot unless `LLM_KB_BACKUP_KEEP` is set (see Configuration).
 
 Schedule it with `schedule install --job backup [--at 02:30]`: a daily
 entry with its own name (launchd `dev.llm-toolkit.kb-backup`, cron marker
