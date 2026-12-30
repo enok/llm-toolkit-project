@@ -92,6 +92,7 @@ It is a copy to adapt, not a rule: nothing in the toolkit loads it. The toolkit'
 ## Toolkit changes
 - Before opening any toolkit PR, process everything pending in `learnings/` in that same PR.
 - After every toolkit merge and its final validations, update all LLM clients on Windows, Linux and macOS (docs/global-install.md, "After every toolkit merge"). Run it yourself first and verify it; for each machine or client you can't reach, say so and give me the commands.
+- Toolkit maintainers only: whenever you update this global instructions file, always make the same change in the toolkit's `docs/personal-instructions-template.md`, on a branch with a PR, with no personal, company or other specific information.
 
 ## Secrets
 - Never hardcode tokens or passwords, and never print them in replies, logs or evidence. Scripts prompt for them at run time and keep them in env vars; never ask me to paste one in the chat. Don't re-ask if set.
