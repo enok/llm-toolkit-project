@@ -365,6 +365,56 @@ class StoreHelperTests(unittest.TestCase):
         self.assertEqual(col.kw["where"], {"kind": "rule"})
         self.assertNotIn("chromadb", sys.modules)
 
+    def test_queries_look_wider_than_the_requested_count(self):
+        class Col:
+            def count(self):
+                return 3
+
+            def query(self, **kw):
+                self.kw = kw
+                return {
+                    "ids": [["a", "b", "c"]],
+                    "documents": [["d1", "d2", "d3"]],
+                    "metadatas": [[{"path": p, "source": "repo"} for p in ("a.md", "b.md", "c.md")]],
+                    "distances": [[0.1, 0.2, 0.3]],
+                }
+
+        col = Col()
+        kb = store.KBStore(col)
+        for name, call in (
+            ("search", lambda k: kb.search("q", k=k)),
+            ("nearest", lambda k: kb.nearest(["q"], k=k)),
+            ("query_vector", lambda k: kb.query_vector([0.1], k=k)),
+        ):
+            with self.subTest(name):
+                self.assertEqual(len(call(2)), 2)
+                self.assertEqual(col.kw["n_results"], store.SEARCH_BREADTH)
+                call(store.SEARCH_BREADTH + 1)
+                self.assertEqual(col.kw["n_results"], store.SEARCH_BREADTH + 1)
+
+    def test_nearest_splits_many_texts_and_keeps_the_best_of_all_batches(self):
+        class Col:
+            def __init__(self):
+                self.batches = []
+
+            def count(self):
+                return 1
+
+            def query(self, **kw):
+                self.batches.append(kw["query_texts"])
+                assert len(kw["query_texts"]) * kw["n_results"] <= store.QUERY_ROWS
+                return {
+                    "metadatas": [[{"path": f"{t}.md", "source": "repo"}] for t in kw["query_texts"]],
+                    "distances": [[float(t) / 100] for t in kw["query_texts"]],
+                }
+
+        col = Col()
+        texts = [str(n) for n in range(80, 0, -1)]
+        hits = store.KBStore(col).nearest(texts, k=2)
+        self.assertGreater(len(col.batches), 1)
+        self.assertEqual([t for batch in col.batches for t in batch], texts)
+        self.assertEqual([h["path"] for h in hits], ["1.md", "2.md"])
+
     def test_service_config_reads_env(self):
         cfg = kb_core.service_config({"KB_COLLECTION": "c", "KB_MAX_DISTANCE": "0.4", "KB_SYNC_SAFE_INDEX": "0",
                                       "KB_SCAN_SECONDS": "bad"})
