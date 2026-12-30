@@ -1979,9 +1979,20 @@ def backup_log(cfg, line: str) -> None:
 def manifests(dest: Path, name: str) -> list:
     # Match the exact stamp, so a backup named "web" never counts "web-api-..." manifests in a shared folder.
     pattern = re.compile(rf"{re.escape(name)}-\d{{8}}T\d{{6}}Z\.manifest\.json")
-    if not dest.is_dir():
+    try:
+        found = os.listdir(dest)  # not Path.glob: it hides a refused listing and returns nothing
+    except (FileNotFoundError, NotADirectoryError):
         return []
-    return sorted(p for p in dest.glob(f"{name}-*.manifest.json") if pattern.fullmatch(p.name))
+    return sorted(dest / n for n in found if pattern.fullmatch(n))
+
+
+def list_backups(dest: Path, name: str, notes: list):
+    """The published manifests, None (with a note) when the folder cannot be listed."""
+    try:
+        return manifests(dest, name)
+    except OSError as exc:
+        notes.append(f"could not list the backup folder: {type(exc).__name__}")
+        return None
 
 
 def backup_keep(cfg) -> int:
@@ -2102,8 +2113,10 @@ def restop(cfg, notes, status: str) -> str:
     return status
 
 
-def run_backup(cfg, dest: Path, staging: Path, notes: list) -> str:
-    """The backup steps, with the lock already held. Returns ok, skipped or error."""
+def run_backup(cfg, dest: Path, staging: Path, notes: list, published: list) -> str:
+    """The backup steps, with the lock already held. Returns ok, skipped or error.
+
+    Adds the path of the new manifest to ``published``."""
     ready, note = docker_ready()
     if not ready:
         notes.append(note)
@@ -2211,8 +2224,9 @@ def run_backup(cfg, dest: Path, staging: Path, notes: list) -> str:
     manifest = {"created": iso(utcnow()), "archive": name, "sha256": digest, "bytes": size_bytes,
                 "members": members, "collection": cfg["LLM_KB_COLLECTION"], "chunks": expected,
                 "chroma_image": "chromadb/chroma:1.0.15", "toolkit_commit": toolkit_commit(cfg)}
-    (dest / f"{backup_name(cfg)}-{stamp}.manifest.json").write_text(json.dumps(manifest, indent=2) + "\n",
-                                                                     encoding="utf-8")
+    manifest_path = dest / f"{backup_name(cfg)}-{stamp}.manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    published.append(manifest_path)
     archive.unlink()  # our own staging copy, now published and verified
     notes.append(f"published {name} ({size_bytes // 1024} KiB, {expected} chunks)")
     return "ok"
@@ -2230,13 +2244,21 @@ def cmd_backup(args) -> int:
     keep = 0 if args.dest else backup_keep(cfg)  # a one-off --dest folder is never pruned
     if args.dest:
         dest.mkdir(parents=True, exist_ok=True)
-    notes = []
+    notes, published = [], []
     try:
         with gated(cfg, "backup", max(0, args.wait_minutes) * 60):
-            earlier = manifests(dest, backup_name(cfg))
-            status = run_backup(cfg, dest, staging, notes)
+            earlier = list_backups(dest, backup_name(cfg), notes)
+            status = run_backup(cfg, dest, staging, notes, published)
             if status == "ok":
-                prune_backups(dest, earlier, keep, notes)
+                now = None if earlier is None else list_backups(dest, backup_name(cfg), notes)
+                if now is not None and published[0] in now:
+                    prune_backups(dest, earlier, keep, notes)
+                    count = sum(m.exists() for m in now)
+                else:  # a listing that is refused or incomplete is no basis for deleting anything
+                    if now is not None:
+                        notes.append("the backup folder's listing does not show the new backup")
+                    notes.append("the new backup was saved, no old backups were deleted")
+                    status = "error"
     except GateBusy as exc:
         status = "skipped"
         notes.append(str(exc))
@@ -2246,9 +2268,8 @@ def cmd_backup(args) -> int:
     line = f"{iso(utcnow())} {status} {'; '.join(notes)}"
     backup_log(cfg, line)
     out(line)
-    over = len(manifests(dest, backup_name(cfg)))
     if status == "ok":
-        out(f"{over} backup(s) in {dest.as_posix()}; "
+        out(f"{count} backup(s) in {dest.as_posix()}; "
             + (f"keeping the newest {keep}" if keep else "no limit applied, none deleted"))
     return {"ok": 0, "skipped": EXIT_BUSY}.get(status, 1)
 
@@ -2453,9 +2474,12 @@ def cmd_doctor(args) -> int:
     report("no unfinished backup", not backup_marker(cfg).is_file(),
            "stack stopped by an unfinished backup: run kb.py up" if backup_marker(cfg).is_file() else "")
     if backup_configured(cfg):
-        age = last_backup_age_hours(cfg)
-        report("recent verified backup", age is not None and age <= 36,
-               "none yet" if age is None else f"{age:.0f} h old")
+        try:
+            age = last_backup_age_hours(cfg)
+            report("recent verified backup", age is not None and age <= 36,
+                   "none yet" if age is None else f"{age:.0f} h old")
+        except OSError as exc:
+            report("recent verified backup", False, f"could not list the backup folder: {type(exc).__name__}")
     if args.deep:
         try:
             with gated(cfg, "doctor-deep", WAIT_INTERACTIVE):
