@@ -144,6 +144,7 @@ class BackupTests(KBTestCase):
         self.assertTrue(left >= others | {old[4], "acme-20190101T000000Z"})
         self.assertFalse(left & set(old[:4]))
         self.assertEqual(len(kb.manifests(self.dest, "acme")), 2)  # the new one and old[4]
+        self.assertIn("2 backup(s) in", text)
         log = (self.data / "state" / "backup.log").read_text(encoding="utf-8")
         self.assertIn(f"deleted old backup {old[0]}", log)
 
@@ -270,6 +271,7 @@ class BackupTests(KBTestCase):
 
     def test_a_missing_folder_has_no_backups(self):
         self.assertEqual(kb.manifests(self.dest / "missing", "acme"), [])
+        self.assertEqual(kb.manifests(self.tmp / "kb.env", "acme"), [])  # a file, not a folder
 
     def test_doctor_reports_a_backup_folder_it_cannot_list(self):
         with mock.patch.object(kb, "run_cmd", lambda cmd, **kw: proc(cmd)), self.listing(PermissionError("refused")):
