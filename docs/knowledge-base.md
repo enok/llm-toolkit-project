@@ -145,6 +145,7 @@ comments. Process environment overrides file values.
 | `LLM_KB_BACKUP_DIR` | (unset) | Folder that `backup` publishes verified snapshots to, for example a Google Drive folder. Unset: `backup` refuses. |
 | `LLM_KB_BACKUP_NAME` | `LLM_KB_COLLECTION` | File name prefix of each snapshot. |
 | `LLM_KB_BACKUP_STAGING` | `~/.llm-toolkit/kb-backup-staging` | Work folder for the snapshot before it is checked; must be outside `LLM_KB_BACKUP_DIR` and any synced folder. |
+| `LLM_KB_BACKUP_KEEP` | (unset: keep all) | Number of newest backups to keep. After each published backup, older ones with the same name in `LLM_KB_BACKUP_DIR` are deleted (tarball, `.sha256`, manifest). It counts backups, not days. Never applies to `--dest`. Machines that share the folder need different `LLM_KB_BACKUP_NAME` values. |
 
 `kb.py` renders `<data-folder>/state/compose.env` and runs
 `docker compose -p llm-toolkit-kb -f <toolkit>/kb/docker-compose.yml --env-file <data-folder>/state/compose.env ...`.
