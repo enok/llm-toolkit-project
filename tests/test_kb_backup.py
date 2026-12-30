@@ -190,7 +190,7 @@ class BackupTests(KBTestCase):
     @staticmethod
     def refuse_old(unlink):
         def fake(path, *args, **kwargs):
-            if "20200101" in path.name:
+            if path.name == "acme-20200101T000000Z.tar.gz":
                 raise PermissionError("locked")
             return unlink(path, *args, **kwargs)
         return fake
