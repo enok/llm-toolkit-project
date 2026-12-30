@@ -67,9 +67,9 @@ the owner's yes to stop it, run `down`, then `init --corpus <clean-clone>`:
   then `index --allow-mass-delete`, which drops the chunks of files that the
   clean clone does not have. With `--project NAME`, always take this path and
   pass the flag to every command, because renaming the folder leaves its
-  database volume in place. A scan stopped by `down` can leave its lock: if
-  `index` exits 75 with `stale lock`, have the owner check that nothing else
-  runs and run `lock clear`, then repeat `index` (from the code, not tried).
+  database volume in place. A scan stopped by `down` can leave its lock: after
+  `up`, the service takes it back in about 5 minutes and `index` waits for it.
+  Any other `stale lock` needs the owner's check and `lock clear`.
 
 ### Find generated files that a skip by folder name missed
 

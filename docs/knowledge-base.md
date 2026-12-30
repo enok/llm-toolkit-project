@@ -422,8 +422,11 @@ service every background scan and `POST /reindex`.
   for 5 minutes is stale: its job died. `status`, `doctor` and the busy
   message say so. After checking that nothing runs, a person clears it
   with `kb.py lock clear`, which refuses a live lock. The one automatic
-  exception: on start the service takes back its own stale `scan` or
-  `reindex` lock (owner `service`).
+  exception: before each scan the service takes back a stale `scan` or
+  `reindex` lock (owner `service`) that an earlier service process left, for
+  example when `up --build` replaced it in mid-scan. A waiting command allows
+  90 s for that within its own limit; if `add` or `inbox archive` exits 75
+  meanwhile, repeat it a minute later.
 - `up` and `down` are not gated, so they can always repair a stopped
   stack, but they refuse while a backup holds a live lock.
 - Raw `docker compose` or `docker restart` calls bypass the lock.
@@ -537,6 +540,10 @@ Start with `doctor`. After a bulk change or a move, run `doctor --deep`.
   `CHUNK_OVERLAP`, run `backup` (for the default stack you can instead copy the
   data folder with the stack down; a project stack keeps Chroma in a named
   volume, so use `backup`), then `up --build`, `index` and `doctor --deep`.
+  `backup` restarts the service, which starts a scan, and `up --build` can cut
+  that scan off. The new service then takes the lock back after about 5
+  minutes and `index` waits for it. An image from before this behaviour
+  (also after going back to one) takes it back only when the service restarts.
   Without `--build` the old image keeps the old settings, also in scheduled
   runs, which never rebuild the image. Every file is embedded again once
   (measured: 38 minutes for 9,242 chunks on a desktop PC). The new service

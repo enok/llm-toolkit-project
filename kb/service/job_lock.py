@@ -11,7 +11,7 @@ Rules this module enforces:
 - Only the holder (matching token) refreshes or releases its lock.
 - A stale lock is reported; removing it is a person's decision
   (``kb.py lock clear``), except ``reclaim_own_stale``: the service taking
-  back its own dead ``scan`` lock.
+  back a dead ``scan`` or ``reindex`` lock of an earlier service process.
 """
 from __future__ import annotations
 
@@ -28,6 +28,8 @@ LOCK_NAME = "db-job.lock"
 STALE_SECONDS = 300
 HEARTBEAT_SECONDS = 30
 POLL_SECONDS = 30
+SERVICE_OWNER = "service"  # the compose service name: stable when the container is re-created
+RECLAIM_GRACE_SECONDS = 90  # a waiter gives the service this long to take back its own dead lock
 
 
 class Busy(Exception):
@@ -137,13 +139,18 @@ def try_acquire(path, job: str, owner: str, now: float | None = None) -> Lock:
 
 def acquire(path, job: str, owner: str, wait_seconds: float = 0, poll: float = POLL_SECONDS,
             sleep=time.sleep, on_wait=None) -> Lock:
-    """Wait up to wait_seconds for the lock. A stale holder ends the wait at once (needs a person)."""
+    """Wait up to wait_seconds for the lock. A stale holder ends the wait at once (needs a person).
+
+    A dead lock of the service gets RECLAIM_GRACE_SECONDS more: a running service takes it back.
+    """
     waited = 0.0
     while True:
         try:
             return try_acquire(path, job, owner)
         except Busy as exc:
-            if exc.stale or waited >= wait_seconds:
+            grace = exc.stale and exc.holder.get("owner") == SERVICE_OWNER \
+                and not is_stale(exc.holder, time.time() - RECLAIM_GRACE_SECONDS)
+            if (exc.stale and not grace) or waited >= wait_seconds:
                 raise
             if on_wait is not None:
                 on_wait(exc)
@@ -191,10 +198,16 @@ def held_if_free(path, job: str, owner: str, heartbeat_seconds: float = HEARTBEA
         ctx.__exit__(None, None, None)
 
 
-def reclaim_own_stale(path, job: str, owner: str, now: float | None = None) -> dict | None:
-    """Remove a stale lock only when it is this owner's own job (the holder died). Returns it, or None."""
+def reclaim_own_stale(path, job: str, owner: str, now: float | None = None,
+                      before: float | None = None) -> dict | None:
+    """Remove a stale lock only when it is this owner's own job (the holder died). Returns it, or None.
+
+    With ``before``, only a lock taken earlier than that time: one of an earlier process.
+    """
     holder = read(path)
     if not holder or holder.get("job") != job or holder.get("owner") != owner or not is_stale(holder, now):
+        return None
+    if before is not None and not holder.get("started", before) < before:
         return None
     with contextlib.suppress(FileNotFoundError):
         Path(path).unlink()

@@ -31,6 +31,7 @@ import os
 import signal
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import job_lock
@@ -49,7 +50,7 @@ LISTEN_PORT = 8011
 # published port works; compose publishes it on the host as 127.0.0.1 only.
 LISTEN_HOST = "0.0.0.0"  # nosec - container-internal, see compose ports
 ALLOWED_HOSTS = frozenset({"localhost", "127.0.0.1"})
-LOCK_OWNER = "service"  # the compose service name: stable when the container is re-created
+LOCK_OWNER = job_lock.SERVICE_OWNER
 SHUTDOWN_SCAN_WAIT = 60
 
 
@@ -346,12 +347,26 @@ class Handler(BaseHTTPRequestHandler):
         return
 
 
+def _reclaim_dead_locks(lock_file, started: float) -> None:
+    """Take back a lock that an earlier, killed service process left behind.
+
+    Checked before every scan, not only at start: a service replaced in mid-job finds a lock that
+    turns stale minutes later. This process's own jobs started after ``started``, so they are safe.
+    """
+    for job in ("scan", "reindex"):
+        holder = job_lock.reclaim_own_stale(lock_file, job, LOCK_OWNER, before=started)
+        if holder:
+            log.warning("reclaimed this service's own stale %s lock from %s", job, holder.get("started_iso"))
+
+
 def _background_scan(scanner, seconds: int, stop: threading.Event, lock_file=None) -> None:
+    started = time.time()
     while not stop.is_set():
         try:
             if lock_file is None:
                 scanner.scan(delete_missing=False)
             else:
+                _reclaim_dead_locks(lock_file, started)
                 with job_lock.held_if_free(lock_file, "scan", LOCK_OWNER) as lock:
                     if lock is not None:  # another job holds the data folder: skip this cycle
                         scanner.scan(delete_missing=False)
@@ -373,11 +388,6 @@ def main() -> int:
         return 2
     scanner = ingest.Scanner(kb, ingest.source_roots(cfg))
     lock_file = job_lock.lock_path(os.environ.get("KB_STATE_DIR", "/state"))
-    reclaimed = job_lock.reclaim_own_stale(lock_file, "scan", LOCK_OWNER) \
-        or job_lock.reclaim_own_stale(lock_file, "reindex", LOCK_OWNER)
-    if reclaimed:
-        log.warning("reclaimed this service's own stale %s lock from %s", reclaimed.get("job"),
-                    reclaimed.get("started_iso"))
     app = KBApp(kb, cfg, scanner, lock_file)
     stop = threading.Event()
     scan_thread = threading.Thread(target=_background_scan, args=(scanner, cfg.scan_seconds, stop, lock_file),

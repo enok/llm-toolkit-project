@@ -115,6 +115,21 @@ class JobLockTests(unittest.TestCase):
             self.assertEqual(job_lock.read(self.path)["job"], "scan")
         self.assertIsNone(job_lock.read(self.path))
 
+    def test_waiter_gives_the_service_time_to_take_back_its_dead_lock(self):
+        for owner, age, waits in (("service", 1, True), ("service", job_lock.RECLAIM_GRACE_SECONDS + 5, False),
+                                  ("host", 1, False)):
+            with self.subTest(owner=owner, age=age):
+                self.path.unlink(missing_ok=True)
+                lock = job_lock.try_acquire(self.path, "scan", owner)
+                lock.heartbeat(now=lock.record["heartbeat"] - job_lock.STALE_SECONDS - age)
+                if waits:
+                    job_lock.acquire(self.path, "index", "host", wait_seconds=60, sleep=lambda _s: self.path.unlink())
+                    self.assertEqual(job_lock.read(self.path)["job"], "index")
+                else:
+                    with self.assertRaises(job_lock.Busy):
+                        job_lock.acquire(self.path, "index", "host", wait_seconds=60,
+                                         sleep=mock.Mock(side_effect=AssertionError("must not wait")))
+
     def test_reclaim_only_own_stale_scan_lock(self):
         lock = job_lock.try_acquire(self.path, "scan", "service")
         fresh_now = lock.record["heartbeat"] + 1
@@ -169,6 +184,50 @@ class ServiceGateTests(unittest.TestCase):
             service._background_scan(self.scanner, 0, stop, self.path)
         self.assertEqual(self.scanner.calls, 1)
         self.assertIsNone(job_lock.read(self.path))
+
+    def _one_scan_cycle(self):
+        stop = mock.Mock()
+        stop.is_set.side_effect = [False, True]
+        self.scanner.calls = 0
+        service._background_scan(self.scanner, 0, stop, self.path)
+        return self.scanner.calls
+
+    def _lock(self, job, owner, age):
+        """A lock taken and last refreshed ``age`` seconds ago."""
+        self.path.unlink(missing_ok=True)
+        lock = job_lock.try_acquire(self.path, job, owner)
+        lock.record["started"] -= age
+        lock.heartbeat(now=lock.record["started"])
+
+    def test_background_scan_takes_back_a_dead_lock_of_an_earlier_service(self):
+        dead = job_lock.STALE_SECONDS + 1
+        for job, owner, age, scans in (("scan", "service", 1, 0), ("scan", "service", dead, 1),
+                                       ("reindex", "service", 1, 0), ("reindex", "service", dead, 1),
+                                       ("index", "host", dead, 0), ("backup", "host", dead, 0)):
+            with self.subTest(job=job, age=age):
+                self._lock(job, owner, age)
+                self.assertEqual(self._one_scan_cycle(), scans)
+                self.assertEqual(self.path.exists(), not scans)
+
+    def test_background_scan_recovers_when_the_lock_turns_stale_while_it_runs(self):
+        self._lock("scan", "service", 1)
+        passes = []
+
+        def is_set():
+            passes.append(self.scanner.calls)
+            if len(passes) == 2:
+                self._lock("scan", "service", job_lock.STALE_SECONDS + 1)
+            return len(passes) > 2
+
+        stop = mock.Mock(is_set=is_set)
+        service._background_scan(self.scanner, 0, stop, self.path)
+        self.assertEqual(passes, [0, 0, 1])
+
+    def test_own_reindex_that_looks_stale_after_a_sleep_is_kept(self):
+        lock = job_lock.try_acquire(self.path, "reindex", "service")
+        lock.heartbeat(now=lock.record["started"] - job_lock.STALE_SECONDS - 1)
+        service._reclaim_dead_locks(self.path, started=lock.record["started"] - 5)
+        self.assertTrue(self.path.exists())
 
 
 class CliGateTests(KBTestCase):
