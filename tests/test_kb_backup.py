@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import unittest
+from datetime import timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -117,6 +118,121 @@ class BackupTests(KBTestCase):
         self.assertIsNone(job_lock.read(kb.lock_file(kb.load_config())))
         self.assertFalse(kb.backup_marker(kb.load_config()).exists())
         self.assertIn(" ok ", (self.data / "state" / "backup.log").read_text(encoding="utf-8"))
+
+    def old_backups(self, *bases):
+        for base in bases:
+            for suffix in (".tar.gz", ".tar.gz.sha256", ".manifest.json"):
+                (self.dest / (base + suffix)).write_text("{}", encoding="utf-8")
+
+    def keep(self, value):
+        with (self.tmp / "kb.env").open("a", encoding="utf-8") as fh:
+            fh.write(f"LLM_KB_BACKUP_KEEP={value}\n")
+
+    def bases(self):
+        return {p.name.split(".")[0] for p in self.dest.iterdir()}
+
+    def test_keep_deletes_only_the_oldest_backups_of_this_name(self):
+        old = [f"acme-2020010{d}T000000Z" for d in (1, 2, 3, 4, 5)]
+        others = {"acme-web-20200101T000000Z", "other-20200101T000000Z"}
+        self.old_backups(*old, *others)
+        (self.dest / "acme-20190101T000000Z.tar.gz").write_text("no manifest", encoding="utf-8")
+        (self.dest / f"{old[0]}.tar.gz").unlink()  # an earlier prune was cut off here
+        self.keep(2)
+        rc, text, _ = self.run_backup(FakeDocker(self.staging))
+        self.assertEqual(rc, 0, text)
+        left = self.bases()
+        self.assertTrue(left >= others | {old[4], "acme-20190101T000000Z"})
+        self.assertFalse(left & set(old[:4]))
+        self.assertEqual(len(kb.manifests(self.dest, "acme")), 2)  # the new one and old[4]
+        log = (self.data / "state" / "backup.log").read_text(encoding="utf-8")
+        self.assertIn(f"deleted old backup {old[0]}", log)
+
+    def test_nothing_is_deleted_while_there_are_fewer_backups_than_keep(self):
+        old = [f"acme-2020010{d}T000000Z" for d in (1, 2, 3)]
+        self.old_backups(*old)
+        self.keep(5)
+        rc, text, _ = self.run_backup(FakeDocker(self.staging))
+        self.assertEqual(rc, 0, text)
+        self.assertTrue(self.bases() >= set(old))
+        self.assertEqual(len(kb.manifests(self.dest, "acme")), 4)
+
+    def test_a_backup_from_the_same_second_is_not_overwritten(self):
+        first = kb.parse_iso("2026-01-01T00:00:00Z")
+        clock = [first]
+        self.old_backups("acme-20260101T000000Z")
+        self.keep(1)
+
+        def sleep(seconds):
+            clock[0] += timedelta(seconds=seconds)
+
+        with mock.patch.object(kb, "utcnow", lambda: clock[0]), mock.patch.object(kb.time, "sleep", sleep):
+            rc, text, _ = self.run_backup(FakeDocker(self.staging))
+        self.assertEqual(rc, 0, text)
+        self.assertEqual(self.bases(), {"acme-20260101T000001Z"})
+
+    def test_the_new_backup_survives_sets_dated_in_the_future(self):
+        self.old_backups("acme-20990101T000000Z", "acme-20990102T000000Z")
+        self.keep(1)
+        rc, text, _ = self.run_backup(FakeDocker(self.staging))
+        self.assertEqual(rc, 0, text)
+        left = self.bases()
+        self.assertEqual(len(left), 1)
+        self.assertFalse(left & {"acme-20990101T000000Z", "acme-20990102T000000Z"})
+        self.assertEqual(len(list(self.dest.iterdir())), 3)
+
+    def test_nothing_is_deleted_without_keep_with_dest_or_after_a_failed_backup(self):
+        old = ["acme-20200101T000000Z", "acme-20200102T000000Z"]
+        self.old_backups(*old)
+        for value, docker, extra, rc_want in ((None, {}, (), 0), (0, {}, (), 0),
+                                              (1, {}, ("--dest", str(self.dest)), 0), (1, {"count": 6}, (), 1)):
+            with self.subTest(value=value, extra=extra, rc=rc_want):
+                if value is not None:
+                    self.keep(value)
+                rc, text, _ = self.run_backup(FakeDocker(self.staging, **docker), *extra)
+                self.assertEqual(rc, rc_want, text)
+                self.assertTrue(self.bases() >= set(old))
+
+    def test_a_skipped_backup_deletes_nothing(self):
+        old = {"acme-20200101T000000Z", "acme-20200102T000000Z"}
+        self.old_backups(*old)
+        self.keep(1)
+        docker = FakeDocker(self.staging)
+
+        def with_ingest(cmd, **kw):
+            if list(cmd)[:2] == ["docker", "ps"]:
+                return proc(cmd, stdout="abc123\n")
+            return docker(cmd, **kw)
+
+        rc, text, _ = self.run_backup(with_ingest)
+        self.assertEqual(rc, kb.EXIT_BUSY, text)
+        self.assertEqual(self.bases(), old)
+
+    def test_bad_keep_is_refused_before_anything_runs(self):
+        for value in ("-1", "two", "1.5"):
+            with self.subTest(value=value):
+                self.keep(value)
+                docker = FakeDocker(self.staging)
+                rc, _, errtext = self.run_backup(docker)
+                self.assertNotEqual(rc, 0)
+                self.assertIn("LLM_KB_BACKUP_KEEP", errtext)
+                self.assertEqual(docker.calls, [])
+
+    def test_a_failed_delete_keeps_the_backup_ok(self):
+        self.old_backups("acme-20200101T000000Z")
+        self.keep(1)
+        with mock.patch.object(kb.Path, "unlink", autospec=True, side_effect=self.refuse_old(kb.Path.unlink)):
+            rc, text, _ = self.run_backup(FakeDocker(self.staging))
+        self.assertEqual(rc, 0, text)
+        self.assertIn("could not delete old backup acme-20200101T000000Z", text)
+        self.assertTrue((self.dest / "acme-20200101T000000Z.manifest.json").exists())  # so the next run retries
+
+    @staticmethod
+    def refuse_old(unlink):
+        def fake(path, *args, **kwargs):
+            if path.name == "acme-20200101T000000Z.tar.gz":
+                raise PermissionError("locked")
+            return unlink(path, *args, **kwargs)
+        return fake
 
     def test_count_mismatch_publishes_nothing_and_keeps_the_copy(self):
         docker = FakeDocker(self.staging, count=6)

@@ -145,6 +145,7 @@ comments. Process environment overrides file values.
 | `LLM_KB_BACKUP_DIR` | (unset) | Folder that `backup` publishes verified snapshots to, for example a Google Drive folder. Unset: `backup` refuses. |
 | `LLM_KB_BACKUP_NAME` | `LLM_KB_COLLECTION` | File name prefix of each snapshot. |
 | `LLM_KB_BACKUP_STAGING` | `~/.llm-toolkit/kb-backup-staging` | Work folder for the snapshot before it is checked; must be outside `LLM_KB_BACKUP_DIR` and any synced folder. |
+| `LLM_KB_BACKUP_KEEP` | (unset: keep all) | Number of newest backups to keep; empty or `0` keeps all. After each published backup, older ones with the same name in `LLM_KB_BACKUP_DIR` are deleted (tarball, `.sha256`, manifest). It counts backups, not days. Never applies to `--dest`. Machines or knowledge bases that share the folder need different `LLM_KB_BACKUP_NAME` values. |
 
 `kb.py` renders `<data-folder>/state/compose.env` and runs
 `docker compose -p llm-toolkit-kb -f <toolkit>/kb/docker-compose.yml --env-file <data-folder>/state/compose.env ...`.
@@ -461,8 +462,8 @@ service every background scan and `POST /reindex`.
    `state/backup.log`.
 
 The search is unavailable while the stack is stopped (seconds to a few
-minutes); `search` falls back to plain text. `backup` never deletes a
-published snapshot: there is no retention yet, so remove old ones by hand.
+minutes); `search` falls back to plain text. `backup` keeps every
+published snapshot unless `LLM_KB_BACKUP_KEEP` is set (see Configuration).
 
 Schedule it with `schedule install --job backup [--at 02:30]`: a daily
 entry with its own name (launchd `dev.llm-toolkit.kb-backup`, cron marker

@@ -99,6 +99,7 @@ DEFAULTS = {
     "LLM_KB_BACKUP_DIR": "",          # where verified backups are published (for example a Drive folder)
     "LLM_KB_BACKUP_NAME": "",         # file name prefix; default: the collection name
     "LLM_KB_BACKUP_STAGING": "~/.llm-toolkit/kb-backup-staging",  # never inside a synced folder
+    "LLM_KB_BACKUP_KEEP": "",         # newest backups to keep in LLM_KB_BACKUP_DIR; empty or 0: keep all
 }
 
 # compose variable -> config key (exact names from the design contract)
@@ -1983,6 +1984,32 @@ def manifests(dest: Path, name: str) -> list:
     return sorted(p for p in dest.glob(f"{name}-*.manifest.json") if pattern.fullmatch(p.name))
 
 
+def backup_keep(cfg) -> int:
+    """How many published backups to keep; 0 keeps all."""
+    text = str(cfg.get("LLM_KB_BACKUP_KEEP", "")).strip() or "0"
+    if not re.fullmatch(r"[0-9]+", text):
+        raise KBError(f"LLM_KB_BACKUP_KEEP must be a whole number, 0 or empty to keep all, got {text!r}")
+    return int(text)
+
+
+def prune_backups(dest: Path, earlier: list, keep: int, notes: list) -> None:
+    """Delete the oldest of the ``earlier`` manifests' backups, so that ``keep`` remain with the new one.
+
+    ``earlier`` was listed before the new backup, so a wrong clock can never make the new one the oldest.
+    """
+    if keep < 1:
+        return
+    for manifest in earlier[:max(0, len(earlier) - (keep - 1))]:
+        base = manifest.name[: -len(".manifest.json")]
+        try:
+            # The manifest goes last, so a prune that was cut off is finished by the next run.
+            for path in (dest / f"{base}.tar.gz", dest / f"{base}.tar.gz.sha256", manifest):
+                path.unlink(missing_ok=True)
+            notes.append(f"deleted old backup {base}")
+        except OSError as exc:
+            notes.append(f"could not delete old backup {base}: {type(exc).__name__}")
+
+
 def last_backup_age_hours(cfg):
     """Hours since the newest published manifest, None when there is none."""
     try:
@@ -2118,6 +2145,9 @@ def run_backup(cfg, dest: Path, staging: Path, notes: list) -> str:
         return "error" if was_up else restop(cfg, notes, "error")
 
     stamp = utcnow().strftime("%Y%m%dT%H%M%SZ")
+    while (dest / f"{backup_name(cfg)}-{stamp}.manifest.json").exists():  # same second: never overwrite a backup
+        time.sleep(1)
+        stamp = utcnow().strftime("%Y%m%dT%H%M%SZ")
     name = f"{backup_name(cfg)}-{stamp}.tar.gz"
     archive = staging / name
     if ingest_running(cfg):  # re-check right before stopping
@@ -2197,12 +2227,16 @@ def cmd_backup(args) -> int:
     cfg = load_config()
     ensure_ready(cfg)
     dest, staging = backup_paths(cfg, args.dest)
+    keep = 0 if args.dest else backup_keep(cfg)  # a one-off --dest folder is never pruned
     if args.dest:
         dest.mkdir(parents=True, exist_ok=True)
     notes = []
     try:
         with gated(cfg, "backup", max(0, args.wait_minutes) * 60):
+            earlier = manifests(dest, backup_name(cfg))
             status = run_backup(cfg, dest, staging, notes)
+            if status == "ok":
+                prune_backups(dest, earlier, keep, notes)
     except GateBusy as exc:
         status = "skipped"
         notes.append(str(exc))
@@ -2214,7 +2248,8 @@ def cmd_backup(args) -> int:
     out(line)
     over = len(manifests(dest, backup_name(cfg)))
     if status == "ok":
-        out(f"{over} backup(s) in {dest.as_posix()}; nothing is deleted until a retention policy is approved")
+        out(f"{over} backup(s) in {dest.as_posix()}; "
+            + (f"keeping the newest {keep}" if keep else "no limit applied, none deleted"))
     return {"ok": 0, "skipped": EXIT_BUSY}.get(status, 1)
 
 
