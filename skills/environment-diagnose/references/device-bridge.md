@@ -99,7 +99,7 @@ Under PowerShell 5.1 the wrapper turns native stderr into an error record: it ab
 
 Problem: a multi-step shell script sent to a shell through a here-document is the shell's own standard input. A command in it that also reads standard input consumes the remaining script lines. The shell then reaches end of input, every later step (state checks, verification, closing timestamp) is skipped, no error is printed, and the exit status is 0. The gap shows only because expected output sections are missing.
 
-Observed once, with a remote-shell client run in connection-test mode that inherited the shell's standard input. Other standard-input readers (interactive container commands, media converters, read loops) are expected to behave the same way: untested.
+Observed once, with a remote-shell client run in connection-test mode that inherited the shell's standard input. Also seen in three runs with `kb.py scheduled-run`: a here-document script lost every command after it, with exit status 0, because it read standard input; redirect that command with `</dev/null`. (sig: tool-misuse/stdin-reader-consumed-heredoc-script-tail) Other standard-input readers (interactive container commands, media converters, read loops) are expected to behave the same way: untested.
 
 Happy path:
 

@@ -20,6 +20,6 @@ Index
 8. Verify that the run had no errors, the hourly trigger exists and the Doc matches the folder. A separate agent checks the last point.
 
 Finish
-9. Do not delete anything, including older index files, without my yes.
+9. Do not delete anything, including older index files, scripts or jobs, without my yes. Tell me which ones are now duplicates.
 10. Report the folder, the index link and what you verified.
 ```

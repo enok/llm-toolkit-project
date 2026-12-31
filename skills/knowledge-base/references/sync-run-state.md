@@ -2,6 +2,20 @@
 
 Detail for the Known pitfalls in `workflows/knowledge-base-sync.md`. The sync is a scheduled routine, so every run starts without memory of the last one. State that exists only on the machine, or only in a side document, is invisible to the next run's preflight unless the preflight is told to look for it. Evidence labels are kept exactly: "observed", "observed once", "tested once", "predicted, not observed", "untested", "candidate".
 
+## Contents
+
+- [An unposted local sync commit](#an-unposted-local-sync-commit)
+- [Finished work parked in a side document](#finished-work-parked-in-a-side-document)
+- [Keep a small sync cheap](#keep-a-small-sync-cheap)
+- [Overlapping runs of one routine](#overlapping-runs-of-one-routine)
+- [Another open pull request already carries the rolling branch](#another-open-pull-request-already-carries-the-rolling-branch)
+- [The first tasks table prints late or incomplete](#the-first-tasks-table-prints-late-or-incomplete)
+- [The rolling branch moved during the run](#the-rolling-branch-moved-during-the-run)
+- [A full re-index does not reach new commits](#a-full-re-index-does-not-reach-new-commits)
+- [A novel verdict can miss a lesson buried in a long list](#a-novel-verdict-can-miss-a-lesson-buried-in-a-long-list)
+- [A stale worktree still holds the rolling branch](#a-stale-worktree-still-holds-the-rolling-branch)
+- [`kb.py scheduled-run` in a here-document reads the rest of the script](#kbpy-scheduled-run-in-a-here-document-reads-the-rest-of-the-script)
+
 ## An unposted local sync commit
 
 Problem: a sync that cannot push (no credential on the machine) ends with its commit only on the local rolling intake branch. Nothing records that state where the next run decides whether there is work: the inbox items stay pending, no pull request exists, and Phase 5 starts by removing the earlier worktree and re-creating the branch from the default branch with a reset.
@@ -96,3 +110,21 @@ The service rescans the corpus by file hash every `LLM_KB_SCAN_SECONDS`, so `kb.
 Observed once: `kb.py check` rated two candidate lessons `novel` (nearest distance about 0.47) although the default branch already held each one as a bullet in a long Known pitfalls list; the run found the duplicates only by reading the owner files. One cause, confirmed later: the embedding model reads 256 tokens and chunks were up to 1,700 characters, so the end of a long chunk was never embedded. Chunks are now at most 800 characters, but a bullet can still share a chunk with its neighbours (see the findability note in `SKILL.md`).
 
 Happy path (the grep step is untested): before treating `novel` as final, search the likely owner asset's text, such as its Known pitfalls, for the lesson's key terms. Keep the thresholds as they are.
+
+## A stale worktree still holds the rolling branch
+
+Seen in three runs: an earlier run's worktree still had the rolling branch `kb/knowledge-intake` checked out, so `git worktree add -B` failed.
+
+Workflow Phase 5 removes such a worktree. Use this fallback only when the run is not allowed to remove it, for example because its owner requires approval for any deletion.
+
+1. Choose the start point exactly as Phase 5 does, including its stop when the remote rolling branch exists without an open pull request and is not an ancestor of the default branch.
+2. Compare the local rolling branch with that start point. If it holds commits that are not in the start point and were not merged by squash, start from the local tip (see "An unposted local sync commit"). If both sides have new commits, stop and report.
+3. Add a detached worktree at the chosen commit, then edit, validate and commit there.
+4. When the push is authorized, run `git push origin HEAD:refs/heads/kb/knowledge-intake`. Never force.
+5. When the commit is not posted, no branch holds it: put it on its own local branch (`git branch <new-name> HEAD`) and report that name, the inbox names and the push command. Untested: a later preflight does not look at that branch by itself.
+
+(sig: env-constraint/worktree-branch-held-by-stale-worktree)
+
+## `kb.py scheduled-run` in a here-document reads the rest of the script
+
+When a sync runs `kb.py scheduled-run` from a here-document, add `</dev/null` to that command. See `skills/environment-diagnose/references/device-bridge.md` > "A command that reads standard input swallows the rest of a piped script". (sig: tool-misuse/stdin-reader-consumed-heredoc-script-tail)

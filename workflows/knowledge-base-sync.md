@@ -121,7 +121,7 @@ as already measured; a new skill, workflow, agent or rule needs the value check 
 Work in a new worktree at an absolute path outside the corpus checkout
 (`<scratch>` below is an absolute scratch directory). First remove any
 `kb/knowledge-intake` worktree an earlier run left behind
-(`git -C <corpus> worktree list`, then `git -C <corpus> worktree remove <path>`).
+(`git -C <corpus> worktree list`, then `worktree remove <path>`; if barred, see `sync-run-state.md`).
 
 ```bash
 git -C <corpus> fetch origin
