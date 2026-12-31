@@ -50,6 +50,7 @@ Plain-English prompts map to the shared rules, workflows, skills, and subagents 
 | a file or backup looks missing from Google Drive / an upload does not show up | `environment-diagnose` | skill | `skills/environment-diagnose/references/device-bridge.md` |
 | cannot get an ID token for a service account / PERMISSION_DENIED on getAccessToken | `environment-diagnose` | skill | `skills/environment-diagnose/references/cloud-identity-tokens.md` |
 | which plugins or extensions are installed / reproduce my assistant setup | `llm-toolchain-provisioning` | skill | `local-env-bootstrap` |
+| index a Drive folder / keep a folder index updated | `folder-reorganization` ("Drive folder index") | skill | — |
 | reorganize / restructure / clean up a folder tree | `folder-reorganization` | workflow + skill | `agent-orchestrator`, `automation-maintenance` |
 | cut or verify a release / rollout / rollback | `maven-release` | skill | `release-coordinator`, `rules/release-safety.md` |
 | is this installer safe / a third party wants me to install an app | `third-party-installer-vetting` | workflow | `recruiter-legitimacy-check`, `rules/command-safety.md`, `rules/external-write-authorization.md` |
