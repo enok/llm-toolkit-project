@@ -23,7 +23,7 @@ folder IDs.
 ## Drive folder index
 
 One approach for every index of a Google Drive folder, in every project:
-`scripts/drive_folder_index.gs`, run by Google Apps Script every hour under the
+`scripts/drive_folder_index.js`, run by Google Apps Script every hour under the
 owner's account. Do not hand-write or hand-update a second index, and do not
 copy or rewrite the script: add the folder to the list.
 
