@@ -51,6 +51,9 @@ copy or rewrite the script: add the folder to the list.
    it. An unchanged folder is not rewritten. One run is limited by Apps Script to
    about six minutes, so list very large trees in a separate project.
 
+To start this in another project, including what may be copied into a new folder,
+paste [the setup prompt](references/drive-folder-index-prompt.md).
+
 ## Contract
 
 1. **Nothing moves before approval.** Show the full proposal as its own plain
