@@ -11,6 +11,7 @@ Companion to `skills/document-conversion/SKILL.md`. Read this when converting an
 
 - 1. PDF Documents (Read/Convert)
   - Option C: PyMuPDF - For Python scripting
+  - Add an invisible text layer to vector-drawn text (macOS)
 - 2. Microsoft Word (DOCX)
   - Option A: MarkItDown
   - Option B: Pandoc (Industry Standard)
@@ -41,6 +42,19 @@ def pdf_to_markdown(pdf_path, md_path):
 ```
 
 **Install**: `pip install PyMuPDF`
+
+#### Add an invisible text layer to vector-drawn text (macOS)
+
+This makes a PDF with vector-drawn text selectable on macOS without tesseract.
+
+1. Render each page with PyMuPDF at 300 dpi.
+2. OCR each render with Apple Vision (pyobjc).
+3. Call `page.wrap_contents()` before writing. An unbalanced transformation matrix in the original stream otherwise displaces the invisible text while the page still looks right.
+4. Write the OCR lines with TextWriter, using `render_mode=3`.
+5. Check every line's position against its OCR box.
+6. Compare page renders with the original.
+
+Vision OCR can fail with no error message inside a command sandbox and work outside it.
 
 ---
 

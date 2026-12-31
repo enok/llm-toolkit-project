@@ -19,6 +19,7 @@ Pick the lightest local tool that keeps the structure the reader needs, run it i
 | Markdown to DOCX, PDF, HTML | Pandoc | [conversion-recipes.md](references/conversion-recipes.md) |
 | Create a PDF, DOCX, PPTX, XLSX or Markdown file from code | ReportLab or WeasyPrint, python-docx, python-pptx, openpyxl | [creation-recipes.md](references/creation-recipes.md): read it before writing generation code; it has a table of contents |
 | Scanned PDF (no text layer) | MinerU with OCR | [conversion-recipes.md](references/conversion-recipes.md) |
+| Make vector-drawn PDF text selectable (macOS, without tesseract) | PyMuPDF render, Apple Vision OCR, invisible text layer | [conversion-recipes.md](references/conversion-recipes.md) |
 | Change one value in an existing workbook and keep its charts, cached results and external links | Exact-text replacement inside the XLSX parts, then recalculated copies | [creation-recipes.md](references/creation-recipes.md), "Changing one value in an existing linked workbook" |
 | Real check boxes on an exported PDF, table checklists, file-locked PDFs, recalculation pitfalls | Overlay on the exported file | [pdf-checkbox-overlay.md](references/pdf-checkbox-overlay.md): read it before editing a PDF a user exported from a document editor |
 
