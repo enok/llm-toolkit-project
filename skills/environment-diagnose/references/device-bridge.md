@@ -18,6 +18,7 @@ Detail for the Known pitfalls in `SKILL.md`. Covers a cloud session working with
 - [Docker Desktop crashes after an agent started it](#docker-desktop-crashes-after-an-agent-started-it)
 - [A file looks missing from cloud storage: compare the accounts](#a-file-looks-missing-from-cloud-storage-compare-the-accounts)
 - [Google Drive for desktop on Windows: errors that never clear](#google-drive-for-desktop-on-windows-errors-that-never-clear)
+- [Google Drive for desktop on macOS: a folder link that never uploads](#google-drive-for-desktop-on-macos-a-folder-link-that-never-uploads)
 
 ## Moving and refreshing files through the bridge mount
 
@@ -164,3 +165,11 @@ Drive's error window shows only names. Read `%LOCALAPPDATA%\Google\DriveFS` inst
 - "Can't download" that repeats, with `ITEM_UPLOAD_ALREADY_IN_PROGRESS` in the log: the cloud copy was 0 bytes and the upload of the good local file was stuck, also across a restart. Never let the cloud copy win. Copy the file to a new name, wait until the size and MD5 in the cloud match, and only then remove the stuck original, with the owner's yes.
 - `Events may have been lost` from the tree watcher: Drive stopped seeing local changes, here in the minute a synced memory card was removed. A restart brought them back.
 - After a restart, a mirrored account with about 1.1 million items took 35 minutes from log start to its first `Completed scan of` line (30 to 57 minutes in most earlier starts, some shorter). Compare that line, for the same account id, in earlier `drive_fs_*.txt` logs before you call it stuck, and set the wait from them.
+
+## Google Drive for desktop on macOS: a folder link that never uploads
+
+Read `~/Library/Application Support/Google/DriveFS`: `Logs/drive_fs*.txt` (`drive_fs.txt` is the current run, the numbered files are earlier ones), and `<account id>/mirror_sqlite.db` opened read-only (`mode=ro`). Observed in one session (versions 134 and 135, mirrored folders):
+
+- A symbolic link to a folder failed to upload although its target existed, so a search for broken links alone finds nothing. List every link with `find "<mirrored folder>" -type l` and match its path in the log. Each app start logged `Checksumming <path> failed` with `Is a directory`, and one failed create plus 20 retries with `PARTIAL_RESULTS` in under 4 minutes; then Drive stopped until the next start. A link loop failed too (`Too many levels of symbolic links`).
+- Do not judge by the status alone: `PARTIAL_RESULTS` also appeared for short-lived temporary files. `CANCELLED`, `ITEM_UPLOAD_ALREADY_IN_PROGRESS` and `PRECONDITION_FAILED` on files that were rewritten often were temporary: `queued_uploads` and `pending_uploads` were empty, and the local and cloud sizes matched in `mirror_item`. Google-native files (`.gdoc`, `.gslides`) differed there, because the local file is a small stub.
+- Before you remove the link, check what uses its path and get the owner's yes. Confirm that it is a link (`ls -ld "<path>"` starts with `l`), because `unlink` also deletes a regular file. Then remove only the link: `unlink "<path>"`, with no trailing slash. Expected to stop the errors, but not yet confirmed at a later Drive start.
