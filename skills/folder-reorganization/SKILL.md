@@ -37,7 +37,9 @@ copy or rewrite the script: add the folder to the list.
 3. The owner authorizes it and runs `install`, which creates the hourly trigger.
    Granting the access is the owner's step
    (`rules/external-write-authorization.md`). After adding a folder, run
-   `install` again.
+   `install` again. If the browser's default Google profile is another account,
+   open the project with `?authuser=<owner email>`, confirm the account in the
+   avatar menu, and never request access from the wrong one.
 4. Only index documents are written. A document that already has its own text is
    refused until it has a `Notes (written by hand)` or `Notas (escritas à mão)`
    line, or its entry says `replaceExisting: true`. Everything from that line down
