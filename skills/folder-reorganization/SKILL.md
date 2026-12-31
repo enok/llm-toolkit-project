@@ -29,7 +29,9 @@ copy or rewrite the script: add the folder to the list.
 
 1. Index document: a Google Doc named `INDEX - <folder>` or `00 - Índice - <folder>`
    inside the folder. Reuse the one that exists, or create an empty one. The
-   script refuses any other name.
+   script refuses any other name. A brand-new Doc may not be saved in Drive
+   yet, and `install` then fails with "No item with the given ID": type one
+   character, erase it, and check that the folder lists the Doc.
 2. One Apps Script project per account, with two files: the script, unchanged,
    and `config.gs` with `const FOLDERS = [{ folderId, docId, title }];`. Folder
    and document ids stay in that project or the consumer repository, not here.
