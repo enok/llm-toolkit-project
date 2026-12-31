@@ -25,6 +25,19 @@ Happy path, not yet tested:
 - Or keep the parked state in the routine's own scratch area, where the status command or preflight already looks: a state file next to the worktree, or a marker on the inbox item.
 - Agent side: when a session lists documents that the same routine wrote earlier, read them before deciding there is work.
 
+## Keep a small sync cheap
+
+Problem (observed once): a run that promoted two short notes took 45 turns and 17 minutes. It ran the full validators, edited the text again after an independent review, and ran them a second time; it built a clean checkout of the default branch to compare test failures; it measured search distances twice with a hand-written script; and it polled long commands every few seconds.
+
+Limits for a run with few items (written from that log, not yet measured):
+
+- Order: draft, independent review, corrections, then the validators once. Run them again only when a later edit changes a file.
+- One lane drafts all the notes, not one lane per note. The independent review stays: it gets the request, the acceptance criteria, the diff and the source paths, and may open any file it needs to check them.
+- Build a clean checkout of the default branch only for a test failure that the previous run record did not already list as failing there with the same test and message.
+- Do not tune wording to search distances. One `kb.py search` per item after indexing is enough.
+- Start a long command once, write its output to a log, and wait with one long timeout. Print only the failures and the summary.
+- When the push probe of Phase 0 fails and the pending items are already in a local commit, do not draft them again. Handle any other new item, run any validation not yet recorded as passed, and report the push command.
+
 ## Overlapping runs of one routine
 
 General guidance (single-run guard, mtime guard, integrity audit): `workflows/automation-maintenance.md` › "Catch-up runs and overlapping sessions". Only what is specific to the sync is here.
