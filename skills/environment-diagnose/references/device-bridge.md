@@ -17,6 +17,7 @@ Detail for the Known pitfalls in `SKILL.md`. Covers a cloud session working with
 - [Approvals a device session accepts](#approvals-a-device-session-accepts)
 - [Docker Desktop crashes after an agent started it](#docker-desktop-crashes-after-an-agent-started-it)
 - [A file looks missing from cloud storage: compare the accounts](#a-file-looks-missing-from-cloud-storage-compare-the-accounts)
+- [Google connectors: limits of the Drive and Calendar tools](#google-connectors-limits-of-the-drive-and-calendar-tools)
 - [Google Drive for desktop on Windows: errors that never clear](#google-drive-for-desktop-on-windows-errors-that-never-clear)
 - [Google Drive for desktop on macOS: a folder link that never uploads](#google-drive-for-desktop-on-macos-a-folder-link-that-never-uploads)
 
@@ -156,6 +157,15 @@ Not a fix: renaming the parent `docker-secrets-engine` folder lets Docker start 
 ## A file looks missing from cloud storage: compare the accounts
 
 When an upload does not show up for the assistant, the file may be in another account. Before you report that a file or backup did not reach cloud storage (Google Drive, for example), check which account the connector is signed in to and which account the device syncs. Observed once: a connector signed in to a personal account found no backups, while the computer had uploaded them all to the work account. A folder with the same name in the other account is not proof either. If the accounts differ, say "I can't see that account from here" and check on the device, for example in the sync app's own status.
+
+## Google connectors: limits of the Drive and Calendar tools
+
+Observed in one cloud session; connector behavior can change.
+
+- Drive: files the connector did not create showed `canMoveItemWithinDrive`, `canTrash` and `canEdit` as false, even for the owner (check these fields before any change), and `update_file` changes metadata only, never content. Plan for this before promising to reorganize or deduplicate: upload only genuinely new files, never copy a refused one, list the old files with links, and let the owner move or trash them, or do it on the device with their approval.
+- Drive: `read_file_content` on a Google Doc dropped the last few words of the text. Before reporting a truncated upload, export the file with `download_file_content` (`text/plain`) and compare its end with the source.
+- Drive: `create_file` with a `base64Content` file reference was refused for files in a network-mounted folder and worked from a local copy with the same hash (cause not confirmed).
+- Calendar: `search_events` returned nothing for events years old; `list_events` with `fullText` and an explicit `startTime` and `endTime` found them. Do not report "no events" from the first call alone.
 
 ## Google Drive for desktop on Windows: errors that never clear
 
