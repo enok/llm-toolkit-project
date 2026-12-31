@@ -66,6 +66,9 @@ click.
   Delete is the icon beside it. The list is sorted by last update and includes
   chats inside projects. Stop each range before a row marked Shared. The archive
   runs for some seconds and ends with "N chats archived" and an Undo button.
+  - Wait for that message before you reload or leave the page. A reload 3 seconds
+    into a run of 14 left 2 unarchived (observed 2026-12-31). Afterwards, compare
+    the Active list with your approved list and archive what is left.
   - An older layout seen the same day (Recents with a Select button) had no bulk
     Archive. There, use each item's own menu, with the key `A` while it is open.
   - The first archive opened a "Sign in to continue" device check. Only the owner
