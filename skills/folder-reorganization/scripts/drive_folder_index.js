@@ -94,9 +94,9 @@ function findMark(body) {
   return -1;
 }
 
-// A shortcut and its target share an id, so the shortcut's note has its own key.
+// A shortcut links to its target, so its note is keyed by the target id and the line text.
 function noteKey(docId, id, name) {
-  return 'note:' + docId + ':' + id + (name.indexOf(' (atalho)') >= 0 ? ':s' : '');
+  return 'note:' + docId + ':' + id + (name.indexOf(' (atalho)') >= 0 ? ':' + name : '');
 }
 
 // Saves the text that follows the first link of each line before anything is removed,
@@ -144,6 +144,8 @@ function updateIndex(entry) {
   }
   saveNotes(body, mark < 0 ? body.getNumChildren() : mark, entry.docId, props);
   props.setProperty('own:' + entry.docId, 'yes');
+  // A run that dies from here on must be repaired by the next one, even if the folder is as before.
+  props.deleteProperty('sig:' + entry.docId);
   // Without a hand-written section the whole document is generated. A blank last
   // paragraph is added first, because Docs refuses to remove the last one.
   if (mark < 0) body.appendParagraph('');
