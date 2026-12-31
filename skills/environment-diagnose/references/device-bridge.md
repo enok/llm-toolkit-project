@@ -19,6 +19,7 @@ Detail for the Known pitfalls in `SKILL.md`. Covers a cloud session working with
 - [A file looks missing from cloud storage: compare the accounts](#a-file-looks-missing-from-cloud-storage-compare-the-accounts)
 - [Google Drive for desktop on Windows: errors that never clear](#google-drive-for-desktop-on-windows-errors-that-never-clear)
 - [Google Drive for desktop on macOS: a folder link that never uploads](#google-drive-for-desktop-on-macos-a-folder-link-that-never-uploads)
+- [Organizing Drive files the connector cannot change](#organizing-drive-files-the-connector-cannot-change)
 
 ## Moving and refreshing files through the bridge mount
 
@@ -173,3 +174,9 @@ Read `~/Library/Application Support/Google/DriveFS`: `Logs/drive_fs*.txt` (`driv
 - A symbolic link to a folder failed to upload although its target existed, so a search for broken links alone finds nothing. List every link with `find "<mirrored folder>" -type l` and match its path in the log. Each app start logged `Checksumming <path> failed` with `Is a directory`, and one failed create plus 20 retries with `PARTIAL_RESULTS` in under 4 minutes; then Drive stopped until the next start. A link loop failed too (`Too many levels of symbolic links`).
 - The status alone does not identify the cause: `PARTIAL_RESULTS` also appeared for short-lived temporary files. `CANCELLED`, `ITEM_UPLOAD_ALREADY_IN_PROGRESS` and `PRECONDITION_FAILED` on files that were rewritten often were temporary: `queued_uploads` and `pending_uploads` were empty, and the local and cloud sizes matched in `mirror_item`. Google-native files (`.gdoc`, `.gslides`) differed there, because the local file is a small stub.
 - Before you remove the link, check what uses its path and get the owner's yes. Confirm that it is a link (`ls -ld "<path>"` starts with `l`), because `unlink` also deletes a regular file. Then remove only the link: `unlink "<path>"`, with no trailing slash. Expected to stop the errors, but not yet confirmed at a later Drive start.
+
+## Organizing Drive files the connector cannot change
+
+- A Drive connector can report `canEdit`, `canMoveItemWithinDrive` and `canTrash` as false for every file it did not create. Check these capabilities first, then work through the Drive for desktop folder instead: request access to `~/Library/CloudStorage/GoogleDrive-<account>/My Drive/<folder>` (on macOS it cannot be listed before the grant).
+- Online-only files fail in the bridge shell with `Resource deadlock avoided` (observed once). Listing names and sizes still works; staging a file to the session downloads it. Compare sizes first and download only the files with a matching size or a suspected near-duplicate.
+- Equal sizes make a probable copy, not a proven one: hash the bytes before proposing a deletion. A photo and a PDF of one document never share a hash, so compare them by rendering both.
