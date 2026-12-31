@@ -8,7 +8,7 @@ Set up a Google Drive folder for <project> to hold information that is not saved
 Folder: <folder name or link>. Account that owns it: <email>. Copy from: <sources>.
 
 Storage
-1. Use only that account. Check which account the browser and connector are on before reading or writing, and stop if it differs. Never share the folder or move its content to another account.
+1. Use only that account. Check which account the browser and connector are on before reading or writing, and stop if it differs. Never share the folder or move its content to another account. If the folder is already shared, list who has access and ask me before copying anything into it.
 2. Copy what Git does not hold from the sources above, never move or delete originals. Leave out secrets, live database files, personal, finance, tax and legal content, other organizations' matters, and raw logs or generated output. Ask me when unsure.
 3. Add a short README saying where each kind of information lives.
 
