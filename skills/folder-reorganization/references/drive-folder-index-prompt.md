@@ -15,7 +15,7 @@ Storage
 Index
 4. One index per folder, one approach everywhere. Follow "Drive folder index" in the toolkit's folder-reorganization skill and use its drive_folder_index.js unchanged. Do not write another script or index file, and do not edit the index by hand.
 5. One Apps Script project per account. Reuse it if it exists, or create it with the unchanged script and a config.gs file, and add one { folderId, docId, title } entry to FOLDERS in config.gs, keeping the others.
-6. The index is a Google Doc in the folder named "INDEX - <folder>". Reuse an existing one. If it has hand-written text, show me what would be replaced and wait.
+6. The index is a Google Doc in the folder named "INDEX - <folder>". Reuse an existing one. If it has hand-written text, show me what would be replaced and wait. If you create it, type one character, erase it, and check that the folder lists it before "install".
 7. First list any older index script, trigger or job that writes this folder's index and ask me to remove it. Do not run "install" while one is still writing. Then run "install" once. If Google asks for authorization, tell me and wait.
 8. Verify that the run had no errors, the hourly trigger exists and the Doc matches the folder. A separate agent checks the last point.
 
