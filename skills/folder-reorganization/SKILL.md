@@ -253,3 +253,24 @@ and read only their output files (see the pitfalls below).
   only those items in the web page (never "Empty trash"). Then search again with
   `trashed = true` and confirm none of the listed items is returned. Tell the
   owner that deleting a file does not revoke the passwords in it: rotate them.
+- Bulk trash through a synced Google Drive folder, only when the owner explicitly
+  asks to trash the items (contract item 3) and has seen the list: save each item's
+  original path and cloud ID, move the items into one new holding folder that keeps
+  their paths (the items keep their IDs), and wait until the holding folder and its
+  subfolders have an ID too. On macOS, `xattr -p 'com.google.drivefs.item-id#S'`
+  must print a value that does not start with `local`. Only then move the holding
+  folder to the mount's `.Trash`. Observed: a holding folder trashed before it had
+  an ID never got one, and Google still listed its file as not trashed about 15
+  minutes later. Confirm `trashed: true` by ID, because a title search can miss new
+  items; it can take several minutes. If an ID stays untrashed, report it and do not
+  call the cleanup done.
+- Before calling a folder disposable build output, check its content and not its
+  name: folders named `build`, `_build` or `classes` held scripts, a downloaded
+  distribution and real source, and one `build` held the only copy of a config
+  file. A dependency folder counts as re-creatable only with a lock file or a
+  package list that pins what is installed.
+- Numbered copies (`name (1).ext`) that match an original by name and size can still
+  differ (observed: 125 of 46,560), so hash both before proposing them; hashing an
+  online-only file downloads it. Propose copies that sit beside their original
+  first; numbered folders can be Git repositories with their own history and need a
+  decision each.
