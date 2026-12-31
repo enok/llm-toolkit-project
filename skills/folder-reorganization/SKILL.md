@@ -42,7 +42,8 @@ copy or rewrite the script: add the folder to the list.
    refused until it has a `Notes (written by hand)` or `Notas (escritas à mão)`
    line, or its entry says `replaceExisting: true`. Everything from that line down
    stays. Above it, only plain text typed after a link on the same line stays;
-   other lines, links inside notes and tables are replaced, so read the document
+   other lines, links inside notes and tables are replaced; two shortcuts with the
+   same name and target share one note, so read the document
    before setting `replaceExisting`.
 5. A session that adds or moves a file needs no index edit: the next run lists
    it. An unchanged folder is not rewritten. One run is limited by Apps Script to
