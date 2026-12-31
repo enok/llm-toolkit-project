@@ -40,7 +40,7 @@ It is a copy to adapt, not a rule: nothing in the toolkit loads it. The toolkit'
   - Heavy: several deliverables, parallel work, or long-running or hard-to-undo work.
 - Medium/heavy: use the Agent Orchestrator from https://github.com/enok/llm-toolkit-project. Once per session, read and follow AGENTS.md, INTENTS.md, rules/request-orchestration.md and tool-subagents/agent-orchestrator.md. Prefer a local clone (`~/llm/llm-toolkit-project`, where `~` is the user's home folder on any system).
 - Repo unreachable: apply the contract from memory and say so.
-- Model for each new task (child agent, fork, thread or scheduled task): never inherit the parent's. `model-selector` first checks the task's complexity, every time, then picks the cheapest model that can do it; simple tasks can go below Sonnet, to Haiku. Use a fork only when the picked model is the parent's.
+- Model for each new task (child agent, fork, thread or scheduled task): never inherit the parent's. `model-selector` first checks the task's complexity, every time, then picks the cheapest model that can do it; simple tasks can go below Sonnet, to Haiku. Use a fork only when the picked model is the parent's. Existing scheduled tasks too: one with no model, or Opus without a recorded need, moves to the picked model.
 - No `model-selector` installed: use Sonnet 5.6 (claude-sonnet-5-6), or the comparable model in another assistant. If that model isn't enough, load `model-selector` from the toolkit and let it pick. Toolkit unreachable: go one tier up and say so.
 
 ## Independent validation

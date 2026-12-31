@@ -141,7 +141,7 @@ Some schedulers cap the stored prompt of a scheduled task; one capped a task's p
 
 ## Default model
 
-Let `model-selector` check the complexity of every new scheduled task and pick
+Let `model-selector` check the complexity of every scheduled task, new or existing, and pick
 its model: Haiku 5.5 (`claude-haiku-5-5`) for a simple one, a stronger model only
 when the job really needs it. Without a selector, use Sonnet 5.6
 (`claude-sonnet-5-6`). Name the model and the reason when reporting the task.
@@ -149,14 +149,16 @@ when the job really needs it. Without a selector, use Sonnet 5.6
 1. Create the task, due late enough to set the model first. `create_trigger` has no model field, so the task starts on
    the creating session's model, often a more expensive one.
 2. Set the model at once with `update_trigger` (`model:` with the full ID
-   of the picked model), before the first run. This rule is
-   the owner's request for this change on new tasks only, not on existing ones.
+   of the picked model), before the first run. The rule covers every scheduled
+   task, new or existing: an existing one that shows no model, or Opus without
+   a recorded reason why the job needs it, is moved to the picked model.
 3. Read the task back and report the model it shows. An inherited model is
    never accepted just because it is already there. If no model is shown, treat
    it as not set.
 4. If the model shown is still not the right one, pause the task at once
    (`enabled: false`), so that no run uses an inherited model. The owner's
-   standing rule covers this pause of a task you just created. It is the normal
+   standing rule covers this pause of a task you just created; for an existing
+   task, ask the owner before pausing it. It is the normal
    case for a task that requires a computer: the API refuses to change its model.
    - Give the owner the exact step: that computer's desktop app, the task's
      settings, the model.
@@ -173,6 +175,24 @@ when the job really needs it. Without a selector, use Sonnet 5.6
    keeps this session's model. Name the model and the reason when arming it, and
    do not pause it. A new standalone job still starts a fresh session.
 
+### An empty model can mean Opus
+
+Observed: tasks created from a chat channel were saved with an empty model.
+The log of one such run showed `init: model=claude-opus-5-6`, although its job
+was a light mail check. The task list shows no error, so the rule was broken
+without a sign.
+
+- When reviewing tasks, list every enabled or paused one with its stored model
+  (`derived_state.model`). Treat an empty value as a finding, like Opus.
+- Fix it with an update that sends only the top-level field
+  `{"model": "<picked model ID>"}`. Observed on seven tasks: the prompt, the
+  schedule and the on or off state stayed the same. Do not send a partial
+  `job_config`: an update replaces all of it, and the API refused one that had
+  only the model.
+- Read the task back, then confirm the model in the `init:` line of the next
+  run's log. A one-shot bound to an existing session accepts the field too, but
+  may still run on that session's model (step 5 above).
+
 ## Where a task can be edited
 
 Where the edit is made decides whether it takes effect.
@@ -184,6 +204,11 @@ Where the edit is made decides whether it takes effect.
   conversation linked to that same computer. Name, schedule and enabled state
   change freely. Computer use cannot drive the desktop app itself, so hand the
   model change to the user with the exact setting named.
+- The scheduling API enforces the same limit: changing the prompt or the
+  connector list of a computer-bound task from an unlinked session returned
+  HTTP 403 `routine_bind_update_proof_required` (observed on two tasks). Do not
+  look for another route. Give the owner a short block to paste into the task,
+  or make the change in a file the prompt already reads.
 - A task inside an app project runs on that project's model. Setting a model on
   such a task was refused (observed once, five tasks: one from inside its own
   project, four from outside theirs), so do not retry. For a new task, step 4

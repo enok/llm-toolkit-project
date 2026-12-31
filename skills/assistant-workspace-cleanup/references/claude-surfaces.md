@@ -110,8 +110,8 @@ click.
   expensive one, even when it replaces cheaper tasks. Set the model `model-selector` picks (Sonnet 5.6 without it)
   right after creating; if that is refused, pause the task until the owner sets it
   (`scheduled-task-lessons.md` › Default model).
-  Changing the model of an existing task needs the owner's explicit
-  request; put that question inside the approval gate.
+  The same holds for an existing task with no model, or with Opus and no
+  recorded need; list each change in the approval gate.
 - **Polling loops.** A poll implemented as chained one-shot `send_later`
   every few minutes leaves one fired, disabled one-shot per poll (dozens in
   one afternoon). Clean them up when the loop ends, and prefer one recurring task

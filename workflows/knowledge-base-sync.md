@@ -149,11 +149,11 @@ documentation through `rules/documentation-review-required.md`.
 
 ## Phase 7 - Validate
 
-Run the commands in AGENTS.md "Validation" from the worktree root, plus the
-duplicate-file gate. A failure caused by this change is fixed before Phase 8; a
-failure in files this change did not touch is reported, not fixed, and blocks
-the push only when the gate cannot pass without it. Never skip or weaken a
-validator.
+After the last edit, run the AGENTS.md "Validation" commands and the
+duplicate-file gate once, from the worktree root. A failure this change caused
+is fixed before Phase 8; one in untouched files is reported and blocks the
+push only when the gate cannot pass without it. Never skip or weaken a
+validator. Cost limits: `sync-run-state.md` > "Keep a small sync cheap".
 
 ## Phase 8 - Commit, push, pull request
 
