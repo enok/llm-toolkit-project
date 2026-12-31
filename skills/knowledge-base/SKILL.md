@@ -84,3 +84,13 @@ Before you open a pull request that adds a lesson, check that search finds the n
 - Split the changed files and their neighbours with the KB's own chunker (`chunk_document` in `kb/service/kb_core.py`), embed the chunks and a few short queries with the KB's embedding model, and compare the cosine distances with the cut-off (0.55 by default).
 - Aim for a clear margin (under 0.53) and first place. If a lesson misses, reword it as Known pitfalls above describes (plain user words, own short heading). Never change the cut-off to make a query pass.
 - Run the queries of the sections you extended too: added text can push an older lesson past the cut-off.
+
+### Keep long URLs out of the text when indexing chat exports
+
+When indexing chat exports for vector search, keep long URLs out of the
+message text: put permalinks and link targets in a numbered list at the end
+of the file, and write each message as one paragraph with author, date and
+channel in its first line. In one test, a message that was missing from the
+top 100 results came first after this change. It does not help every query:
+short messages packed in one chunk with others still rank low, so add a
+one-topic note for a fact people will ask about.

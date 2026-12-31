@@ -25,6 +25,7 @@ see "Browser tool limits" below.
 - [Return](#return)
 - [Browser tool limits](#browser-tool-limits)
 - [Chat panes: reading messages and posting approved text](#chat-panes-reading-messages-and-posting-approved-text)
+- [Missing messages when reading chat page text](#missing-messages-when-reading-chat-page-text)
 
 ## Scope of touch
 
@@ -170,3 +171,19 @@ check a reply control, a mention picker or a newline key).
   posted, and report any deviation instead of leaving it.
 - Close every tab the lane opened as soon as the browser work is done, so its
   tab group disappears instead of staying in the owner's window.
+
+## Missing messages when reading chat page text
+
+Compare the collected replies with the reply count the page shows: chat web
+pages load only the messages near the visible area, so text read from the
+page can silently miss some.
+
+- Scroll the whole list or thread, collect items by their id, and compare
+  the number collected with the reply count the page itself shows. Read
+  again every thread that does not match.
+- A thread whose parent has scrolled out of view loses its first reply if
+  the script simply drops the first item.
+- This applies when every reply must be collected. For reading a chat only
+  for context, and for long scroll loops freezing a tab, see
+  `skills/ticket-review/references/merge-request-review-checks.md`,
+  "Reading chat for context".
