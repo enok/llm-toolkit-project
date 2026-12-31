@@ -259,3 +259,24 @@ and read only their output files (see the pitfalls below).
   a file has a different hash, so only the name search finds it (observed: one
   of 16 copied files was an older version of a file already in the drive). Do
   not copy such a file without asking the owner which version stays.
+- Bulk trash through a synced Google Drive folder, only when the owner explicitly
+  asks to trash the items (contract item 3) and has seen the list: save each item's
+  original path and cloud ID, move the items into one new holding folder that keeps
+  their paths (the items keep their IDs), and wait until the holding folder and its
+  subfolders have an ID too. On macOS, `xattr -p 'com.google.drivefs.item-id#S'`
+  must print a value that does not start with `local`. Only then move the holding
+  folder to the mount's `.Trash`. Observed: a holding folder trashed before it had
+  an ID never got one, and Google still listed its file as not trashed about 15
+  minutes later. Confirm `trashed: true` by ID, because a title search can miss new
+  items; it can take several minutes. If an ID stays untrashed, report it and do not
+  call the cleanup done.
+- Before calling a folder disposable build output, check its content and not its
+  name: folders named `build`, `_build` or `classes` held scripts, a downloaded
+  distribution and real source, and one `build` held the only copy of a config
+  file. A dependency folder counts as re-creatable only with a lock file or a
+  package list that pins what is installed.
+- Numbered copies (`name (1).ext`) that match an original by name and size can still
+  differ (observed: 125 of 46,560), so hash both before proposing them; hashing an
+  online-only file downloads it. Propose copies that sit beside their original
+  first; numbered folders can be Git repositories with their own history and need a
+  decision each.
