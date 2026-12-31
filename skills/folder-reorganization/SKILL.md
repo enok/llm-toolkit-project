@@ -1,10 +1,10 @@
 ---
 name: folder-reorganization
-description: Use when reorganizing a folder tree (renames, moves, archiving old material) without breaking what reads it - scheduled automations, scripts with relative paths, spreadsheets or documents that hold paths, and cloud-sync links. Approval-first proposal, path map and edits plan, resumable scripted execution with a rollback script, and verification against the live consumers.
+description: Use when reorganizing a folder tree (renames, moves, archiving old material) without breaking what reads it - scheduled automations, scripts with relative paths, spreadsheets or documents that hold paths, and cloud-sync links. Also keeps the automatic index of a Google Drive folder. Approval-first proposal, path map and edits plan, resumable scripted execution with a rollback script, and verification against the live consumers.
 license: MIT
 metadata:
   author: llm-toolkit-project
-  version: "1.0.1"
+  version: "1.1.0"
 ---
 
 # Folder reorganization
@@ -19,6 +19,34 @@ folder IDs.
 - Approval proposal and resume ledger skeletons: `references/proposal-template.md`.
 - File formats, options, and a worked example for the scripts: `references/data-formats.md`.
 - Automation pause and resume details: `workflows/automation-maintenance.md`.
+
+## Drive folder index
+
+One approach for every index of a Google Drive folder, in every project:
+`scripts/drive_folder_index.gs`, run by Google Apps Script every hour under the
+owner's account. Do not hand-write or hand-update a second index, and do not
+copy or rewrite the script: add the folder to the list.
+
+1. Index document: a Google Doc named `INDEX - <folder>` or `00 - Índice - <folder>`
+   inside the folder. Reuse the one that exists, or create an empty one. The
+   script refuses any other name.
+2. One Apps Script project per account, with two files: the script, unchanged,
+   and `config.gs` with `const FOLDERS = [{ folderId, docId, title }];`. Folder
+   and document ids stay in that project or the consumer repository, not here.
+   Remove any older one-folder index script and its trigger first.
+3. The owner authorizes it and runs `install`, which creates the hourly trigger.
+   Granting the access is the owner's step
+   (`rules/external-write-authorization.md`). After adding a folder, run
+   `install` again.
+4. Only index documents are written. A document that already has its own text is
+   refused until it has a `Notes (written by hand)` or `Notas (escritas à mão)`
+   line, or its entry says `replaceExisting: true`. Everything from that line down
+   stays. Above it, only plain text typed after a link on the same line stays;
+   other lines, links inside notes and tables are replaced, so read the document
+   before setting `replaceExisting`.
+5. A session that adds or moves a file needs no index edit: the next run lists
+   it. An unchanged folder is not rewritten. One run is limited by Apps Script to
+   about six minutes, so list very large trees in a separate project.
 
 ## Contract
 
