@@ -255,6 +255,12 @@ and read only their output files (see the pitfalls below).
   only those items in the web page (never "Empty trash"). Then search again with
   `trashed = true` and confirm none of the listed items is returned. Tell the
   owner that deleting a file does not revoke the passwords in it: rotate them.
+- Before copying files into a Drive folder that must hold no duplicates, search
+  the whole drive by file name as well as comparing hashes. Comparing hashes
+  only inside the target folder misses copies elsewhere, and another version of
+  a file has a different hash, so only the name search finds it (observed: one
+  of 16 copied files was an older version of a file already in the drive). Do
+  not copy such a file without asking the owner which version stays.
 - Bulk trash through a synced Google Drive folder, only when the owner explicitly
   asks to trash the items (contract item 3) and has seen the list: save each item's
   original path and cloud ID, move the items into one new holding folder that keeps
