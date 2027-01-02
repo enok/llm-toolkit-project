@@ -31,6 +31,8 @@ person's own computer.
 - [Create a computer-bound task complete](#create-a-computer-bound-task-complete)
 - [Prove that a scheduled run did its work](#prove-that-a-scheduled-run-did-its-work)
 - [Find which scheduled tasks use the most of the usage limit](#find-which-scheduled-tasks-use-the-most-of-the-usage-limit)
+- [Approval card on a task created from a session](#approval-card-on-a-task-created-from-a-session)
+- [Moving a task to another project](#moving-a-task-to-another-project)
 - [Pid locks](#pid-locks)
 
 ## Attached folder rename
@@ -382,6 +384,34 @@ runs, a cheaper model, a cheap check before the expensive step. In one case
 the usage page showed 91 percent for the surface that runs the scheduled tasks
 (it also holds interactive sessions). The list added up to about 190 runs a week,
 and many appeared to end with nothing new (an estimate, not measured).
+
+## Approval card on a task created from a session
+
+Observed once, in a project with trusted-device protection: `create_trigger`
+saved the new task switched off and the app posted a card with an "Allow"
+button. One tap switched the task on, although the owner had asked for it to
+stay paused and had been told not to tap.
+
+- When the task must stay off, say in the first line of the reply what the
+  card's button does.
+- After a tap, pause the task again (`enabled: false`), read it back and check
+  that no older copy now runs beside it.
+
+## Moving a task to another project
+
+Observed once: a task whose prompt read procedure files from its old project's
+shared folder was recreated in a new project. The new project's session could
+not see those files, and reading the old project's session transcript was
+refused.
+
+- Before creating the copy, list every path the prompt reads and check each one
+  from the new project.
+- Do not rewrite a missing file from memory. Ask the owner to download and
+  attach it, or to approve a route to it, and compare its size and SHA-256
+  with those of the original.
+- Until every file is in place, keep the old task on and the new one off. Then,
+  between two runs, turn the old one off and the new one on.
+- Compare the two stored prompts by hash, not by eye.
 
 ## Pid locks
 
