@@ -94,6 +94,24 @@ click.
   scheduled tasks first; propose archive or delete of the project only when
   nothing live remains. Scheduled tasks moved into a project are hidden from
   the default trigger listing (see below).
+- **Moving a classic project into an existing new-format one** (observed
+  2027-01-01). The built-in Upgrade makes a new project (owner-reported), so to
+  merge into one that already exists, copy by hand.
+  - **Docs.** A session started inside the classic project can copy its docs by
+    file reference to a cloud folder with a SHA-256 manifest. A thread in the
+    new project then imports them and checks the hashes. No computer is needed.
+  - **Uploaded repository copies.** Before you skip one, prove it is in git:
+    hash each file (`git hash-object --no-filters <file>`) and look for that
+    blob in the full history (`git rev-list --all --objects`, on a clone that is
+    not shallow). Comparing with the main branch alone misleads, because files
+    that later cleanups removed look lost.
+  - **Computer-bound scheduled tasks.** The ones observed were not attached to
+    the classic project and keep working where they are. A project task that
+    runs in the cloud could not reach the computer, so do not recreate them
+    inside the project.
+  - **Old instructions and memory.** They can be older than the new project's.
+    Import them as history; where they differ, the newer one wins.
+  - **Not tested:** the Upgrade button itself, and moving chats.
 
 ## Scheduled tasks
 
